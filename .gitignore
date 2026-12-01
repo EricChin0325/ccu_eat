@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+
+# Test & Playwright artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Local env files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Logs & editors
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.local
