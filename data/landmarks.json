@@ -1,0 +1,43 @@
+[
+  {
+    "id": "landmark-ccu-center",
+    "name": "國立中正大學",
+    "category": "campus",
+    "coordinates": {
+      "lng": 120.4725,
+      "lat": 23.5622
+    },
+    "isDefaultOrigin": true,
+    "note": "參考座標（依 Wikimedia Commons 寧靜湖與田徑場公開資訊估算，正式地標將於 Week 2 查證細化）"
+  },
+  {
+    "id": "landmark-ccu-gate",
+    "name": "中正大學大門周邊",
+    "category": "campus_gate",
+    "coordinates": {
+      "lng": 120.4718,
+      "lat": 23.5594
+    },
+    "note": "校門參考點"
+  },
+  {
+    "id": "landmark-dachi",
+    "name": "大吃生活圈",
+    "category": "dining_hub",
+    "coordinates": {
+      "lng": 120.4694,
+      "lat": 23.5586
+    },
+    "note": "大吃生活圈參考點"
+  },
+  {
+    "id": "landmark-zhongchi",
+    "name": "中吃／小吃周邊",
+    "category": "dining_hub",
+    "coordinates": {
+      "lng": 120.4748,
+      "lat": 23.5651
+    },
+    "note": "延伸生活圈參考點"
+  }
+]

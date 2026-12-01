@@ -35,3 +35,16 @@ if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'undefined
     value: ResizeObserverMock,
   });
 }
+
+// Provide URL.createObjectURL mock for maplibre-gl worker initialization in jsdom
+if (typeof window !== 'undefined' && typeof window.URL.createObjectURL !== 'function') {
+  window.URL.createObjectURL = vi.fn(() => 'blob:mock-worker-url');
+  window.URL.revokeObjectURL = vi.fn();
+}
+
+// jsdom does not implement Canvas/WebGL; return null cleanly without noisy stderr stacktraces
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = vi.fn(
+    () => null,
+  ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}

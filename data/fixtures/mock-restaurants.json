@@ -1,0 +1,190 @@
+[
+  {
+    "id": "mock-ccu-001",
+    "slug": "mock-dachi-bento",
+    "isMockData": true,
+    "name": "[測試] 模擬快餐便當 A",
+    "zone": "dachi",
+    "address": "（測試資料）大吃生活圈示意位置",
+    "coordinates": {
+      "lng": 120.4692,
+      "lat": 23.5588
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": ["便當快餐"],
+    "featureTags": ["測試標記", "份量示意", "平日午餐"],
+    "typicalMealPrice": {
+      "min": 90,
+      "max": 130,
+      "currency": "TWD"
+    },
+    "hoursSummary": "示意時段 11:00–14:00、17:00–20:00",
+    "signatureDishes": ["測試招牌餐 A", "測試副餐 B"],
+    "groupDiningSuitable": true,
+    "servesLateNight": false,
+    "travelSummary": "步行約 8 分鐘（示意）",
+    "provenance": {
+      "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  },
+  {
+    "id": "mock-ccu-002",
+    "slug": "mock-dachi-noodles",
+    "isMockData": true,
+    "name": "[測試] 模擬麵食館 B",
+    "zone": "dachi",
+    "address": "（測試資料）神農路周邊示意位置",
+    "coordinates": {
+      "lng": 120.4704,
+      "lat": 23.5582
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": ["麵食湯品"],
+    "featureTags": ["測試標記", "快速出餐", "可內用"],
+    "typicalMealPrice": {
+      "min": 75,
+      "max": 115,
+      "currency": "TWD"
+    },
+    "hoursSummary": "示意時段 11:30–20:30",
+    "signatureDishes": ["測試湯麵 A"],
+    "groupDiningSuitable": false,
+    "servesLateNight": false,
+    "travelSummary": "電動腳踏車約 4 分鐘（示意）",
+    "provenance": {
+      "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  },
+  {
+    "id": "mock-ccu-003",
+    "slug": "mock-campus-dining",
+    "isMockData": true,
+    "name": "[測試] 模擬校內餐飲 C",
+    "zone": "on_campus",
+    "address": "（測試資料）中正大學校內示意位置",
+    "coordinates": {
+      "lng": 120.4729,
+      "lat": 23.5624
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": ["校內簡餐"],
+    "featureTags": ["測試標記", "課間方便", "步行可達"],
+    "typicalMealPrice": {
+      "min": 65,
+      "max": 100,
+      "currency": "TWD"
+    },
+    "hoursSummary": "示意時段 07:30–19:30",
+    "signatureDishes": ["測試校內套餐"],
+    "groupDiningSuitable": true,
+    "servesLateNight": false,
+    "travelSummary": "校內步行約 3 分鐘（示意）",
+    "provenance": {
+      "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  },
+  {
+    "id": "mock-ccu-004",
+    "slug": "mock-zhongchi-latenight",
+    "isMockData": true,
+    "name": "[測試] 模擬宵夜小館 D",
+    "zone": "zhongchi",
+    "address": "（測試資料）中吃周邊示意位置",
+    "coordinates": {
+      "lng": 120.4749,
+      "lat": 23.5653
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": ["宵夜點心"],
+    "featureTags": ["測試標記", "宵夜時段", "多人聚餐"],
+    "typicalMealPrice": {
+      "min": 80,
+      "max": 160,
+      "currency": "TWD"
+    },
+    "hoursSummary": "示意時段 18:00–01:30",
+    "signatureDishes": ["測試宵夜拼盤"],
+    "groupDiningSuitable": true,
+    "servesLateNight": true,
+    "travelSummary": "機車約 4 分鐘（示意）",
+    "provenance": {
+      "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  },
+  {
+    "id": "mock-ccu-005",
+    "slug": "mock-shennong-cafe",
+    "isMockData": true,
+    "name": "[測試] 模擬輕食咖啡 E",
+    "zone": "shennong_rd",
+    "address": "（測試資料）神農路延伸示意位置",
+    "coordinates": {
+      "lng": 120.4682,
+      "lat": 23.5612
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": ["早午餐／咖啡"],
+    "featureTags": ["測試標記", "非正餐時段", "適合討論"],
+    "typicalMealPrice": {
+      "min": 120,
+      "max": 220,
+      "currency": "TWD"
+    },
+    "hoursSummary": "示意時段 09:00–17:30",
+    "signatureDishes": ["測試輕食盤"],
+    "groupDiningSuitable": true,
+    "servesLateNight": false,
+    "travelSummary": "電動腳踏車約 5 分鐘（示意）",
+    "provenance": {
+      "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  },
+  {
+    "id": "mock-ccu-006",
+    "slug": "mock-partial-unknown",
+    "isMockData": true,
+    "name": "[測試] 欄位缺漏容錯店 F",
+    "zone": "xiaochi",
+    "address": null,
+    "coordinates": {
+      "lng": 120.4756,
+      "lat": 23.5615
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": null
+    },
+    "cuisineTypes": [],
+    "featureTags": ["測試缺漏值呈現"],
+    "typicalMealPrice": null,
+    "hoursSummary": null,
+    "signatureDishes": [],
+    "groupDiningSuitable": null,
+    "servesLateNight": null,
+    "travelSummary": null,
+    "provenance": {
+      "sourceLabel": "Phase C 欄位缺漏與未知值呈現測試（非真實店家）",
+      "lastVerifiedAt": null
+    }
+  }
+]

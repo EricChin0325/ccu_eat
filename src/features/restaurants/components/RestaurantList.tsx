@@ -1,0 +1,145 @@
+import { useEffect, useRef } from 'react';
+import { Clock, MapPin, Navigation } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
+import { cn } from '@/shared/lib/cn';
+import { formatPriceRange } from '../data/restaurantRepository';
+import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
+
+interface RestaurantListProps {
+  restaurants: readonly Restaurant[];
+  selectedRestaurantId: string | null;
+  onSelectRestaurant: (id: string) => void;
+  layout?: 'column' | 'grid';
+  warnings?: readonly string[];
+}
+
+export function RestaurantList({
+  restaurants,
+  selectedRestaurantId,
+  onSelectRestaurant,
+  layout = 'column',
+  warnings = [],
+}: RestaurantListProps) {
+  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  useEffect(() => {
+    if (!selectedRestaurantId) return;
+    const node = itemRefs.current.get(selectedRestaurantId);
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedRestaurantId]);
+
+  if (restaurants.length === 0) {
+    return (
+      <div
+        data-testid="restaurant-list-empty"
+        className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-elevated p-8 text-center"
+      >
+        <p className="text-sm font-medium text-ink">目前沒有可顯示的餐廳資料</p>
+        <p className="mt-1 text-xs text-ink-secondary">請確認資料來源或稍後再試。</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="restaurant-list">
+      {warnings.length > 0 && (
+        <div
+          role="status"
+          data-testid="data-warning-banner"
+          className="rounded-[var(--radius-md)] border border-line bg-warning-bg px-3 py-2 text-xs text-warning"
+        >
+          已略過 {warnings.length} 筆格式異常資料，其餘餐廳正常顯示。
+        </div>
+      )}
+
+      <div
+        className={cn(
+          layout === 'grid'
+            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
+            : 'flex flex-col gap-2.5',
+        )}
+      >
+        {restaurants.map((restaurant) => {
+          const isSelected = restaurant.id === selectedRestaurantId;
+          const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
+
+          return (
+            <button
+              key={restaurant.id}
+              ref={(el) => {
+                if (el) {
+                  itemRefs.current.set(restaurant.id, el);
+                } else {
+                  itemRefs.current.delete(restaurant.id);
+                }
+              }}
+              type="button"
+              onClick={() => onSelectRestaurant(restaurant.id)}
+              data-testid={`restaurant-card-${restaurant.id}`}
+              data-selected={isSelected ? 'true' : 'false'}
+              aria-pressed={isSelected}
+              className={cn(
+                'group flex w-full cursor-pointer flex-col gap-2 rounded-[var(--radius-lg)] border p-3.5 text-left transition-all duration-150',
+                isSelected
+                  ? 'border-brand bg-elevated ring-2 ring-brand/25 shadow-[var(--shadow-sm)]'
+                  : 'border-line-subtle bg-elevated hover:border-line hover:shadow-[var(--shadow-xs)]',
+              )}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
+                    <Badge variant="neutral">{zoneLabel}</Badge>
+                    {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
+                  </div>
+                  <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
+                    {restaurant.name}
+                  </h3>
+                </div>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
+                    restaurant.typicalMealPrice ? 'bg-subtle text-ink' : 'bg-subtle text-ink-muted',
+                  )}
+                >
+                  {formatPriceRange(restaurant.typicalMealPrice)}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  <span>{restaurant.hoursSummary ?? '營業時間待查證'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Navigation className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  <span>{restaurant.travelSummary ?? '交通資訊待查證'}</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1 text-xs text-ink-muted">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
+              </div>
+
+              {restaurant.featureTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {restaurant.featureTags.slice(0, 3).map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
