@@ -1,0 +1,84 @@
+# 重大技術決策與取捨紀錄（ADR）— CCU Eats
+
+本文件記錄 CCU Eats 專案所有重大架構決策、替代方案比較與取捨依據。
+
+狀態定義：
+- **`[已確認]`**：已由產品負責人確認定案。
+- **`[暫定方案]`**：依已確認方針推進，待後續階段視實測結果微調。
+
+---
+
+## ADR-001：採用 Static-First SPA 架構（首版零後端、無會員系統）
+- **狀態**：`[已確認]`
+- **決策**：全站以純靜態前端（Vite + React SPA）建置，餐廳資料以 Git 管理的靜態 JSON 載入，個人化資料僅儲存於瀏覽器 `LocalStorage`，不引入 SSR 或不必要的後端。
+- **取捨分析**：
+  - **優點**：營運成本為 `$0`、無伺服器維運負擔、無資料庫冷啟動或連線瓶頸、隱私風險最低、8 週開發速度最快。
+  - **代價**：無法跨裝置同步收藏、不支援即時動態使用者留言（已明確列為首版暫緩項目）、更新餐廳資料需透過 Git commit 觸發重建部署。
+  - **演進彈性**：資料讀取與領域邏輯與 UI 元件分離，未來若擴充後端 API 可平滑替換資料來源。
+
+---
+
+## ADR-002：前端技術棧（React + Vite + TypeScript + Tailwind CSS v4 + shadcn/ui + React Router v7 Declarative Mode）
+- **狀態**：`[已確認]`
+- **決策**：
+  - 核心採用 React + Vite + TypeScript（strict mode）+ Tailwind CSS v4（`@tailwindcss/vite`）+ shadcn/ui + **React Router v7 Library / Declarative Mode**（`BrowserRouter` / `Routes` / `Route`）。
+  - 補充輕量開源依賴：**Zod**（MIT）、**Lucide React**（ISC）、**ESLint + Prettier**，並以 **pnpm** 搭配鎖定之 `packageManager`、`engines` 與 `pnpm-lock.yaml` 確保跨環境可重現建置。
+- **瀏覽器相容性取捨（Tailwind CSS v4）**：
+  - Tailwind CSS v4 依賴現代原生 CSS 能力（`@property`、`color-mix()`、Cascade Layers、原生 CSS Nesting），官方最低瀏覽器支援版本為 **Safari 16.4+（含 iOS Safari 16.4+）**、**Chrome 111+**、**Firefox 128+**。
+  - 中正大學學生使用之行動裝置（iOS 16.4 發布於 2023 年 3 月）覆蓋率高，採 v4 可獲得 CSS-first `@theme` Design Tokens 與極速建置效益；惟需於測試與技術文件明確記錄此相容門檻，並於 Playwright 納入 WebKit 引擎驗證。
+- **替代方案與取捨**：
+  - **React Router Framework Mode（SSR）vs. Declarative Mode（SPA）**：本專案為純靜態 SPA，採用 Declarative Mode 最輕量且完全相容任意靜態主機。
+
+---
+
+## ADR-003：地圖引擎、圖源抽象層與異常分級降級策略（MapLibre GL JS + OpenFreeMap）
+- **狀態**：`[已確認]`
+- **決策**：採用 **MapLibre GL JS（BSD-3-Clause）** 搭配 **OpenFreeMap（MIT / OSM ODbL）** 向量圖磚服務，建立**簡潔可替換圖源抽象層**（不預先過度設計多圖源系統）與**分級異常處理機制**：
+  - **致命異常（自動切換降級提示並提供重試，清單維持完整可用）**：WebGL 初始化失敗、WebGL Context Loss（含自動恢復嘗試）、地圖樣式載入失敗、連續多次圖磚請求失敗導致整體地圖不可用、離線／網路連線異常。
+  - **局部暫時異常（不中斷地圖操作）**：個別圖磚偶發載入失敗時，僅於內部記錄並顯示輕量非阻斷狀態或靜默重試，不立即強制切換至純清單模式。
+- **替代方案與取捨**：
+  - **Leaflet vs. MapLibre GL JS**：向量地圖能自訂低對比極簡底圖、移除無關 POI 與流暢切換深淺色；透過完善 WebGL 偵測與降級確保不可用裝置仍可使用清單。
+  - **OpenFreeMap 無 SLA 備援**：所有圖源 URL 與歸屬資訊集中於 `src/features/map/tileSource.ts`，未來必要時可單點替換為自託管 PMTiles（如 Cloudflare R2）或其他 OpenMapTiles 相容服務。
+
+---
+
+## ADR-004：版本控管之客製極簡淺／深色地圖樣式與獨立餐廳圖層
+- **狀態**：`[已確認]`
+- **決策**：
+  1. **版本控管樣式**：將客製化之淺色與深色 MapLibre 樣式直接納入 Git 版本管理（保留 OpenFreeMap / OpenMapTiles / OpenStreetMap 來源、授權與必要署名），直接對接標準 OpenMapTiles Vector Schema（`landcover`、`landuse`、`park`、`water`、`waterway`、`building`、`transportation`、`transportation_name`、`place`），**不依賴遠端預設樣式可能變動的固定圖層 ID**；同時保留純函式樣式過濾器作為防護層，確保任何底圖樣式輸入皆過濾無關商業 POI。
+  2. **視覺層級**：保留道路、巷弄、步行路徑、建築物輪廓與中正大學必要地標；隱藏無關商家、景點與雜亂文字；底圖採低對比配色，讓餐廳標記成為主視覺焦點，並確保深色模式高辨識度。
+  3. **獨立餐廳來源與圖層**：餐廳標記使用專案獨立 GeoJSON Source / 標記層，完全不與底圖 POI 綁定。
+  4. **中文字型策略**：搭配 MapLibre `localIdeographFontFamily` 與 OpenFreeMap Noto Sans 字型，兼顧繁體中文清晰度與低網路開銷。
+
+---
+
+## ADR-005：資料架構、Schema 驗證與未知值處理（JSON / GeoJSON + Zod）
+- **狀態**：`[已確認]`
+- **決策**：
+  - 以結構化 JSON 儲存餐廳資料，並以 **Zod** 進行嚴格 Schema 驗證；資料讀取透過獨立 Repository / Data Access 層與 UI 元件完全分離，保留未來替換資料來源的能力。
+  - 明確區分測試資料（`data/fixtures/`，`isMockData: true`）與正式資料（`data/restaurants.json`）。
+  - **允許缺漏／未知值**：若真實餐廳部分資訊（如電話、菜單照片、部分時段）尚未查證取得，Schema 必須允許 `null` 或 `undefined`，UI 顯示「待查證／未提供」，嚴禁為通過型別檢查而虛構資料。
+
+---
+
+## ADR-006：靜態託管平台（開發期維持平台中立）
+- **狀態**：`[已確認]`
+- **決策**：
+  - 開發階段保持**純靜態 `dist/` 平台中立**，不綁定 Cloudflare Pages 或 Cloudflare Workers Static Assets，不引入平台專屬 SDK、付費服務或伺服器運算，且未經授權不執行公開部署。
+  - 建置產物須確保 SPA 子路由（如 `/restaurant/:slug`）直接開啟與重新整理時能正確回退至 `index.html`。
+  - 正式部署前再依當時 Cloudflare Pages 與 Workers Static Assets 的官方方案與限制拍板。
+
+---
+
+## ADR-007：自動化測試與實機／模擬區分策略（Vitest + Playwright）
+- **狀態**：`[已確認]`
+- **決策**：
+  - **Vitest + Testing Library**：驗證資料 Schema、錯誤／缺漏資料防禦、樣式過濾器、地圖錯誤分類器、狀態管理與元件互動。
+  - **Playwright（Chromium + WebKit）**：驗證 `375px`、`390px`、`430px`、`1280px` 視口、觸控操作與零水平溢出、地圖與清單雙向連動、三模式與深淺色切換之狀態保留、地圖隱藏後重新顯示、地圖載入異常與重試、Console 零錯誤與基礎效能指標。
+  - **實機與模擬誠實區分**：本開發環境為遠端 Linux VM，Playwright 僅代表瀏覽器模擬測試（Emulation），報告中明確區分「瀏覽器模擬驗證」與「真實手機實機測試」，絕不混為一談。
+
+---
+
+## ADR-008：零付費 API 的距離與交通時間估算
+- **狀態**：`[暫定方案]`（Week 3 實作前確認細節）
+- **決策方向**：首版不串接任何計費 Routing API；改以「Haversine 直線距離 × 道路曲折係數 + 交通方式速率模型」估算，並允許每家餐廳在 JSON 內填寫實地查證之覆寫時間與便利性備註；導航需求導向外部地圖連結，不儲存使用者精確 GPS 軌跡。

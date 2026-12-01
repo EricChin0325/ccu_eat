@@ -1,0 +1,169 @@
+# 技術架構與選型評估 — CCU Eats
+
+**文件版本**：v0.1（Phase A 技術評估報告，重大決策待確認）
+
+> [!NOTE]
+> 本文件所有技術規格、授權條款與免費方案限制皆已參照 2026 年官方文件查證。文內明確標註 **`[已確認]`**、**`[技術建議]`**、**`[暫定方案]`** 與 **`[待驗證問題]`**。
+
+---
+
+## 一、系統整體架構（Static-First SPA）`[技術建議]`
+
+鑑於首版無會員系統、零營運成本限制、以及八週一人搭配 AI 開發的時程，**Static-First（純靜態前端 + 建置期資料驗證 + 本機個人化）** 是最兼顧開發效率、效能與零維護成本的架構。
+
+```mermaid
+flowchart TD
+    subgraph Client["使用者瀏覽器 (Mobile First / Desktop)"]
+        UI["React + Tailwind CSS v4 + shadcn/ui"]
+        Router["React Router (Library Mode)"]
+        Domain["核心領域模組\n(篩選 / 排序 / 營業判定 / 交通估算 / 本地推薦)"]
+        MapAdapter["地圖抽象層 (MapLibre GL JS)\n含 WebGL 偵測與錯誤降級"]
+        Storage["LocalStorage 個人化層\n(偏好 / 收藏 / 經同意之紀錄)"]
+
+        UI --> Router
+        UI --> Domain
+        UI --> MapAdapter
+        Domain --> Storage
+    end
+
+    subgraph Hosting["免費靜態託管 (Cloudflare Pages / Workers Static Assets)"]
+        Static["靜態建置產物 (HTML / JS / CSS / 壓縮圖片)"]
+        DataFiles["靜態餐廳資料 (JSON / GeoJSON)"]
+    end
+
+    subgraph TileService["外部向量圖磚 (免 API Key)"]
+        OFM["OpenFreeMap Public Instance\n(OpenMapTiles Schema + OSM Data)"]
+    end
+
+    subgraph BuildCI["開發與建置管線 (Git + GitHub)"]
+        Zod["Zod Schema 驗證與測試"]
+        Vitest["Vitest 單元測試"]
+        Playwright["Playwright 多尺寸實機測試"]
+    end
+
+    Client -- "HTTPS 靜態載入" --> Static
+    Domain -- "載入已驗證資料" --> DataFiles
+    MapAdapter -- "向量圖磚與字型請求" --> OFM
+    BuildCI -- "驗證通過後建置 dist/" --> Hosting
+```
+
+### 架構核心優勢
+1. **零伺服器與零資料庫營運成本**：無需管理後端 Runtime、冷啟動或資料庫連線上限。
+2. **極高可用性與低延遲**：靜態資源與餐廳 JSON 由邊緣 CDN 全球快取配送，中正校園用餐尖峰時段也不會因並發存取而癱瘓。
+3. **無平台鎖定**：建置結果為標準 `dist/` 靜態資料夾，可隨時無痛部署或遷移至 Cloudflare Pages、Cloudflare Workers Static Assets、GitHub Pages 或 Netlify。
+4. **隱私零風險**：個人化偏好、收藏與紀錄完全保留在使用者瀏覽器端。
+
+---
+
+## 二、候選技術官方規格驗證與評估表 `[技術建議]`
+
+以下逐項核對候選技術之相容性、維護性、開源授權與免費方案限制：
+
+| 技術項目 | 建議定位／版本方向 | 授權條款 | 免費方案與限制 | 評估結論與建議 |
+| :--- | :--- | :--- | :--- | :--- |
+| **React** | React 19 | MIT | 完全免費開源 | **採用**。生態系成熟，與 shadcn/ui、React Router、Vite 整合最完整。 |
+| **Vite** | Vite（搭配 Node 22） | MIT | 完全免費開源 | **採用**。開發 HMR 極快、靜態打包體積小，與 Vitest 共用設定零負擔。 |
+| **TypeScript** | Strict Mode | Apache-2.0 | 完全免費開源 | **採用**。強型別保護餐廳資料欄位、地理座標與篩選邏輯，顯著降低 AI 協作回歸錯誤。 |
+| **Tailwind CSS** | Tailwind CSS v4（`@tailwindcss/vite`） | MIT | 完全免費開源 | **採用**。v4 改採 CSS-first `@theme` 設定，免繁瑣 config，原生適合實作 Apple/Airbnb 細膩 Design Tokens 與深淺色主題。 |
+| **shadcn/ui** | CLI 複製元件（支援 Tailwind v4 + React 19） | MIT | 完全免費開源 | **採用**。原始碼直接落於專案內（無黑箱套件鎖定），底層採用無障礙 Radix/Base 原語，極適合客製 Apple/Airbnb 混合視覺。 |
+| **MapLibre GL JS** | 最新穩定版（原生 TypeScript） | BSD-3-Clause | 完全免費開源、無需 Access Token、可商用 | **採用**。GPU 加速向量圖磚渲染，支援動態自訂樣式、隱藏無關 POI、平滑縮放與深淺色切換。*注意：需內建 WebGL 支援偵測與降級機制。* |
+| **OpenFreeMap** | 公共向量圖磚實例（`tiles.openfreemap.org`） | 專案 MIT；OSM 資料 ODbL；OpenMapTiles 樣式設計 CC BY 4.0 / 程式碼 BSD-3-Clause | 公共實例完全免費、**無請求次數限制**、免註冊、免 API Key、無 Cookie | **採用（須加抽象層與降級保護）**。無固定免費額度爆表風險，但為捐款維運之公共服務、**無 SLA 停機保證**，且不提供路線規劃／地理編碼。必須搭配載入失敗降級清單與可替換圖源介面。 |
+| **JSON / GeoJSON** | Git 版控靜態 JSON（執行期或建置期轉 GeoJSON） | 開放標準 | 零成本 | **採用**。100–300 家餐廳資料經 gzip 壓縮僅數十 KB，瀏覽器端毫秒級篩選排序，無需後端搜尋引擎。 |
+| **LocalStorage** | 瀏覽器原生 API（加版本號與安全包裝） | Web 標準 | 單一 Origin 通常約 5 MB | **採用**。儲存偏好、收藏與經同意的輕量紀錄（數 KB 級別）綽綽有餘；需防範無痕模式或配額例外。 |
+| **React Router** | React Router v7 **Library Mode**（`react-router`） | MIT | 完全免費開源 | **採用 Library Mode**。*關鍵注意：不要採用 Framework Mode（SSR/Remix），因本專案為純靜態 SPA，Cloudflare 官方文件亦明確建議 SPA 使用 Library Mode。* |
+| **Vitest** | Vitest + Testing Library + jsdom | MIT | 完全免費開源 | **採用**。原生相容 Vite，快速執行領域邏輯、資料驗證與元件測試。 |
+| **Playwright** | `@playwright/test` | Apache-2.0 | 完全免費開源 | **採用**。支援真實 Chromium 多尺寸（375/390/430/1280）、`colorScheme` 切換、網路攔截模擬地圖失敗、截圖與 Console 錯誤檢查。 |
+| **Cloudflare Pages** | 靜態託管（並比較 Cloudflare Workers Static Assets） | 商業服務（免費方案） | 免費方案：靜態請求與頻寬**無上限**；Pages 500 builds/月、20,000 檔案、單檔 25 MiB | **建議確認託管選擇（詳見下方比較）**。因建置為純靜態 `dist/`，兩者皆可零成本部署且無鎖定。 |
+| **Git / GitHub** | 版本控制與協作 | 免費（公開／私人 repo） | 免費方案足以支撐本專案 | **採用**。搭配 GitHub Actions（可選）做自動 Lint / Test / Build 檢查。 |
+
+### 建議補充的輕量開源工具 `[技術建議]`
+
+為提升品質與可維護性，建議額外引入以下極輕量、無運維成本的標準工具（若同意將於 Phase B 安裝）：
+1. **Zod（MIT）**：驗證 `data/*.json` 與 `LocalStorage` 讀取結果，確保餐廳資料缺欄或格式錯誤在建置／測試期即被攔截，避免線上升級炸裂。
+2. **Lucide React（ISC）**：shadcn/ui 預設圖示庫，線條極簡一致，契合 Apple / Airbnb 視覺調性，且支援 Tree-shaking。
+3. **ESLint（Flat Config）+ Prettier（MIT）**：統一程式碼品質與自動排版。
+4. **pnpm**：比 npm 更快的套件安裝速度與更嚴格的依賴隔離（環境已內建 `pnpm 12.21.0`）。
+
+### 瀏覽器支援與相容性基準 `[已確認]`
+
+| 技術依賴 | 最低瀏覽器版本要求 | 說明與注意事項 |
+| :--- | :--- | :--- |
+| **Tailwind CSS v4** | **Safari 16.4+（含 iOS Safari 16.4+）**、**Chrome 111+**、**Firefox 128+** | 依賴原生 `@property`、`color-mix()`、Cascade Layers 與原生 CSS Nesting（無舊瀏覽器 polyfill 路徑）。特別留意舊版 iPhone（iOS 16.3 以下）無法完整支援，本專案以 Playwright WebKit 模擬驗證 iOS Safari 排版與互動相容性。 |
+| **MapLibre GL JS** | 支援 **WebGL** 之現代瀏覽器（ES2019+） | 不支援 WebGL 或 WebGL Context 遺失時，自動降級為完整可用之餐廳清單體驗。 |
+| **Node.js / pnpm** | 鎖定 `Node.js >= 22.0.0 < 23` 與 `pnpm` (`packageManager` + `pnpm-lock.yaml`) | 確保跨開發者與 CI 環境之建置結果完全可重現。 |
+
+---
+
+## 三、關鍵技術比較與風險緩解策略 `[已確認]`
+
+### 1. 靜態部署與平台中立原則
+
+根據 2026 年 Cloudflare 官方文件，**Cloudflare Pages**（免費 500 builds/月、自訂網域免移轉 DNS）與 **Cloudflare Workers Static Assets**（官方主推新專案方案、免費 3,000 建置分鐘/月）於免費方案皆提供無限靜態請求與頻寬。
+- **已確認策略**：開發期維持**純靜態 `dist/` 平台中立**，不綁定任何平台專屬 SDK 或伺服器運算，並確保 SPA 子路由（如 `/restaurant/:slug`）直接存取或重新整理時正確 fallback 至 `index.html`。正式部署前再由產品負責人拍板目標平台，未經授權不得執行公開部署。
+
+### 2. 版本控管之極簡地圖樣式與深淺色策略
+
+為避免依賴遠端預設樣式可能異動的固定圖層 ID，並徹底達成低對比 Apple × Airbnb 視覺風格：
+1. **客製淺色與深色樣式納入版控**：於 `src/features/map/styles/` 維護本專案專用的極簡淺色與深色 MapLibre Style 定義（保留來源、授權與 OpenFreeMap / OpenMapTiles / OpenStreetMap 必要署名）。
+2. **依標準 OpenMapTiles Schema 渲染**：保留背景、綠地公園、水體（如中正大學寧靜湖）、建築物輪廓、道路／巷弄／步行路徑（`transportation` 各層級）與適度道路名稱；**完全隱藏無關商業 POI、景點與過多雜亂文字**。
+3. **防護性樣式過濾器**：提供純函式 `stripIrrelevantPoiLayers()`，確保任何匯入樣式均去除無關 `poi` 圖層，並可由 Vitest 獨立驗證。
+4. **獨立資料層**：中正大學必要地標（`data/landmarks.json`）與餐廳標記使用獨立 GeoJSON Source / 標記層，與底圖完全解耦；底圖保持低對比，讓餐廳標記在淺色與深色模式下皆具備高辨識度。
+5. **狀態保留**：切換顯示模式（整合／全螢幕地圖／全螢幕清單）或系統淺／深色主題時，保留地圖中心點、縮放比例（Zoom）與已選取餐廳，不任意重設使用者視角；容器尺寸變化或地圖從隱藏重新顯示時自動觸發 `map.resize()`。
+
+### 3. 地圖可用性、簡潔圖源抽象與分級異常處理
+
+圖源抽象層保持精簡（集中於 `src/features/map/tileSource.ts`，不預先過度設計多圖源切換系統），並嚴格區分**局部暫時錯誤**與**整體地圖不可用**：
+- **局部暫時錯誤（非致命）**：個別圖磚請求暫時失敗時，記錄連續錯誤次數／時間窗，不立即中斷地圖或強制切到清單模式；若圖磚於短時間內恢復則自動清除警告。
+- **整體地圖不可用（致命降級）**：發生以下任一情境時，顯示友善錯誤提示與「重試載入地圖」按鈕，同時確保餐廳清單與快速預覽可完整操作：
+  1. WebGL 初始化失敗或不支援 WebGL。
+  2. WebGL Context Loss（嘗試監聽 `webglcontextrestored` 自動恢復，無法恢復則進入降級）。
+  3. 地圖樣式載入失敗或逾時。
+  4. 連續圖磚請求失敗超過門檻（圖磚服務持續無法載入）。
+  5. 瀏覽器偵測為離線（`navigator.onLine === false`）或網路連線異常。
+
+### 4. 交通距離與時間計算（零付費 API 方案）`[暫定方案]`
+
+OpenFreeMap 不提供路線規劃（Routing）API，且商業 Routing API 有計費風險。首版預計於 Week 3 實作**混合靜態估算方案**：
+- 以 Haversine 球面距離計算基準點到餐廳之直線距離，再乘以校園周邊實測道路曲折係數與步行／電動腳踏車／機車平均移動速率推估時間，並支援每筆資料填寫人工查證覆寫值。
+- 詳情頁提供外部地圖導航連結，不產生任何 API 費用，亦絕不儲存使用者 GPS 移動軌跡。
+
+---
+
+## 四、建議專案目錄結構 `[暫定方案]`
+
+採用依功能切分（Feature-based）之模組化目錄，便於單人與 AI 分階段擴充與獨立測試：
+
+```text
+ccu_eat/
+├── docs/                         # 產品與技術規格文件
+├── data/
+│   ├── fixtures/                 # 明確標示之原型測試資料（不可混入正式資料）
+│   ├── landmarks.json            # 中正大學與周邊必要地標（待查證完善）
+│   └── restaurants.json          # 正式餐廳資料（第 2 週起由產品負責人查證填入）
+├── public/                       # 靜態公開檔案（favicon、_redirects 等）
+├── src/
+│   ├── app/                      # 應用程式進入點、Router、Theme Provider
+│   ├── features/
+│   │   ├── map/                  # MapLibre 封裝、極簡樣式過濾、WebGL 偵測與降級 UI
+│   │   ├── restaurants/          # 清單、卡片、快速預覽、詳情頁、搜尋篩選排序領域邏輯
+│   │   └── preferences/          # 本機偏好、收藏、同意紀錄與 LocalStorage 管理
+│   ├── shared/
+│   │   ├── components/ui/        # shadcn/ui 基礎元件
+│   │   ├── lib/                  # 共用工具（cn、時間、距離計算等）
+│   │   └── types/                # 共用 TypeScript 型別與 Zod Schema
+│   └── styles/
+│       └── globals.css           # Tailwind v4、Apple/Airbnb Design Tokens、深淺色變數
+├── tests/
+│   └── e2e/                      # Playwright 跨尺寸、主題、連動與錯誤降級測試
+├── AGENTS.md
+└── README.md
+```
+
+---
+
+## 五、待驗證技術問題（將於 Phase C / D 實測）`[待驗證問題]`
+
+1. **OpenFreeMap 實際圖磚與繁體中文標籤品質**：中正大學周邊（民雄三興村／大學路／神農路）在 OpenFreeMap 向量圖磚中的建築輪廓、道路名稱與 `Noto Sans` 繁體中文字型渲染是否清晰？
+2. **OpenFreeMap 樣式圖層過濾精準度**：實際載入 `positron` / `dark`（或自訂樣式）後，哪些 `source-layer` 與 `layer id` 對應無關 POI，過濾後是否能同時保留道路與建築物清晰度？
+3. **本機測試環境 WebGL 渲染行為**：此開發環境已預裝 `/usr/bin/google-chrome`，需在 Phase D 實測 Playwright 無頭模式下 MapLibre WebGL 是否能正常渲染（或需啟用 SwiftShader / ANGLE 參數），以確保真實地圖畫面截圖驗證。
+4. **SPA 路由重新整理相容性**：部署至靜態主機後，直接開啟 `/restaurant/:slug` 時 SPA Fallback 行為是否正確（Cloudflare Pages 預設無根目錄 `404.html` 即自動 fallback 至 `index.html`，Workers Static Assets 則透過 `not_found_handling: "single-page-application"` 設定）。
