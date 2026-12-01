@@ -5,10 +5,10 @@
     "isMockData": true,
     "name": "[測試] 模擬快餐便當 A",
     "zone": "dachi",
-    "address": "（測試資料）大吃生活圈示意位置",
+    "address": "（測試資料）大吃神農路中段示意位置",
     "coordinates": {
-      "lng": 120.4692,
-      "lat": 23.5588
+      "lng": 120.47185,
+      "lat": 23.55725
     },
     "contact": {
       "phone": null,
@@ -25,7 +25,7 @@
     "signatureDishes": ["測試招牌餐 A", "測試副餐 B"],
     "groupDiningSuitable": true,
     "servesLateNight": false,
-    "travelSummary": "步行約 8 分鐘（示意）",
+    "travelSummary": "步行約 5 分鐘（示意）",
     "provenance": {
       "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
       "lastVerifiedAt": null
@@ -37,10 +37,10 @@
     "isMockData": true,
     "name": "[測試] 模擬麵食館 B",
     "zone": "dachi",
-    "address": "（測試資料）神農路周邊示意位置",
+    "address": "（測試資料）大吃神農一街側巷示意位置",
     "coordinates": {
-      "lng": 120.4704,
-      "lat": 23.5582
+      "lng": 120.47245,
+      "lat": 23.55676
     },
     "contact": {
       "phone": null,
@@ -57,7 +57,7 @@
     "signatureDishes": ["測試湯麵 A"],
     "groupDiningSuitable": false,
     "servesLateNight": false,
-    "travelSummary": "電動腳踏車約 4 分鐘（示意）",
+    "travelSummary": "電動腳踏車約 3 分鐘（示意）",
     "provenance": {
       "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
       "lastVerifiedAt": null
@@ -69,10 +69,10 @@
     "isMockData": true,
     "name": "[測試] 模擬校內餐飲 C",
     "zone": "on_campus",
-    "address": "（測試資料）中正大學校內示意位置",
+    "address": "（測試資料）中正大學活動中心周邊示意位置",
     "coordinates": {
-      "lng": 120.4729,
-      "lat": 23.5624
+      "lng": 120.47318,
+      "lat": 23.56049
     },
     "contact": {
       "phone": null,
@@ -101,10 +101,10 @@
     "isMockData": true,
     "name": "[測試] 模擬宵夜小館 D",
     "zone": "zhongchi",
-    "address": "（測試資料）中吃周邊示意位置",
+    "address": "（測試資料）中吃裕農路周邊示意位置",
     "coordinates": {
-      "lng": 120.4749,
-      "lat": 23.5653
+      "lng": 120.46995,
+      "lat": 23.55755
     },
     "contact": {
       "phone": null,
@@ -121,7 +121,7 @@
     "signatureDishes": ["測試宵夜拼盤"],
     "groupDiningSuitable": true,
     "servesLateNight": true,
-    "travelSummary": "機車約 4 分鐘（示意）",
+    "travelSummary": "機車約 3 分鐘（示意）",
     "provenance": {
       "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
       "lastVerifiedAt": null
@@ -129,14 +129,14 @@
   },
   {
     "id": "mock-ccu-005",
-    "slug": "mock-shennong-cafe",
+    "slug": "mock-dachi-south-cafe",
     "isMockData": true,
     "name": "[測試] 模擬輕食咖啡 E",
-    "zone": "shennong_rd",
-    "address": "（測試資料）神農路延伸示意位置",
+    "zone": "dachi",
+    "address": "（測試資料）大吃神農路南段示意位置",
     "coordinates": {
-      "lng": 120.4682,
-      "lat": 23.5612
+      "lng": 120.47182,
+      "lat": 23.55535
     },
     "contact": {
       "phone": null,
@@ -153,7 +153,7 @@
     "signatureDishes": ["測試輕食盤"],
     "groupDiningSuitable": true,
     "servesLateNight": false,
-    "travelSummary": "電動腳踏車約 5 分鐘（示意）",
+    "travelSummary": "電動腳踏車約 4 分鐘（示意）",
     "provenance": {
       "sourceLabel": "Phase C 技術可行性驗證測試資料（非真實店家）",
       "lastVerifiedAt": null
@@ -167,8 +167,8 @@
     "zone": "xiaochi",
     "address": null,
     "coordinates": {
-      "lng": 120.4756,
-      "lat": 23.5615
+      "lng": 120.46868,
+      "lat": 23.55825
     },
     "contact": {
       "phone": null,

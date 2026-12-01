@@ -1,43 +1,23 @@
 [
   {
-    "id": "landmark-ccu-center",
+    "id": "landmark-ccu-campus",
     "name": "國立中正大學",
     "category": "campus",
     "coordinates": {
-      "lng": 120.4725,
-      "lat": 23.5622
+      "lng": 120.47512,
+      "lat": 23.56295
     },
-    "isDefaultOrigin": true,
-    "note": "參考座標（依 Wikimedia Commons 寧靜湖與田徑場公開資訊估算，正式地標將於 Week 2 查證細化）"
+    "note": "來源：OpenStreetMap college/university 節點"
   },
   {
     "id": "landmark-ccu-gate",
-    "name": "中正大學大門周邊",
+    "name": "中正大學校門口",
     "category": "campus_gate",
     "coordinates": {
-      "lng": 120.4718,
-      "lat": 23.5594
+      "lng": 120.47186,
+      "lat": 23.55852
     },
-    "note": "校門參考點"
-  },
-  {
-    "id": "landmark-dachi",
-    "name": "大吃生活圈",
-    "category": "dining_hub",
-    "coordinates": {
-      "lng": 120.4694,
-      "lat": 23.5586
-    },
-    "note": "大吃生活圈參考點"
-  },
-  {
-    "id": "landmark-zhongchi",
-    "name": "中吃／小吃周邊",
-    "category": "dining_hub",
-    "coordinates": {
-      "lng": 120.4748,
-      "lat": 23.5651
-    },
-    "note": "延伸生活圈參考點"
+    "isDefaultOrigin": true,
+    "note": "來源：OpenStreetMap 中正大道與大學路一段／神農路交叉口"
   }
 ]

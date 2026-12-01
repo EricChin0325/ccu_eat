@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Columns2, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
@@ -8,6 +8,7 @@ import { CampusMap, type MapViewport, type SelectionOrigin } from '@/features/ma
 import { CCU_DEFAULT_VIEWPORT } from '@/features/map/tileSource';
 import {
   loadCampusLandmarks,
+  loadDiningZones,
   loadPrototypeRestaurants,
 } from '@/features/restaurants/data/restaurantRepository';
 import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreviewCard';
@@ -32,12 +33,14 @@ const VIEW_MODES: Array<{
 export function HomePage({ theme }: HomePageProps) {
   const dataset = useMemo(() => loadPrototypeRestaurants(), []);
   const landmarks = useMemo(() => loadCampusLandmarks(), []);
+  const diningZones = useMemo(() => loadDiningZones(), []);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   const [viewMode, setViewMode] = useState<HomeViewMode>('split');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
-  const [mapViewport, setMapViewport] = useState<MapViewport>(CCU_DEFAULT_VIEWPORT);
+  // Keep latest map viewport in a ref so dragging/zooming triggers ZERO React re-renders
+  const mapViewportRef = useRef<MapViewport>(CCU_DEFAULT_VIEWPORT);
 
   const selectedRestaurant = useMemo(
     () => dataset.restaurants.find((item) => item.id === selectedId) ?? null,
@@ -61,8 +64,14 @@ export function HomePage({ theme }: HomePageProps) {
     setSelectionOrigin(null);
   }, []);
 
+  const handleViewportChange = useCallback((nextViewport: MapViewport) => {
+    mapViewportRef.current = nextViewport;
+  }, []);
+
   const showMap = viewMode !== 'list';
   const showList = viewMode !== 'map';
+  const isMobileSplit = viewMode === 'split' && !isDesktop;
+  const showListHeader = !isMobileSplit;
   const showPreviewOnMap = Boolean(
     selectedRestaurant && (viewMode === 'map' || (viewMode === 'split' && isDesktop)),
   );
@@ -137,6 +146,8 @@ export function HomePage({ theme }: HomePageProps) {
         {/*
           Map Pane: kept mounted across list <-> split <-> map switches so WebGL context,
           center, zoom, and selected state are preserved seamlessly.
+          On mobile split mode, freed vertical space from removing the list header bar and
+          full-width attribution bar is allocated directly to the map (52.5% height).
         */}
         <section
           aria-label="校園美食地圖區域"
@@ -146,26 +157,28 @@ export function HomePage({ theme }: HomePageProps) {
             'relative overflow-hidden transition-none',
             !showMap && 'hidden',
             viewMode === 'split' &&
-              'h-[44%] w-full shrink-0 border-b border-line-subtle lg:order-2 lg:h-full lg:flex-1 lg:border-b-0',
+              'h-[52.5%] w-full shrink-0 border-b border-line-subtle lg:order-2 lg:h-full lg:flex-1 lg:border-b-0',
             viewMode === 'map' && 'h-full w-full flex-1',
           )}
         >
           <CampusMap
             restaurants={dataset.restaurants}
             landmarks={landmarks}
+            diningZones={diningZones}
             selectedRestaurantId={selectedId}
             selectionOrigin={selectionOrigin}
             onSelectRestaurant={handleSelectRestaurant}
             theme={theme}
             isVisible={showMap}
-            viewport={mapViewport}
-            onViewportChange={setMapViewport}
+            isCompactAttribution={!isDesktop}
+            initialViewport={mapViewportRef.current}
+            onViewportChange={handleViewportChange}
             onSwitchToListMode={() => setViewMode('list')}
           />
 
           {/* Floating Quick Preview on Map */}
           {showPreviewOnMap && selectedRestaurant && (
-            <div className="pb-safe pointer-events-none absolute right-3 bottom-9 left-3 z-20 mx-auto max-w-md lg:right-auto lg:bottom-8 lg:left-4 lg:mx-0 lg:w-[380px]">
+            <div className="pb-safe pointer-events-none absolute right-3 bottom-10 left-3 z-20 mx-auto max-w-md lg:right-auto lg:bottom-8 lg:left-4 lg:mx-0 lg:w-[380px]">
               <div className="pointer-events-auto">
                 <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
               </div>
@@ -185,31 +198,36 @@ export function HomePage({ theme }: HomePageProps) {
               viewMode === 'list' && 'h-full w-full flex-1',
             )}
           >
-            {/* List Header Summary */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/70 px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-ink">
-                  中正周邊清單（{dataset.restaurants.length}）
-                </span>
-                {dataset.isUsingMockDataset && (
-                  <span className="text-[11px] text-warning">皆為模擬測試點位</span>
+            {/* List Header Summary: shown on Desktop and Fullscreen List; omitted in Mobile Split to maximize map area */}
+            {showListHeader && (
+              <div
+                data-testid="list-pane-header"
+                className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/70 px-4 py-2.5"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-ink">
+                    中正周邊清單（{dataset.restaurants.length}）
+                  </span>
+                  {dataset.isUsingMockDataset && (
+                    <span className="text-[11px] text-warning">皆為模擬測試點位</span>
+                  )}
+                </div>
+                {selectedRestaurant && (
+                  <button
+                    type="button"
+                    onClick={handleClosePreview}
+                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                  >
+                    取消選取
+                  </button>
                 )}
               </div>
-              {selectedRestaurant && (
-                <button
-                  type="button"
-                  onClick={handleClosePreview}
-                  className="cursor-pointer text-xs font-medium text-brand hover:underline"
-                >
-                  取消選取
-                </button>
-              )}
-            </div>
+            )}
 
             {/* Scrollable List Content */}
             <div
               className={cn(
-                'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4',
+                'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2.5 sm:px-4 sm:py-3',
                 showPreviewInList && 'pb-52',
                 viewMode === 'list' && 'mx-auto w-full max-w-6xl',
               )}

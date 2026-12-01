@@ -53,4 +53,20 @@ describe('HomePage (jsdom WebGL fallback & state preservation)', () => {
     expect(preview).toHaveTextContent('營業時間待查證');
     expect(preview).toHaveTextContent('地址待查證');
   });
+
+  it('omits list-pane-header in mobile split mode to maximize map area, and shows it in fullscreen list mode', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <HomePage theme="light" />
+      </MemoryRouter>,
+    );
+
+    // Default jsdom matchMedia returns matches: false (< 1024px mobile viewport)
+    expect(screen.queryByTestId('list-pane-header')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('mode-btn-list'));
+    expect(screen.getByTestId('list-pane-header')).toBeInTheDocument();
+  });
 });

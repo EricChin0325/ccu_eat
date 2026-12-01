@@ -26,8 +26,8 @@ export const DEFAULT_TILE_SOURCE: MapTileSourceConfig = {
  * Default camera centered on National Chung Cheng University & surrounding campus dining zone.
  */
 export const CCU_DEFAULT_VIEWPORT = {
-  center: [120.4722, 23.5614] as [number, number],
-  zoom: 15.2,
+  center: [120.4712, 23.5582] as [number, number],
+  zoom: 15.0,
 };
 
 export const CCU_MAP_BOUNDS: [[number, number], [number, number]] = [

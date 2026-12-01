@@ -208,59 +208,37 @@
   padding: 2px 6px !important;
 }
 
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  border-radius: 9999px !important;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+  margin: 0 8px 8px 0 !important;
+  min-height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact[open],
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  border-radius: 14px !important;
+  padding: 4px 30px 4px 10px !important;
+  max-width: calc(100vw - 24px);
+}
+
+.maplibregl-ctrl-attrib-button {
+  width: 28px !important;
+  height: 28px !important;
+  background-color: transparent !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .maplibregl-ctrl-attrib-button {
+    filter: invert(0.92);
+  }
+}
+
 .maplibregl-ctrl-attrib a {
   color: var(--text-primary) !important;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-/* Custom Restaurant Pill Markers */
-.ccu-marker-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--border-default);
-  background-color: var(--surface-elevated);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.ccu-marker-btn:hover {
-  transform: scale(1.06);
-  box-shadow: var(--shadow-md);
-}
-
-.ccu-marker-btn[data-selected='true'] {
-  background-color: var(--brand-primary);
-  color: var(--brand-primary-fg);
-  border-color: var(--brand-primary);
-  transform: scale(1.1);
-  box-shadow: var(--shadow-md);
-  z-index: 20;
-}
-
-.ccu-marker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background-color: var(--brand-primary);
-  flex-shrink: 0;
-}
-
-.ccu-marker-btn[data-selected='true'] .ccu-marker-dot {
-  background-color: var(--brand-primary-fg);
 }

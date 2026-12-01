@@ -1,8 +1,11 @@
 import rawMockRestaurants from '@data/fixtures/mock-restaurants.json';
 import rawLandmarks from '@data/landmarks.json';
+import rawDiningZones from '@data/dining-zones.json';
 import {
+  DiningZoneSchema,
   LandmarkSchema,
   RestaurantSchema,
+  type DiningZone,
   type Landmark,
   type Restaurant,
   type RestaurantDatasetResult,
@@ -22,6 +25,8 @@ export interface RestaurantGeoJsonFeature {
     isMockData: boolean;
     priceMin: number | null;
     priceMax: number | null;
+    priceLabel: string;
+    isSelected: boolean;
   };
 }
 
@@ -42,6 +47,21 @@ export interface LandmarkFeatureCollection {
       id: string;
       name: string;
       category: Landmark['category'];
+    };
+  }>;
+}
+
+export interface DiningZoneFeatureCollection {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    geometry: {
+      type: 'Point';
+      coordinates: [number, number];
+    };
+    properties: {
+      zoneId: DiningZone['zoneId'];
+      name: string;
     };
   }>;
 }
@@ -88,8 +108,7 @@ export function parseRestaurantRecords(
 }
 
 /**
- * Data Access Layer for Phase C prototype (explicitly reads fixture mock dataset).
- * Separated from React components so Week 2+ can switch to verified production JSON or API cleanly.
+ * Data Access Layer for prototype fixtures (explicitly isolated from verified production data).
  */
 export function loadPrototypeRestaurants(): RestaurantDatasetResult {
   return parseRestaurantRecords(rawMockRestaurants, { isMockDataset: true });
@@ -115,8 +134,27 @@ export function loadCampusLandmarks(): Landmark[] {
   return landmarks;
 }
 
+export function loadDiningZones(): DiningZone[] {
+  if (!Array.isArray(rawDiningZones)) return [];
+  const zones: DiningZone[] = [];
+  for (const entry of rawDiningZones) {
+    const parsed = DiningZoneSchema.safeParse(entry);
+    if (parsed.success) {
+      zones.push(parsed.data);
+    }
+  }
+  return zones;
+}
+
+export function formatPriceRange(price: Restaurant['typicalMealPrice']): string {
+  if (!price) return '價位待查證';
+  if (price.min === price.max) return `$${price.min}`;
+  return `$${price.min}–$${price.max}`;
+}
+
 export function toRestaurantsGeoJson(
   restaurants: readonly Restaurant[],
+  selectedRestaurantId: string | null = null,
 ): RestaurantFeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -134,6 +172,8 @@ export function toRestaurantsGeoJson(
         isMockData: restaurant.isMockData,
         priceMin: restaurant.typicalMealPrice?.min ?? null,
         priceMax: restaurant.typicalMealPrice?.max ?? null,
+        priceLabel: formatPriceRange(restaurant.typicalMealPrice),
+        isSelected: restaurant.id === selectedRestaurantId,
       },
     })),
   };
@@ -157,8 +197,19 @@ export function toLandmarksGeoJson(landmarks: readonly Landmark[]): LandmarkFeat
   };
 }
 
-export function formatPriceRange(price: Restaurant['typicalMealPrice']): string {
-  if (!price) return '價位待查證';
-  if (price.min === price.max) return `$${price.min}`;
-  return `$${price.min}–$${price.max}`;
+export function toDiningZonesGeoJson(zones: readonly DiningZone[]): DiningZoneFeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: zones.map((zone) => ({
+      type: 'Feature',
+      geometry: {
+        type: 'Point',
+        coordinates: [zone.labelCoordinates.lng, zone.labelCoordinates.lat],
+      },
+      properties: {
+        zoneId: zone.zoneId,
+        name: zone.name,
+      },
+    })),
+  };
 }

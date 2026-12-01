@@ -42,13 +42,16 @@
 
 ---
 
-## ADR-004：版本控管之客製極簡淺／深色地圖樣式與獨立餐廳圖層
-- **狀態**：`[已確認]`
+## ADR-004：版本控管之客製極簡淺／深色地圖樣式與原生 WebGL 獨立餐廳圖層
+- **狀態**：`[已確認]`（Task 001.1 優化更新）
 - **決策**：
   1. **版本控管樣式**：將客製化之淺色與深色 MapLibre 樣式直接納入 Git 版本管理（保留 OpenFreeMap / OpenMapTiles / OpenStreetMap 來源、授權與必要署名），直接對接標準 OpenMapTiles Vector Schema（`landcover`、`landuse`、`park`、`water`、`waterway`、`building`、`transportation`、`transportation_name`、`place`），**不依賴遠端預設樣式可能變動的固定圖層 ID**；同時保留純函式樣式過濾器作為防護層，確保任何底圖樣式輸入皆過濾無關商業 POI。
-  2. **視覺層級**：保留道路、巷弄、步行路徑、建築物輪廓與中正大學必要地標；隱藏無關商家、景點與雜亂文字；底圖採低對比配色，讓餐廳標記成為主視覺焦點，並確保深色模式高辨識度。
-  3. **獨立餐廳來源與圖層**：餐廳標記使用專案獨立 GeoJSON Source / 標記層，完全不與底圖 POI 綁定。
-  4. **中文字型策略**：搭配 MapLibre `localIdeographFontFamily` 與 OpenFreeMap Noto Sans 字型，兼顧繁體中文清晰度與低網路開銷。
+  2. **視覺層級**：保留道路、巷弄、步行路徑、建築物輪廓、中正大學必要地標（`data/landmarks.json`）與統一視覺層級之三大餐飲區域標籤（`小吃`、`中吃`、`大吃`，來自 `data/dining-zones.json`，不繪製大面積色塊）；隱藏無關商家、景點與雜亂文字；底圖與區域標籤採低對比配色，讓餐廳價格標籤成為主視覺焦點，並確保深色模式高辨識度。
+  3. **原生 WebGL GeoJSON Source + Symbol Layer 餐廳價格標籤**：
+     - 餐廳標記完全捨棄 HTML DOM `maplibregl.Marker`，改由專案獨立之 GeoJSON Source（`ccu-restaurants-source`）搭配 MapLibre 原生 `symbol` 圖層（`ccu-restaurants-pill`）與快取 `@2x` 膠囊圖示精靈（`src/features/map/markerImages.ts`）直接於 WebGL GPU 畫布繪製，消除手機拖動／慣性滑動時的 DOM 合成幀延遲。
+     - 地圖相機狀態（中心點、縮放值、邊界）於拖動與縮放期間以 `useRef` 及 DOM `data-*` 屬性追蹤，互動過程觸發 **0 次 React 重新渲染**；深淺色樣式切換採 `{ diff: false }` 確保覆蓋層與精靈穩定重建。
+  4. **行動版精簡署名與可視高度配置**：行動版採用 MapLibre 原生可展開 `AttributionControl({ compact: true })`（預設摺疊為右下角 `ⓘ` 按鈕，點擊展開完整 OpenFreeMap / OpenMapTiles / OpenStreetMap 署名連結），搭配手機整合模式移除重複清單標題列，將釋放的垂直高度直接回饋給手機整合模式地圖可視區域（桌面版維持完整展開署名與清單標題列）。
+  5. **中文字型策略**：搭配 MapLibre `localIdeographFontFamily` 與 OpenFreeMap Noto Sans 字型，兼顧繁體中文清晰度與低網路開銷。
 
 ---
 

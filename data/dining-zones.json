@@ -1,0 +1,113 @@
+[
+  {
+    "zoneId": "xiaochi",
+    "name": "小吃",
+    "labelCoordinates": {
+      "lng": 120.46888,
+      "lat": 23.55886
+    },
+    "bounds": {
+      "minLng": 120.4671,
+      "maxLng": 120.4694,
+      "minLat": 23.55743,
+      "maxLat": 23.55947
+    },
+    "axisRoads": ["升學路", "升學一街", "升學二街"],
+    "description": "位於升學路周邊（財哥鹹酥雞、123 早餐店一帶）",
+    "referenceLandmarks": [
+      {
+        "name": "財哥鹹酥雞（定位參考）",
+        "address": "嘉義縣民雄鄉三興村升學一街19／20號（升學路與升學一街口）",
+        "coordinates": {
+          "lng": 120.46869,
+          "lat": 23.55882
+        },
+        "purpose": "location_anchor_only_not_listed_as_restaurant"
+      },
+      {
+        "name": "123活力早餐屋（定位參考）",
+        "address": "嘉義縣民雄鄉三興村大學路一段437號（升學路口旁）",
+        "coordinates": {
+          "lng": 120.46906,
+          "lat": 23.55894
+        },
+        "purpose": "location_anchor_only_not_listed_as_restaurant"
+      }
+    ],
+    "verification": {
+      "source": "產品負責人區域定義 + OpenStreetMap 向量圖資（OpenFreeMap）與公開地址交叉查證",
+      "verifiedAt": "2026-12-01"
+    }
+  },
+  {
+    "zoneId": "zhongchi",
+    "name": "中吃",
+    "labelCoordinates": {
+      "lng": 120.47,
+      "lat": 23.55796
+    },
+    "bounds": {
+      "minLng": 120.46945,
+      "maxLng": 120.47065,
+      "minLat": 23.5568,
+      "maxLat": 23.55895
+    },
+    "axisRoads": ["裕農路", "裕農一街"],
+    "description": "位於裕農路周邊（A-bao 一帶）",
+    "referenceLandmarks": [
+      {
+        "name": "A-bao 民雄中正店（定位參考）",
+        "address": "嘉義縣民雄鄉三興村裕農路189號",
+        "coordinates": {
+          "lng": 120.46975,
+          "lat": 23.55796
+        },
+        "purpose": "location_anchor_only_not_listed_as_restaurant"
+      }
+    ],
+    "verification": {
+      "source": "產品負責人區域定義 + OpenStreetMap 向量圖資（OpenFreeMap）與公開地址交叉查證",
+      "verifiedAt": "2026-12-01"
+    }
+  },
+  {
+    "zoneId": "dachi",
+    "name": "大吃",
+    "labelCoordinates": {
+      "lng": 120.47182,
+      "lat": 23.55612
+    },
+    "bounds": {
+      "minLng": 120.47066,
+      "maxLng": 120.47501,
+      "minLat": 23.55471,
+      "maxLat": 23.55852
+    },
+    "axisRoads": ["神農路", "神農一街", "神農二街", "神農路186巷", "公園一街", "富農一街"],
+    "description": "以神農路為主軸線，從中正大學校門口延伸至食凡附近，涵蓋左右兩側延伸餐廳街道與巷弄",
+    "referenceLandmarks": [
+      {
+        "name": "中正大學校門口（神農路北端起點參考）",
+        "address": "嘉義縣民雄鄉大學路一段與神農路／中正大道口",
+        "coordinates": {
+          "lng": 120.47186,
+          "lat": 23.55852
+        },
+        "purpose": "location_anchor_only_not_listed_as_restaurant"
+      },
+      {
+        "name": "食凡（神農路南段延伸參考）",
+        "address": "嘉義縣民雄鄉三興村神農路58號",
+        "coordinates": {
+          "lng": 120.47195,
+          "lat": 23.55471
+        },
+        "purpose": "location_anchor_only_not_listed_as_restaurant"
+      }
+    ],
+    "verification": {
+      "source": "產品負責人區域定義 + OpenStreetMap 向量圖資（OpenFreeMap）與公開地址交叉查證",
+      "verifiedAt": "2026-12-01"
+    }
+  }
+]

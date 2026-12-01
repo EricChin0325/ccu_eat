@@ -14,7 +14,7 @@ export type CampusZone = z.infer<typeof CampusZoneSchema>;
 
 export const CAMPUS_ZONE_LABELS: Record<CampusZone, string> = {
   on_campus: '校內',
-  dachi: '大吃生活圈',
+  dachi: '大吃',
   zhongchi: '中吃',
   xiaochi: '小吃',
   shennong_rd: '神農路周邊',
@@ -87,6 +87,34 @@ export const LandmarkSchema = z.object({
 });
 
 export type Landmark = z.infer<typeof LandmarkSchema>;
+
+export const DiningZoneReferenceSchema = z.object({
+  name: z.string().min(1),
+  address: z.string().min(1),
+  coordinates: CoordinatesSchema,
+  purpose: z.literal('location_anchor_only_not_listed_as_restaurant'),
+});
+
+export const DiningZoneSchema = z.object({
+  zoneId: CampusZoneSchema,
+  name: z.string().min(1),
+  labelCoordinates: CoordinatesSchema,
+  bounds: z.object({
+    minLng: z.number(),
+    maxLng: z.number(),
+    minLat: z.number(),
+    maxLat: z.number(),
+  }),
+  axisRoads: z.array(z.string().min(1)).min(1),
+  description: z.string().min(1),
+  referenceLandmarks: z.array(DiningZoneReferenceSchema).default([]),
+  verification: z.object({
+    source: z.string().min(1),
+    verifiedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
+});
+
+export type DiningZone = z.infer<typeof DiningZoneSchema>;
 
 export interface RestaurantDatasetResult {
   restaurants: Restaurant[];

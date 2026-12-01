@@ -3,8 +3,10 @@ import {
   formatPriceRange,
   getRestaurantBySlug,
   loadCampusLandmarks,
+  loadDiningZones,
   loadPrototypeRestaurants,
   parseRestaurantRecords,
+  toDiningZonesGeoJson,
   toRestaurantsGeoJson,
 } from './restaurantRepository';
 
@@ -72,20 +74,48 @@ describe('restaurantRepository', () => {
     expect(mixed.warnings).toHaveLength(2);
   });
 
-  it('converts restaurants to standard RFC 7946 GeoJSON with [lng, lat] order', () => {
+  it('converts restaurants to standard RFC 7946 GeoJSON with [lng, lat], priceLabel and isSelected', () => {
     const { restaurants } = loadPrototypeRestaurants();
-    const geojson = toRestaurantsGeoJson(restaurants);
+    const targetId = restaurants[1]?.id ?? null;
+    const geojson = toRestaurantsGeoJson(restaurants, targetId);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);
     const first = geojson.features[0];
     expect(first?.geometry.type).toBe('Point');
     expect(first?.geometry.coordinates[0]).toBeGreaterThan(120);
     expect(first?.geometry.coordinates[1]).toBeLessThan(24);
+    expect(first?.properties.priceLabel).toBe('$90–$130');
+    expect(first?.properties.isSelected).toBe(false);
+    expect(geojson.features[1]?.properties.isSelected).toBe(true);
   });
 
-  it('loads valid CCU campus reference landmarks', () => {
+  it('loads valid CCU campus anchor landmarks', () => {
     const landmarks = loadCampusLandmarks();
-    expect(landmarks.length).toBeGreaterThanOrEqual(3);
+    expect(landmarks.length).toBeGreaterThanOrEqual(2);
     expect(landmarks.some((l) => l.isDefaultOrigin)).toBe(true);
+    expect(landmarks.map((l) => l.name)).toContain('中正大學校門口');
+  });
+
+  it('loads verified CCU dining zones (小吃/中吃/大吃) with anchors strictly marked non-listed', () => {
+    const zones = loadDiningZones();
+    expect(zones).toHaveLength(3);
+    expect(zones.map((z) => z.zoneId)).toEqual(['xiaochi', 'zhongchi', 'dachi']);
+    expect(zones.map((z) => z.name)).toEqual(['小吃', '中吃', '大吃']);
+
+    // Geographic west-to-east ordering: 小吃 (升學路) < 中吃 (裕農路) < 大吃 (神農路)
+    const [xiaochi, zhongchi, dachi] = zones;
+    expect(xiaochi!.labelCoordinates.lng).toBeLessThan(zhongchi!.labelCoordinates.lng);
+    expect(zhongchi!.labelCoordinates.lng).toBeLessThan(dachi!.labelCoordinates.lng);
+
+    for (const zone of zones) {
+      expect(zone.referenceLandmarks.length).toBeGreaterThanOrEqual(1);
+      for (const ref of zone.referenceLandmarks) {
+        expect(ref.purpose).toBe('location_anchor_only_not_listed_as_restaurant');
+      }
+    }
+
+    const zoneGeoJson = toDiningZonesGeoJson(zones);
+    expect(zoneGeoJson.type).toBe('FeatureCollection');
+    expect(zoneGeoJson.features).toHaveLength(3);
   });
 });

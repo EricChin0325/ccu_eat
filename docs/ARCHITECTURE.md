@@ -107,8 +107,9 @@ flowchart TD
 1. **客製淺色與深色樣式納入版控**：於 `src/features/map/styles/` 維護本專案專用的極簡淺色與深色 MapLibre Style 定義（保留來源、授權與 OpenFreeMap / OpenMapTiles / OpenStreetMap 必要署名）。
 2. **依標準 OpenMapTiles Schema 渲染**：保留背景、綠地公園、水體（如中正大學寧靜湖）、建築物輪廓、道路／巷弄／步行路徑（`transportation` 各層級）與適度道路名稱；**完全隱藏無關商業 POI、景點與過多雜亂文字**。
 3. **防護性樣式過濾器**：提供純函式 `stripIrrelevantPoiLayers()`，確保任何匯入樣式均去除無關 `poi` 圖層，並可由 Vitest 獨立驗證。
-4. **獨立資料層**：中正大學必要地標（`data/landmarks.json`）與餐廳標記使用獨立 GeoJSON Source / 標記層，與底圖完全解耦；底圖保持低對比，讓餐廳標記在淺色與深色模式下皆具備高辨識度。
+4. **原生 WebGL 獨立資料層**：中正大學必要地標（`data/landmarks.json`）、三大餐飲區域標籤（`data/dining-zones.json`）與餐廳價格標籤皆使用獨立 GeoJSON Source 與 MapLibre 原生 WebGL `symbol` 圖層，完全不與底圖 POI 綁定，且捨棄 HTML DOM Marker（搭配快取 `@2x` 價格膠囊精靈與 `useRef` 相機追蹤），確保手機拖動、縮放與慣性滑動期間與底圖 1:1 同步且零 React 重繪。
 5. **狀態保留**：切換顯示模式（整合／全螢幕地圖／全螢幕清單）或系統淺／深色主題時，保留地圖中心點、縮放比例（Zoom）與已選取餐廳，不任意重設使用者視角；容器尺寸變化或地圖從隱藏重新顯示時自動觸發 `map.resize()`。
+6. **行動版空間最佳化**：手機版採用預設摺疊之 `AttributionControl({ compact: true })`（右下角 `ⓘ` 按鈕可隨時點擊展開完整署名連結），並於手機整合模式省略重複清單標題列，將空間回饋給地圖可視區域。
 
 ### 3. 地圖可用性、簡潔圖源抽象與分級異常處理
 
@@ -129,7 +130,7 @@ OpenFreeMap 不提供路線規劃（Routing）API，且商業 Routing API 有計
 
 ---
 
-## 四、建議專案目錄結構 `[暫定方案]`
+## 四、建議專案目錄結構 `[已確認]`
 
 採用依功能切分（Feature-based）之模組化目錄，便於單人與 AI 分階段擴充與獨立測試：
 
@@ -138,23 +139,25 @@ ccu_eat/
 ├── docs/                         # 產品與技術規格文件
 ├── data/
 │   ├── fixtures/                 # 明確標示之原型測試資料（不可混入正式資料）
-│   ├── landmarks.json            # 中正大學與周邊必要地標（待查證完善）
+│   ├── dining-zones.json         # 小吃／中吃／大吃結構化區域座標與範圍定義
+│   ├── landmarks.json            # 中正大學必要參考地標
 │   └── restaurants.json          # 正式餐廳資料（第 2 週起由產品負責人查證填入）
-├── public/                       # 靜態公開檔案（favicon、_redirects 等）
+├── public/                       # 靜態公開檔案（favicon 等）
 ├── src/
 │   ├── app/                      # 應用程式進入點、Router、Theme Provider
 │   ├── features/
-│   │   ├── map/                  # MapLibre 封裝、極簡樣式過濾、WebGL 偵測與降級 UI
-│   │   ├── restaurants/          # 清單、卡片、快速預覽、詳情頁、搜尋篩選排序領域邏輯
-│   │   └── preferences/          # 本機偏好、收藏、同意紀錄與 LocalStorage 管理
+│   │   ├── map/                  # MapLibre 封裝、極簡樣式、WebGL 精靈圖示、降級 UI
+│   │   ├── restaurants/          # 清單、卡片、快速預覽、詳情頁、資料驗證與 Repository
+│   │   └── preferences/          # 本機偏好、收藏、同意紀錄與 LocalStorage 管理（後續）
 │   ├── shared/
 │   │   ├── components/ui/        # shadcn/ui 基礎元件
-│   │   ├── lib/                  # 共用工具（cn、時間、距離計算等）
-│   │   └── types/                # 共用 TypeScript 型別與 Zod Schema
+│   │   ├── hooks/                # 系統主題、MediaQuery 等共用語意 Hooks
+│   │   └── lib/                  # 共用工具（cn 等）
 │   └── styles/
 │       └── globals.css           # Tailwind v4、Apple/Airbnb Design Tokens、深淺色變數
 ├── tests/
-│   └── e2e/                      # Playwright 跨尺寸、主題、連動與錯誤降級測試
+│   ├── e2e/                      # Playwright 跨尺寸、主題、連動與錯誤降級測試
+│   └── perf/                     # 獨立隔離之 30/50/100 點位效能壓測腳本（不進入 dist/）
 ├── AGENTS.md
 └── README.md
 ```
