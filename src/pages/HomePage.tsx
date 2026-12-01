@@ -83,11 +83,14 @@ export function HomePage({ theme }: HomePageProps) {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-[15px] font-semibold tracking-tight text-ink sm:text-base">
+                <h1 className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink sm:text-base">
                   中正吃什麼？
                 </h1>
                 {dataset.isUsingMockDataset && (
-                  <Badge variant="warning" className="px-2 py-0.5 text-[10px]">
+                  <Badge
+                    variant="warning"
+                    className="hidden px-2 py-0.5 text-[10px] sm:inline-flex"
+                  >
                     測試原型
                   </Badge>
                 )}
@@ -114,7 +117,7 @@ export function HomePage({ theme }: HomePageProps) {
                   aria-pressed={active}
                   data-testid={`mode-btn-${id}`}
                   className={cn(
-                    'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-all duration-150 sm:px-3.5',
+                    'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium transition-all duration-150 sm:px-3.5',
                     active
                       ? 'bg-elevated text-ink shadow-[var(--shadow-xs)]'
                       : 'text-ink-secondary hover:text-ink',
@@ -176,7 +179,7 @@ export function HomePage({ theme }: HomePageProps) {
             aria-label="餐廳清單區域"
             data-testid="list-pane"
             className={cn(
-              'flex min-h-0 flex-col bg-canvas',
+              'relative flex min-h-0 flex-col bg-canvas',
               viewMode === 'split' &&
                 'min-h-0 flex-1 lg:order-1 lg:h-full lg:w-[420px] lg:flex-none lg:border-r lg:border-line-subtle',
               viewMode === 'list' && 'h-full w-full flex-1',
@@ -207,16 +210,10 @@ export function HomePage({ theme }: HomePageProps) {
             <div
               className={cn(
                 'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4',
+                showPreviewInList && 'pb-52',
                 viewMode === 'list' && 'mx-auto w-full max-w-6xl',
               )}
             >
-              {/* Inline Quick Preview for Mobile Split & Fullscreen List Mode */}
-              {showPreviewInList && selectedRestaurant && (
-                <div className="mb-3">
-                  <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
-                </div>
-              )}
-
               <RestaurantList
                 restaurants={dataset.restaurants}
                 selectedRestaurantId={selectedId}
@@ -225,6 +222,15 @@ export function HomePage({ theme }: HomePageProps) {
                 warnings={dataset.warnings}
               />
             </div>
+
+            {/* Pinned Bottom Quick Preview Sheet for Mobile Split & Fullscreen List Mode */}
+            {showPreviewInList && selectedRestaurant && (
+              <div className="pb-safe pointer-events-none absolute right-3 bottom-3 left-3 z-20 mx-auto max-w-md">
+                <div className="pointer-events-auto">
+                  <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>

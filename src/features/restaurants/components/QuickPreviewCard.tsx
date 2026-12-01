@@ -17,7 +17,7 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
     <aside
       aria-label={`快速預覽 ${restaurant.name}`}
       data-testid="quick-preview-card"
-      className="glass-surface w-full rounded-[var(--radius-xl)] border border-line p-4 shadow-[var(--shadow-lg)]"
+      className="w-full rounded-[var(--radius-xl)] border border-line bg-elevated p-4 shadow-[var(--shadow-lg)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

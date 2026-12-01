@@ -3,7 +3,7 @@
 專為**國立中正大學（National Chung Cheng University）**學生打造的校園及延伸生活圈美食探索網站。
 
 > [!NOTE]
-> **目前階段**：Phase A（需求文件與技術規劃）已完成，待產品負責人審查確認後，將依序執行 Phase B（專案基礎建置）、Phase C（最小可行互動原型）與 Phase D（自動化實測與驗收）。目前尚未安裝依賴套件或建立正式應用程式碼。
+> **目前階段**：已完成 **Task 001（Phase A 規格文件、Phase B 專案基礎、Phase C 最小可行互動原型、Phase D 跨瀏覽器自動化驗證）**，等待產品負責人成果驗收後進入 Week 2 正式資料與詳情頁開發。
 
 ---
 
@@ -22,29 +22,29 @@
 | :--- | :--- |
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、候選技術官方規格驗證、替代方案比較與模組規劃 |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準與模組規劃 |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收條件 |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 餐廳 JSON / GeoJSON 資料結構、來源查證與 LocalStorage 規範 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR）與方案取捨 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-008）與方案取捨 |
 
 ---
 
-## 建議技術架構（候選／待確認）
+## 已確認技術架構（Static-First SPA）
 
-- **前端框架與建置**：React + TypeScript + Vite + React Router（Library Mode）
-- **樣式與元件**：Tailwind CSS v4 + shadcn/ui + Lucide React
-- **地圖與圖資**：MapLibre GL JS + OpenFreeMap（OpenStreetMap 向量圖磚）
-- **資料與本機個人化**：靜態 JSON / GeoJSON + Zod 結構驗證 + LocalStorage
-- **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright
-- **靜態託管**：Cloudflare Pages 或 Cloudflare Workers Static Assets（純靜態輸出，無平台鎖定）
+- **前端框架與建置**：React 19 + TypeScript（strict）+ Vite + React Router v7（Declarative Mode）
+- **樣式與元件**：Tailwind CSS v4（最低瀏覽器基準：Safari 16.4+ / iOS Safari 16.4+、Chrome 111+、Firefox 128+）+ shadcn/ui + Lucide React
+- **地圖與圖資**：MapLibre GL JS + OpenFreeMap（版本控管極簡淺／深色樣式、獨立餐廳與地標圖層、分級異常降級）
+- **資料與本機個人化**：靜態 JSON / GeoJSON + Zod 結構驗證（允許缺漏未知值）+ LocalStorage
+- **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright（Chromium + WebKit）
+- **靜態部署**：開發期維持純靜態 `dist/` 平台中立（正式部署前拍板 Cloudflare Pages 或 Workers Static Assets）
 
-詳細選型理由、授權條款與免費額度限制請參閱 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) 與 [docs/DECISIONS.md](./docs/DECISIONS.md)。
+詳細選型理由、授權條款與瀏覽器相容性請參閱 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) 與 [docs/DECISIONS.md](./docs/DECISIONS.md)。
 
 ---
 
-## 啟動與測試指令（Phase B 初始化後啟用）
+## 啟動與測試指令
 
-> 以下指令將於 Phase B 建立專案骨架後正式生效（建議統一使用 `pnpm` 管理依賴）：
+需求環境：`Node.js 22.x`、`pnpm 10+`（已透過 `packageManager` 與 `pnpm-lock.yaml` 鎖定可重現版本）。
 
 ```bash
 # 安裝依賴
@@ -53,8 +53,9 @@ pnpm install
 # 啟動本機開發伺服器
 pnpm dev
 
-# 程式碼風格檢查（ESLint）
+# 程式碼風格檢查（ESLint）與排版檢查（Prettier）
 pnpm lint
+pnpm format:check
 
 # TypeScript 型別檢查
 pnpm typecheck
@@ -62,14 +63,14 @@ pnpm typecheck
 # 執行單元與元件測試（Vitest）
 pnpm test
 
-# 執行瀏覽器端對端測試（Playwright）
-pnpm test:e2e
-
 # 建置正式靜態檔案（輸出至 dist/）
 pnpm build
 
-# 預覽正式建置結果
+# 預覽正式建置結果（http://127.0.0.1:4173）
 pnpm preview
+
+# 執行瀏覽器端對端測試（Playwright: Chromium + WebKit）
+pnpm test:e2e
 ```
 
 ---

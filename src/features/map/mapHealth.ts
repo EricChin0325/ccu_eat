@@ -87,7 +87,7 @@ export class MapErrorTracker {
 
   recordMapError(
     errorLike: { message?: string; status?: number; url?: string } | Error | undefined,
-    options: { isStyleLoaded: boolean; isOnline: boolean; now?: number },
+    options: { isStyleLoaded: boolean; isOnline: boolean; sourceId?: string; now?: number },
   ): MapHealthState {
     const now = options.now ?? Date.now();
 
@@ -104,10 +104,12 @@ export class MapErrorTracker {
     const url = (
       'url' in (errorLike ?? {}) ? String((errorLike as { url?: string }).url) : ''
     ).toLowerCase();
+    const sourceId = options.sourceId ?? '';
 
     const looksLikeStyleOrTileJsonFailure =
       !options.isStyleLoaded &&
-      (url.includes('/planet') ||
+      (sourceId === 'openmaptiles' ||
+        url.includes('/planet') ||
         url.includes('/styles/') ||
         message.includes('failed to fetch') ||
         message.includes('networkerror') ||

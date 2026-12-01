@@ -127,7 +127,8 @@ export function CampusMap({
     new Map(),
   );
   const errorTrackerRef = useRef(new MapErrorTracker());
-  const styleLoadedRef = useRef(false);
+  const basemapLoadedRef = useRef(false);
+  const basemapFailedRef = useRef(false);
   const themeRef = useRef<ResolvedTheme>(theme);
   const viewportRef = useRef<MapViewport>(viewport);
   const onViewportChangeRef = useRef(onViewportChange);
@@ -147,7 +148,8 @@ export function CampusMap({
 
   const handleRetry = useCallback(() => {
     errorTrackerRef.current.reset();
-    styleLoadedRef.current = false;
+    basemapLoadedRef.current = false;
+    basemapFailedRef.current = false;
     setHealth(INITIAL_MAP_HEALTH);
     setRetryToken((prev) => prev + 1);
   }, []);
@@ -168,9 +170,11 @@ export function CampusMap({
     if (!container) return;
 
     errorTrackerRef.current.reset();
-    styleLoadedRef.current = false;
+    basemapLoadedRef.current = false;
+    basemapFailedRef.current = false;
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      basemapFailedRef.current = true;
       setHealth({
         status: 'unavailable',
         reason: 'network_offline',
@@ -181,6 +185,7 @@ export function CampusMap({
     }
 
     if (!detectWebGLSupport()) {
+      basemapFailedRef.current = true;
       setHealth({
         status: 'unavailable',
         reason: 'webgl_unsupported',
@@ -204,6 +209,7 @@ export function CampusMap({
         localIdeographFontFamily: "'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif",
       });
     } catch {
+      basemapFailedRef.current = true;
       setHealth({
         status: 'unavailable',
         reason: 'init_failed',
@@ -225,7 +231,8 @@ export function CampusMap({
     );
 
     const styleTimeoutId = window.setTimeout(() => {
-      if (!styleLoadedRef.current) {
+      if (!basemapLoadedRef.current) {
+        basemapFailedRef.current = true;
         setHealth({
           status: 'unavailable',
           reason: 'style_load_failed',
@@ -249,15 +256,21 @@ export function CampusMap({
     };
 
     const handleLoad = () => {
-      styleLoadedRef.current = true;
-      window.clearTimeout(styleTimeoutId);
       handleStyleLoad();
-      setHealth({
-        status: 'ready',
-        reason: null,
-        message: null,
-        transientTileErrors: 0,
-      });
+      if (
+        !basemapFailedRef.current &&
+        map.getSource('openmaptiles') &&
+        map.isSourceLoaded('openmaptiles')
+      ) {
+        basemapLoadedRef.current = true;
+        window.clearTimeout(styleTimeoutId);
+        setHealth({
+          status: 'ready',
+          reason: null,
+          message: null,
+          transientTileErrors: 0,
+        });
+      }
     };
 
     const handleMoveEnd = () => {
@@ -270,20 +283,27 @@ export function CampusMap({
       onViewportChangeRef.current(nextViewport);
     };
 
-    const handleMapError = (event: maplibregl.ErrorEvent) => {
+    const handleMapError = (event: maplibregl.ErrorEvent & { sourceId?: string }) => {
       const nextHealth = errorTrackerRef.current.recordMapError(event.error, {
-        isStyleLoaded: styleLoadedRef.current,
+        isStyleLoaded: basemapLoadedRef.current,
         isOnline: typeof navigator === 'undefined' ? true : navigator.onLine,
+        sourceId: event.sourceId,
       });
       if (nextHealth.status === 'unavailable') {
+        basemapFailedRef.current = true;
         window.clearTimeout(styleTimeoutId);
       }
       setHealth(nextHealth);
     };
 
     const handleSourceData = (event: maplibregl.MapSourceDataEvent) => {
-      if (event.sourceId === 'openmaptiles' && event.isSourceLoaded) {
-        styleLoadedRef.current = true;
+      if (
+        event.sourceId === 'openmaptiles' &&
+        event.isSourceLoaded &&
+        !basemapFailedRef.current &&
+        event.sourceDataType !== 'metadata'
+      ) {
+        basemapLoadedRef.current = true;
         window.clearTimeout(styleTimeoutId);
         setHealth((prev) =>
           prev.status === 'loading' || prev.status === 'degraded'
