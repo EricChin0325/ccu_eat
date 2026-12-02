@@ -2,7 +2,11 @@ import { Link } from 'react-router';
 import { ArrowRight, Clock, MapPin, Phone, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { formatRestaurantPrice, getRestaurantCuisineLabels } from '../data/restaurantRepository';
+import {
+  formatRestaurantPrice,
+  getRestaurantCuisineLabels,
+  getRestaurantDisplayName,
+} from '../data/restaurantRepository';
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
 import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
 
@@ -12,6 +16,7 @@ interface QuickPreviewCardProps {
 }
 
 export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps) {
+  const displayName = getRestaurantDisplayName(restaurant);
   const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
   const priceLabel = formatRestaurantPrice(restaurant);
   const cuisineLabels = getRestaurantCuisineLabels(restaurant);
@@ -22,7 +27,7 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
 
   return (
     <aside
-      aria-label={`快速預覽 ${restaurant.name}`}
+      aria-label={`快速預覽 ${displayName}`}
       data-testid="quick-preview-card"
       className="w-full rounded-[var(--radius-xl)] border border-line bg-elevated p-4 shadow-[var(--shadow-lg)]"
     >
@@ -37,7 +42,7 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
             <Badge variant="outline">{priceLabel}</Badge>
           </div>
           <h2 className="mt-1.5 truncate text-base font-semibold tracking-tight text-ink">
-            {restaurant.name}
+            {displayName}
           </h2>
         </div>
 

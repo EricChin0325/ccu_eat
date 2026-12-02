@@ -427,6 +427,16 @@ export function planExcelWorkbookImport(input: {
         }
       }
 
+      // Curated concise displayName (map / home list / quick preview; clearable with [CLEAR])
+      applyTextField(
+        'displayName',
+        'displayName',
+        () => existing.displayName ?? null,
+        (v) => {
+          existing.displayName = v;
+        },
+      );
+
       // Aliases
       const aliasAct = parseExcelCellAction(row.cells['aliases']);
       if (aliasAct.kind === 'clear' && existing.aliases.length > 0) {
@@ -1290,6 +1300,7 @@ export function planExcelWorkbookImport(input: {
       slug: generatedSlug,
       isMockData: false,
       name: rawName,
+      displayName: extractExcelCellText(row.cells['displayName']) || null,
       aliases: splitPipeList(extractExcelCellText(row.cells['aliases'])),
       operatingStatus: extractExcelCellText(row.cells['operatingStatus']) || 'open',
       zone: resolvedZone,

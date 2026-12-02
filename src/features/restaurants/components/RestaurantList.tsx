@@ -7,6 +7,7 @@ import {
   formatRestaurantPrice,
   getEffectiveMealRange,
   getRestaurantCuisineLabels,
+  getRestaurantDisplayName,
 } from '../data/restaurantRepository';
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
 import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
@@ -144,7 +145,7 @@ export function RestaurantList({
                       {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
                     </div>
                     <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
-                      {restaurant.name}
+                      {getRestaurantDisplayName(restaurant)}
                     </h3>
                   </div>
                   <span

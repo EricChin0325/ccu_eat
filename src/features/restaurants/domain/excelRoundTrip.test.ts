@@ -1047,4 +1047,68 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(plan.canApply).toBe(false);
     expect(plan.errors.some((e) => e.code === 'SCHEMA_VERSION_MISMATCH')).toBe(true);
   });
+
+  it('25. edits and clears curated displayName in 02_餐廳總表 via real XLSX Round-Trip while preserving full official name, id, slug, and navigation links', async () => {
+    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+
+    // Verify 02_餐廳總表 exposes official name, displayName, and aliases side by side
+    const s02 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+    const nameCol = findColumnIndex(s02, 'name');
+    const displayNameCol = findColumnIndex(s02, 'displayName');
+    const aliasesCol = findColumnIndex(s02, 'aliases');
+    expect(displayNameCol).toBe(nameCol + 1);
+    expect(aliasesCol).toBe(displayNameCol + 1);
+
+    const morningHillRow = findRowByFirstCol(s02, 'ccu-dachi-morninghill');
+    expect(String(morningHillRow.getCell(nameCol).value)).toBe('早安山丘（嘉義中正大學店）');
+    expect(String(morningHillRow.getCell(displayNameCol).value)).toBe('早安山丘');
+
+    // Edit displayName on Morning Hill & [CLEAR] displayName on Haowei
+    morningHillRow.getCell(displayNameCol).value = '早安山丘早午餐';
+    const haoweiRow = findRowByFirstCol(s02, 'ccu-dachi-haowei');
+    haoweiRow.getCell(displayNameCol).value = EXCEL_CLEAR_TOKEN;
+
+    // Serialize through real binary .xlsx buffer
+    const buf = Buffer.from(await built.workbook.xlsx.writeBuffer());
+    const reloaded = new ExcelJS.Workbook();
+    await reloaded.xlsx.load(buf as unknown as ArrayBuffer);
+
+    const plan = planExcelWorkbookImport({
+      workbook: reloaded,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+
+    expect(plan.errors).toEqual([]);
+    expect(plan.canApply).toBe(true);
+    expect(
+      plan.diffs.some(
+        (d) =>
+          d.restaurantId === 'ccu-dachi-morninghill' &&
+          d.field === 'displayName' &&
+          d.newValue === '早安山丘早午餐',
+      ),
+    ).toBe(true);
+    expect(
+      plan.diffs.some(
+        (d) =>
+          d.restaurantId === 'ccu-dachi-haowei' &&
+          d.field === 'displayName' &&
+          d.action === 'clear',
+      ),
+    ).toBe(true);
+
+    const updatedMorningHill = plan.mergedRestaurants.find(
+      (r) => r.id === 'ccu-dachi-morninghill',
+    )!;
+    expect(updatedMorningHill.name).toBe('早安山丘（嘉義中正大學店）');
+    expect(updatedMorningHill.displayName).toBe('早安山丘早午餐');
+    expect(updatedMorningHill.slug).toBe('morning-hill-ccu');
+
+    const updatedHaowei = plan.mergedRestaurants.find((r) => r.id === 'ccu-dachi-haowei')!;
+    expect(updatedHaowei.name).toBe('豪緯麵食館');
+    expect(updatedHaowei.displayName).toBeNull();
+  });
 });

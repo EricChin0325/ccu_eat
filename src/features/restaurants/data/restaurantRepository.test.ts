@@ -3,6 +3,8 @@ import { loadPrototypeRestaurants } from './mockRepository';
 import {
   formatPriceRange,
   getRestaurantBySlug,
+  getRestaurantDisplayName,
+  getRestaurantSearchableNames,
   loadCampusLandmarks,
   loadDiningZones,
   loadProductionRestaurants,
@@ -168,5 +170,52 @@ describe('restaurantRepository', () => {
     const zoneGeoJson = toDiningZonesGeoJson(zones);
     expect(zoneGeoJson.type).toBe('FeatureCollection');
     expect(zoneGeoJson.features).toHaveLength(3);
+  });
+
+  it('uses curated concise displayName for map/list/preview while preserving full official name and searchable aliases (Task 002.2)', () => {
+    const { restaurants } = loadProductionRestaurants();
+
+    // Every production restaurant has an explicit curated displayName
+    for (const r of restaurants) {
+      expect(r.displayName, `Missing curated displayName for ${r.id}`).toBeTruthy();
+      expect(getRestaurantDisplayName(r)).toBe(r.displayName);
+    }
+
+    const morningHill = getRestaurantBySlug(restaurants, 'morning-hill-ccu')!;
+    const lamorning = getRestaurantBySlug(restaurants, 'lamorning-ccu')!;
+    const presotea = getRestaurantBySlug(restaurants, 'presotea-ccu')!;
+    const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
+
+    expect(morningHill.name).toBe('早安山丘（嘉義中正大學店）');
+    expect(getRestaurantDisplayName(morningHill)).toBe('早安山丘');
+    expect(lamorning.name).toBe('晨間廚房（民雄中正大學店）');
+    expect(getRestaurantDisplayName(lamorning)).toBe('晨間廚房');
+    expect(presotea.name).toBe('鮮茶道（中正大學店）');
+    expect(getRestaurantDisplayName(presotea)).toBe('鮮茶道');
+    expect(abao.name).toBe('A-bao 阿寶早午餐（民雄中正大學店）');
+    expect(getRestaurantDisplayName(abao)).toBe('A-bao 阿寶早午餐');
+
+    // Searchable names combine official name, concise displayName, and aliases without duplicates
+    const abaoSearch = getRestaurantSearchableNames(abao);
+    expect(abaoSearch).toContain('A-bao 阿寶早午餐（民雄中正大學店）');
+    expect(abaoSearch).toContain('A-bao 阿寶早午餐');
+    expect(abaoSearch).toContain('A-bao 中正店');
+    expect(abaoSearch).toContain('阿寶早餐');
+
+    // GeoJSON feeds concise displayName to map labels while retaining full official name
+    const geo = toRestaurantsGeoJson([morningHill, abao], abao.id);
+    expect(geo.features[0]?.properties.name).toBe('早安山丘（嘉義中正大學店）');
+    expect(geo.features[0]?.properties.displayName).toBe('早安山丘');
+    expect(geo.features[0]?.properties.shortName).toBe('早安山丘');
+    expect(geo.features[1]?.properties.name).toBe('A-bao 阿寶早午餐（民雄中正大學店）');
+    expect(geo.features[1]?.properties.displayName).toBe('A-bao 阿寶早午餐');
+
+    // Fallback to official name if displayName is absent (never blind-strips parentheses)
+    expect(
+      getRestaurantDisplayName({
+        name: '某店（特殊招牌括號）',
+        displayName: null,
+      }),
+    ).toBe('某店（特殊招牌括號）');
   });
 });

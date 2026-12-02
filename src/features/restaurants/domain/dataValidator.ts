@@ -221,6 +221,15 @@ export function validateRestaurantDataset(input: {
           message: '已永久歇業之店家不應置於正式公開餐廳清單',
         });
       }
+      // Publication quality recommendation: curated concise displayName for map & home list
+      if (!r.displayName || r.displayName.trim().length === 0) {
+        warnings.push({
+          severity: 'warning',
+          code: 'MISSING_DISPLAY_NAME',
+          target,
+          message: '缺少人工設定的精簡顯示名稱 (displayName)，目前將暫以正式完整名稱顯示',
+        });
+      }
       if (r.provenance.verificationStatus === 'conflict') {
         errors.push({
           severity: 'error',

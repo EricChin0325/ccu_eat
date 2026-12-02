@@ -195,7 +195,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     // 3. Bi-directional sync with verified real restaurants: List -> Map, then Map WebGL click -> List
     await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
+    await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-chiviens');
     await expect
       .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 6_000 })
@@ -204,12 +205,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002_1_desktop_1280_light.png');
+      await maybeSaveScreenshot(page, 'task002_2_desktop_1280_light.png');
     }
 
-    // Click 八方雲集 bottom-anchored teardrop pin on the WebGL canvas ([120.47152, 23.55544])
-    const markerPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-    await page.mouse.click(markerPt.x, markerPt.y - 12);
+    // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.47152, 23.55544])
+    const markerPtBefore = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
+    await page.mouse.click(markerPtBefore.x, markerPtBefore.y - 14);
 
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-8way', {
       timeout: 5_000,
@@ -218,7 +219,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       'data-selected',
       'true',
     );
-    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
+    await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
 
     await page.waitForTimeout(450);
     const savedCenter = await mapShell.getAttribute('data-map-center');
@@ -228,11 +230,11 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(mapShell).toHaveAttribute('data-map-theme', 'dark');
-    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002_1_desktop_1280_dark.png');
+      await maybeSaveScreenshot(page, 'task002_2_desktop_1280_dark.png');
     }
 
     await page.emulateMedia({ colorScheme: 'light' });
@@ -241,7 +243,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     // 5. Desktop collapsible drawer & fullscreen list mode
     await page.getByTestId('desktop-drawer-toggle').click();
     await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
-    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
     await expect(mapShell).toHaveAttribute('data-map-center', savedCenter ?? '');
     await expect(mapShell).toHaveAttribute('data-map-zoom', savedZoom ?? '');
     await assertNoHorizontalOverflow(page);
@@ -258,9 +260,14 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     // 6. Navigate to complete real restaurant detail page (A-bao) and return -> HomePage state preserved!
     await page.getByTestId('restaurant-card-ccu-zhongchi-abao').click();
     await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
+    await expect(page.getByTestId('quick-preview-card')).not.toContainText('（民雄中正大學店）');
     await page.getByTestId('quick-preview-detail-link').click();
     await expect(page).toHaveURL(/\/restaurant\/abao-ccu$/);
     await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
+    // Detail page MUST render full official name including full-width parentheses & branch info cleanly
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'A-bao 阿寶早午餐（民雄中正大學店）',
+    );
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
     await assertNoHorizontalOverflow(page);
 
@@ -498,17 +505,23 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       // Tap first pin (食凡 at [120.47195, 23.55471])
       const chiviensPt = await projectLngLatToCanvasPoint(page, 120.47195, 23.55471);
-      await page.mouse.click(chiviensPt.x, chiviensPt.y - 12);
-      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+      await page.mouse.click(chiviensPt.x, chiviensPt.y - 14);
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
+      await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
       await waitForMapIdle(page);
       await assertCleanMapModeLayout(true);
 
       // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544])
       const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-      await page.mouse.click(bafangPt.x, bafangPt.y - 12);
-      await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
+      await page.mouse.click(bafangPt.x, bafangPt.y - 14);
+      await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
+      await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
       await waitForMapIdle(page);
       await assertCleanMapModeLayout(true);
+
+      if (browserName === 'chromium' && vp.label === '375') {
+        await maybeSaveScreenshot(page, 'task002_2_mobile_375_map_selected_light.png');
+      }
 
       // Close preview card cleanly -> sheet stays anchored at bottom peek
       await page.getByTestId('quick-preview-close').click();
@@ -550,9 +563,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         await maybeSaveScreenshot(page, 'task002-mobile-375-list.png');
       }
 
-      // Select real restaurant (A-bao), verify In-Store Price Policy in QuickPreview, tap handle -> split & go to detail
+      // Select real restaurant (A-bao), verify In-Store Price Policy + concise displayName in QuickPreview
       await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
+      await expect(page.getByTestId('quick-preview-card')).not.toContainText('（民雄中正大學店）');
       await expect(page.getByTestId('quick-preview-card')).toContainText('店內價格待更新');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('外送參考');
 
@@ -562,19 +576,21 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       if (browserName === 'chromium' && vp.label === '375') {
         await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'task002-mobile-375-split-preview.png');
+        await maybeSaveScreenshot(page, 'task002_2_mobile_375_split_light.png');
 
         // Task 001.2 regression: mobile dark mode split view
         await page.emulateMedia({ colorScheme: 'dark' });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'task002-mobile-375-split-dark.png');
+        await maybeSaveScreenshot(page, 'task002_2_mobile_375_split_dark.png');
         await page.emulateMedia({ colorScheme: 'light' });
       }
 
       await page.getByTestId('quick-preview-detail-link').tap();
       await expect(page).toHaveURL(/\/restaurant\/abao-ccu$/);
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'A-bao 阿寶早午餐（民雄中正大學店）',
+      );
 
       await page.getByTestId('detail-back-link').tap();
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');

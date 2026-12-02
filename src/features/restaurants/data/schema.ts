@@ -464,6 +464,7 @@ export const RestaurantSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase kebab-case'),
   isMockData: z.boolean().default(false),
   name: z.string().min(1),
+  displayName: z.string().min(1).nullable().optional(),
   aliases: z.array(z.string().min(1)).default([]),
   operatingStatus: OperatingStatusSchema.default('unverified'),
   zone: CampusZoneSchema,

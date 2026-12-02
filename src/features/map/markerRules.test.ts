@@ -18,11 +18,17 @@ describe('markerRules (zoom-adaptive pin + right-side label markers)', () => {
     expect(getMarkerDisplayTier(16.5)).toBe('detailed');
   });
 
-  it('formats and truncates long restaurant names cleanly', () => {
+  it('formats and truncates long restaurant names cleanly including CJK/English, full-width parentheses, and special symbols', () => {
     expect(formatMapRestaurantName('阿宏雞肉飯', 10)).toBe('阿宏雞肉飯');
     expect(formatMapRestaurantName('  超長名稱中正大學周邊特色料理專賣店  ', 8)).toBe(
       '超長名稱中正大…',
     );
+    expect(formatMapRestaurantName('A-bao 阿寶早午餐', 14)).toBe('A-bao 阿寶早午餐');
+    expect(formatMapRestaurantName('8鍋臭臭鍋', 10)).toBe('8鍋臭臭鍋');
+    expect(formatMapRestaurantName('123活力早餐屋', 10)).toBe('123活力早餐屋');
+    expect(formatMapRestaurantName('丼飽處 × 味自慢', 14)).toBe('丼飽處 × 味自慢');
+    expect(formatMapRestaurantName('三米藍（Samira）', 14)).toBe('三米藍（Samira）');
+    expect(formatMapRestaurantName('A-bao (CCU)', 14)).toBe('A-bao (CCU)');
   });
 
   it('encodes and decodes shared teardrop pin sprite IDs reliably', () => {

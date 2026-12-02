@@ -1,58 +1,39 @@
 import type maplibregl from 'maplibre-gl';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import { buildPinSpriteId, parsePinSpriteId } from './markerRules';
+import {
+  buildTeardropPinGeometry,
+  getPinPalette,
+  PIN_SPRITE_PIXEL_RATIO,
+  type TeardropPinGeometry,
+} from './pinVector';
 
-interface PinPalette {
-  fill: string;
-  stroke: string;
-  strokeWidth: number;
-  glyphColor: string;
-  shadowColor: string;
-  selectionHaloColor: string;
-}
-
-function getPinPalette(theme: ResolvedTheme, selected: boolean): PinPalette {
-  if (theme === 'dark') {
-    return selected
-      ? {
-          fill: '#FF5D50',
-          stroke: '#FFFFFF',
-          strokeWidth: 2.6,
-          glyphColor: '#FFFFFF',
-          shadowColor: 'rgba(0, 0, 0, 0.62)',
-          selectionHaloColor: 'rgba(255, 107, 94, 0.34)',
-        }
-      : {
-          fill: '#FF6B5E',
-          stroke: '#0D1117',
-          strokeWidth: 2.0,
-          glyphColor: '#FFFFFF',
-          shadowColor: 'rgba(0, 0, 0, 0.50)',
-          selectionHaloColor: 'transparent',
-        };
+/**
+ * Traces the single closed C1-continuous 4-segment cubic Bézier teardrop path at the given scale.
+ * Zero circle+triangle splice — smooth uniform curvature from circular head down to geographic tip.
+ */
+function traceTeardropPinPath(
+  ctx: CanvasRenderingContext2D,
+  geom: TeardropPinGeometry,
+  scale: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(geom.start.x * scale, geom.start.y * scale);
+  for (const seg of geom.segments) {
+    ctx.bezierCurveTo(
+      seg.cp1.x * scale,
+      seg.cp1.y * scale,
+      seg.cp2.x * scale,
+      seg.cp2.y * scale,
+      seg.end.x * scale,
+      seg.end.y * scale,
+    );
   }
-
-  return selected
-    ? {
-        fill: '#C9342B',
-        stroke: '#FFFFFF',
-        strokeWidth: 2.8,
-        glyphColor: '#FFFFFF',
-        shadowColor: 'rgba(15, 23, 42, 0.36)',
-        selectionHaloColor: 'rgba(223, 71, 61, 0.26)',
-      }
-    : {
-        fill: '#DF473D',
-        stroke: '#FFFFFF',
-        strokeWidth: 2.2,
-        glyphColor: '#FFFFFF',
-        shadowColor: 'rgba(15, 23, 42, 0.24)',
-        selectionHaloColor: 'transparent',
-      };
+  ctx.closePath();
 }
 
 /**
- * Draws a crisp minimalist fork & knife glyph centered inside the circular head of the teardrop pin.
+ * Draws a crisp, optically centered minimalist fork & knife glyph inside the teardrop head.
  */
 function drawUtensilsGlyph(
   ctx: CanvasRenderingContext2D,
@@ -60,110 +41,80 @@ function drawUtensilsGlyph(
   cy: number,
   size: number,
   color: string,
+  scale: number,
 ): void {
-  const s = size / 24;
+  const s = (size / 24) * scale;
+  const tineStroke = Math.max(1.05 * scale, 1.45 * s);
+  const handleStroke = Math.max(1.25 * scale, 1.75 * s);
+
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx * scale, cy * scale);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(1.8, 2.2 * s);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Fork (left)
-  const fx = -4.2 * s;
+  // Fork (left) — separated 3 tines + slightly bolder handle
+  const fx = -4.3 * s;
+  ctx.lineWidth = tineStroke;
   ctx.beginPath();
-  ctx.moveTo(fx - 2 * s, -7 * s);
-  ctx.lineTo(fx - 2 * s, -1.5 * s);
-  ctx.moveTo(fx, -7 * s);
+  ctx.moveTo(fx - 2.4 * s, -6.8 * s);
+  ctx.lineTo(fx - 2.4 * s, -1.5 * s);
+  ctx.moveTo(fx, -6.8 * s);
   ctx.lineTo(fx, -1.5 * s);
-  ctx.moveTo(fx + 2 * s, -7 * s);
-  ctx.lineTo(fx + 2 * s, -1.5 * s);
-  ctx.moveTo(fx - 2 * s, -1.5 * s);
-  ctx.quadraticCurveTo(fx, 1 * s, fx + 2 * s, -1.5 * s);
-  ctx.moveTo(fx, 0.2 * s);
-  ctx.lineTo(fx, 7.2 * s);
+  ctx.moveTo(fx + 2.4 * s, -6.8 * s);
+  ctx.lineTo(fx + 2.4 * s, -1.5 * s);
+  ctx.moveTo(fx - 2.4 * s, -1.5 * s);
+  ctx.quadraticCurveTo(fx, 1.3 * s, fx + 2.4 * s, -1.5 * s);
+  ctx.stroke();
+
+  ctx.lineWidth = handleStroke;
+  ctx.beginPath();
+  ctx.moveTo(fx, 0.1 * s);
+  ctx.lineTo(fx, 7.0 * s);
   ctx.stroke();
 
   // Knife (right)
-  const kx = 4.2 * s;
+  const kx = 4.1 * s;
   ctx.beginPath();
-  ctx.moveTo(kx, -7 * s);
-  ctx.quadraticCurveTo(kx + 3.4 * s, -3.5 * s, kx + 2.4 * s, 1 * s);
-  ctx.lineTo(kx, 1 * s);
+  ctx.moveTo(kx - 0.5 * s, -6.8 * s);
+  ctx.bezierCurveTo(kx + 2.5 * s, -5.1 * s, kx + 2.7 * s, -1.4 * s, kx + 2.0 * s, 1.1 * s);
+  ctx.lineTo(kx - 0.5 * s, 1.1 * s);
   ctx.closePath();
   ctx.fill();
 
+  ctx.lineWidth = handleStroke;
   ctx.beginPath();
-  ctx.moveTo(kx + 0.6 * s, -6.5 * s);
-  ctx.lineTo(kx + 0.6 * s, 7.2 * s);
+  ctx.moveTo(kx + 0.25 * s, -6.0 * s);
+  ctx.lineTo(kx + 0.25 * s, 7.0 * s);
   ctx.stroke();
 
   ctx.restore();
 }
 
 /**
- * Traces a balanced Google Maps–style teardrop location pin whose pointed tip rests
- * exactly at `(cx, tipY)` so MapLibre `icon-anchor: 'bottom'` pins the tip directly on `[lng, lat]`.
+ * Renders the single closed cubic Bézier teardrop pin sprite onto an offscreen Canvas at `@2x` or `@3x`.
+ *
+ * Visual & geometric guarantees:
+ * - Outer white border is stroked BEFORE the coral fill using `2 * borderWidth` + `lineJoin: 'round'`,
+ *   yielding a perfectly uniform, smooth outer contour without eating into the coral interior.
+ * - Selected halo traces the exact same teardrop contour with a vertical alpha fade + Gaussian shadowBlur
+ *   so the glow hugs the teardrop organically, fades cleanly before the tip (zero flat clip edge),
+ *   and locks `icon-anchor: 'bottom'` strictly on `[lng, lat]` across default & selected states.
  */
-function traceTeardropPinPath(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  headCy: number,
-  radius: number,
-  tipY: number,
-): void {
-  const startAngle = Math.PI * 0.16;
-  const endAngle = Math.PI - startAngle;
-  const leftJoinX = cx - Math.cos(startAngle) * radius;
-  const joinY = headCy + Math.sin(startAngle) * radius;
-  const rightJoinX = cx + Math.cos(startAngle) * radius;
-
-  ctx.beginPath();
-  ctx.moveTo(cx, tipY);
-  // Left smooth curve up from tip to circular head
-  ctx.bezierCurveTo(
-    cx - radius * 0.28,
-    tipY - (tipY - joinY) * 0.42,
-    leftJoinX - radius * 0.12,
-    joinY + (tipY - joinY) * 0.22,
-    leftJoinX,
-    joinY,
-  );
-  // Circular upper head (clockwise around top from left join to right join)
-  ctx.arc(cx, headCy, radius, endAngle, startAngle + Math.PI * 2, false);
-  // Right smooth curve back down to exact pointed tip
-  ctx.bezierCurveTo(
-    rightJoinX + radius * 0.12,
-    joinY + (tipY - joinY) * 0.22,
-    cx + radius * 0.28,
-    tipY - (tipY - joinY) * 0.42,
-    cx,
-    tipY,
-  );
-  ctx.closePath();
-}
-
-/**
- * Generates an @2x high-DPI teardrop restaurant location pin sprite.
- * Bottom padding is kept strictly at 1 logical pixel so `icon-anchor: 'bottom'` locks the pin tip
- * precisely onto the restaurant's `[lng, lat]` coordinates across both default and selected states.
- */
-function createTeardropPinImageData(theme: ResolvedTheme, selected: boolean): ImageData | null {
+export function createTeardropPinImageData(
+  theme: ResolvedTheme,
+  selected: boolean,
+  pixelRatio: number = PIN_SPRITE_PIXEL_RATIO,
+): ImageData | null {
   if (typeof document === 'undefined') return null;
 
-  const scale = 2;
+  const scale = pixelRatio;
+  const geom = buildTeardropPinGeometry(theme, selected);
   const palette = getPinPalette(theme, selected);
 
-  const headRadius = (selected ? 14 : 10.5) * scale;
-  const pinHeight = (selected ? 38 : 28.5) * scale;
-  const haloExpand = (selected ? 6.5 : 0) * scale;
-  const padX = (selected ? 10 : 7) * scale;
-  const padTop = (selected ? 9 : 5.5) * scale;
-  const padBottom = 1 * scale;
-
-  const width = Math.ceil(headRadius * 2 + padX * 2);
-  const height = Math.ceil(padTop + pinHeight + padBottom);
+  const width = Math.ceil(geom.logicalWidth * scale);
+  const height = Math.ceil(geom.logicalHeight * scale);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -171,67 +122,107 @@ function createTeardropPinImageData(theme: ResolvedTheme, selected: boolean): Im
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const cx = width / 2;
-  const headCy = padTop + headRadius;
-  const tipY = height - padBottom;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
-  // Soft outer selection ring halo centered on pin head (only in selected state)
-  if (selected && haloExpand > 0) {
-    ctx.beginPath();
-    ctx.arc(cx, headCy, headRadius + haloExpand, 0, Math.PI * 2);
-    ctx.fillStyle = palette.selectionHaloColor;
-    ctx.fill();
+  // 1. Organic teardrop-contoured selection glow (fades smoothly to 0 alpha near tip — zero hard clip or banding)
+  if (selected) {
+    ctx.save();
+    const haloGrad = ctx.createLinearGradient(
+      0,
+      (geom.headCy - geom.headRadius - 4) * scale,
+      0,
+      (geom.tipOuterY - 0.5) * scale,
+    );
+    const rgb = theme === 'dark' ? '255, 107, 94' : '223, 71, 61';
+    haloGrad.addColorStop(0, `rgba(${rgb}, ${theme === 'dark' ? 0.34 : 0.26})`);
+    haloGrad.addColorStop(0.65, `rgba(${rgb}, ${theme === 'dark' ? 0.24 : 0.18})`);
+    haloGrad.addColorStop(0.92, `rgba(${rgb}, 0.05)`);
+    haloGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+    ctx.shadowColor = palette.selectionHaloInner;
+    ctx.shadowBlur = 4.6 * scale;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    traceTeardropPinPath(ctx, geom, scale);
+    ctx.strokeStyle = haloGrad;
+    ctx.lineWidth = (geom.borderWidth + 4.4) * 2 * scale;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Subtle ground anchor dot under tip to visually reinforce exact geographic point
+  // 2. Subtle elliptical ground contact shadow at exact tip anchor
   ctx.beginPath();
   ctx.ellipse(
-    cx,
-    tipY - 0.5 * scale,
-    (selected ? 4.5 : 3.2) * scale,
-    1.4 * scale,
+    geom.cx * scale,
+    (geom.tipOuterY - 0.3) * scale,
+    (selected ? 4.2 : 3.1) * scale,
+    1.25 * scale,
     0,
     0,
     Math.PI * 2,
   );
-  ctx.fillStyle = theme === 'dark' ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.fillStyle = palette.groundShadowColor;
   ctx.fill();
 
-  // Teardrop fill with soft elevation shadow
+  // 3. Uniform smooth outer white border + soft elevation drop shadow
   ctx.save();
   ctx.shadowColor = palette.shadowColor;
-  ctx.shadowBlur = (selected ? 7 : 5) * scale;
+  ctx.shadowBlur = (selected ? 5.2 : 4.0) * scale;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = (selected ? 2 : 1.5) * scale;
-  traceTeardropPinPath(ctx, cx, headCy, headRadius, tipY);
-  ctx.fillStyle = palette.fill;
+  ctx.shadowOffsetY = (selected ? 1.8 : 1.3) * scale;
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.fillStyle = palette.stroke;
   ctx.fill();
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = geom.borderWidth * 2 * scale;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
   ctx.restore();
 
-  // Crisp outer border halo
-  traceTeardropPinPath(ctx, cx, headCy, headRadius, tipY);
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = palette.strokeWidth * scale;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+  // 4. Seamless coral-red brand fill on top of white base (preserves exact uniform outer border)
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.fillStyle = palette.fill;
+  ctx.fill();
 
-  // Minimalist utensils glyph inside circular head
-  drawUtensilsGlyph(ctx, cx, headCy, (selected ? 14.5 : 11) * scale, palette.glyphColor);
+  // 5. Subtle upper specular polish clipped cleanly inside teardrop silhouette
+  ctx.save();
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.clip();
+  const highlightGrad = ctx.createRadialGradient(
+    geom.cx * scale,
+    (geom.headCy - geom.headRadius * 0.55) * scale,
+    geom.headRadius * 0.1 * scale,
+    geom.cx * scale,
+    geom.headCy * scale,
+    geom.headRadius * 1.35 * scale,
+  );
+  highlightGrad.addColorStop(0, palette.fillHighlight);
+  highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = highlightGrad;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+
+  // 6. Optically centered fork & knife utensils glyph
+  drawUtensilsGlyph(ctx, geom.cx, geom.glyphCy, geom.glyphSize, palette.glyphColor, scale);
 
   return ctx.getImageData(0, 0, width, height);
 }
 
 /**
- * Pre-registers the 2 shared teardrop pin sprites (default + selected) for the active theme.
+ * Pre-registers the 2 shared @3x teardrop pin sprites (default + selected) for the active theme.
  * Total sprites across the entire app = 4 (O(1) startup regardless of restaurant count).
  */
 export function ensureSharedPinSprites(map: maplibregl.Map, theme: ResolvedTheme): void {
   for (const selected of [false, true] as const) {
     const pinId = buildPinSpriteId(theme, selected);
     if (map.hasImage(pinId)) continue;
-    const imgData = createTeardropPinImageData(theme, selected);
+    const imgData = createTeardropPinImageData(theme, selected, PIN_SPRITE_PIXEL_RATIO);
     if (imgData) {
-      map.addImage(pinId, imgData, { pixelRatio: 2 });
+      map.addImage(pinId, imgData, { pixelRatio: PIN_SPRITE_PIXEL_RATIO });
     }
   }
 }
@@ -243,8 +234,8 @@ export function registerMissingPinSprite(map: maplibregl.Map, spriteId: string):
   if (map.hasImage(spriteId)) return;
   const parsed = parsePinSpriteId(spriteId);
   if (!parsed) return;
-  const imgData = createTeardropPinImageData(parsed.theme, parsed.selected);
+  const imgData = createTeardropPinImageData(parsed.theme, parsed.selected, PIN_SPRITE_PIXEL_RATIO);
   if (imgData) {
-    map.addImage(spriteId, imgData, { pixelRatio: 2 });
+    map.addImage(spriteId, imgData, { pixelRatio: PIN_SPRITE_PIXEL_RATIO });
   }
 }

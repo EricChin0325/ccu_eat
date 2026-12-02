@@ -679,16 +679,22 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       readOnly: true,
     },
     {
-      header: '餐廳名稱 (name)',
+      header: '正式完整名稱 (name)',
       key: 'name',
       width: 28,
-      help: '[可編輯][必填] 完整餐廳名稱（含分店）',
+      help: '[可編輯][必填] 正式完整名稱（含分店，用於詳細頁與 Google Maps 導航）',
+    },
+    {
+      header: '精簡顯示名稱 (displayName)',
+      key: 'displayName',
+      width: 20,
+      help: '[可編輯] 地圖標記、首頁清單與快速預覽用簡潔名稱（逐家人工設定，留空時沿用正式名稱）',
     },
     {
       header: '別稱 (aliases)',
       key: 'aliases',
       width: 22,
-      help: '[可編輯] 多個以 | 分隔（空白不覆寫）',
+      help: '[可編輯] 搜尋用別稱，多個以 | 分隔（空白不覆寫）',
     },
     {
       header: '營運狀態 (operatingStatus)',
@@ -887,6 +893,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       id: r.id,
       slug: r.slug,
       name: r.name,
+      displayName: r.displayName ?? '',
       aliases: r.aliases.join(' | '),
       operatingStatus: r.operatingStatus,
       zone: r.zone,
@@ -2309,7 +2316,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       scenario: '1. 新增正式餐廳（含實拍店內價）',
       targetSheet: '02_餐廳總表',
       sampleValues:
-        'id=(留空自動產生)｜slug=new-dachi-noodle｜name=示範麵店｜operatingStatus=open｜zone=unclassified｜address=嘉義縣民雄鄉三興村神農路100號｜lng=120.47165｜lat=23.55580｜minItemPrice=40｜priceMin=75｜priceMax=120｜priceSource=field_menu_photo｜priceBasis=實地拍攝店內菜單，主餐加小菜約 $75–$120｜priceVerifiedAt=2026-12-05｜priceVerificationStatus=field_verified｜verificationStatus=field_verified｜lastVerifiedAt=2026-12-05｜sourceLabel=團隊實地拍攝菜單｜poApprovedPublish=Y',
+        'id=(留空自動產生)｜slug=new-dachi-noodle｜name=示範麵店（民雄中正店）｜displayName=示範麵店｜aliases=示範乾麵｜operatingStatus=open｜zone=unclassified｜address=嘉義縣民雄鄉三興村神農路100號｜lng=120.47165｜lat=23.55580｜minItemPrice=40｜priceMin=75｜priceMax=120｜priceSource=field_menu_photo｜priceBasis=實地拍攝店內菜單，主餐加小菜約 $75–$120｜priceVerifiedAt=2026-12-05｜priceVerificationStatus=field_verified｜verificationStatus=field_verified｜lastVerifiedAt=2026-12-05｜sourceLabel=團隊實地拍攝菜單｜poApprovedPublish=Y',
       expectedBehavior:
         '自動依幾何座標歸類至 dachi（大吃），檢查 poApprovedPublish=Y 後寫入 data/restaurants.json；若 poApprovedPublish 未設 Y，則先安全暫存於 10_候選餐廳。',
     },

@@ -210,6 +210,34 @@ export function getRestaurantCuisineLabels(
   return ids.map(getCuisineLabel);
 }
 
+export function getRestaurantDisplayName(
+  restaurant: Pick<Restaurant, 'name' | 'displayName'>,
+): string {
+  const concise = restaurant.displayName?.trim();
+  return concise && concise.length > 0 ? concise : restaurant.name.trim();
+}
+
+/**
+ * Returns deduplicated searchable names (official name, concise displayName, and aliases)
+ * for future Task 003 search matching without losing branch names or alternate names.
+ */
+export function getRestaurantSearchableNames(
+  restaurant: Pick<Restaurant, 'name' | 'displayName' | 'aliases'>,
+): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+  const candidates = [restaurant.name, restaurant.displayName, ...(restaurant.aliases ?? [])];
+  for (const item of candidates) {
+    const trimmed = item?.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
 export function toRestaurantsGeoJson(
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null = null,
@@ -219,6 +247,7 @@ export function toRestaurantsGeoJson(
     features: restaurants.map((restaurant) => {
       const range = getEffectiveMealRange(restaurant);
       const hasPrice = Boolean(range);
+      const conciseName = getRestaurantDisplayName(restaurant);
       return {
         type: 'Feature',
         geometry: {
@@ -229,8 +258,8 @@ export function toRestaurantsGeoJson(
           id: restaurant.id,
           slug: restaurant.slug,
           name: restaurant.name,
-          shortName: formatMapRestaurantName(restaurant.name, 10),
-          displayName: formatMapRestaurantName(restaurant.name, 14),
+          shortName: formatMapRestaurantName(conciseName, 10),
+          displayName: formatMapRestaurantName(conciseName, 14),
           zone: restaurant.zone,
           isMockData: restaurant.isMockData,
           hasPrice,

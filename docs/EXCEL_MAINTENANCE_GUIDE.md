@@ -1,6 +1,6 @@
-# CCU Eats — Excel（`.xlsx`）雙向資料維護指南（Schema v2.0.0）
+# CCU Eats — Excel（`.xlsx`）雙向資料維護指南（Schema v2.1.0）
 
-本指南說明產品負責人與資料維護團隊如何透過 **`exports/CCU_Eats_餐廳資料總表.xlsx`**（15 張標準工作表、Excel Schema `v2.0.0`）檢視、實地查證、批次更新並安全回寫中正大學周邊餐廳資料至系統 JSON（`data/restaurants.json` 與 `data/candidates/pending-restaurants.json`）。
+本指南說明產品負責人與資料維護團隊如何透過 **`exports/CCU_Eats_餐廳資料總表.xlsx`**（15 張標準工作表、Excel Schema `v2.1.0`）檢視、實地查證、批次更新並安全回寫中正大學周邊餐廳資料至系統 JSON（`data/restaurants.json` 與 `data/candidates/pending-restaurants.json`）。
 
 > [!IMPORTANT]
 > **安全性與隔離保證**：
@@ -62,11 +62,11 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 
 每張資料表皆採用**雙語標題列（第 1 列）＋中文欄位權限說明列（第 2 列）**並凍結標題與左側識別欄；**灰色底為系統唯讀欄，白色底為可編輯欄**。
 
-| # | 工作表名稱 | 匯入行為 | 核心用途與重點強化（v2.0.0） |
+| # | 工作表名稱 | 匯入行為 | 核心用途與重點強化（v2.1.0） |
 | :-: | :--- | :---: | :--- |
-| 00 | `00_使用說明` | 讀取 Metadata | 版本 `2.0.0`、`dataHash`、店內實價政策、三態規則、Enum 中英對照與 `12` 表指引 |
+| 00 | `00_使用說明` | 讀取 Metadata | 版本 `2.1.0`、`dataHash`、店內實價政策、三態規則、Enum 中英對照與 `12` 表指引 |
 | 01 | `01_資料完整度總覽` | 唯讀忽略 | 即時完整度儀表板（僅計入合規店內價） |
-| 02 | `02_餐廳總表` | **雙向回寫** | 37 欄；完整店內價位與審查欄位＋**`poApprovedPublish`（新增餐廳須填 `Y` 始得上架）** |
+| 02 | `02_餐廳總表` | **雙向回寫** | 38 欄；提供 `正式完整名稱 (name)`、`精簡顯示名稱 (displayName)`、`別稱 (aliases)`、完整店內價位與審查欄位＋**`poApprovedPublish`（新增餐廳須填 `Y` 始得上架）** |
 | 03 | `03_營業時間` | **雙向回寫** | 支援單日 **3 段以上**（`slot1`–`slot3` + `extraSlots`）、**特殊日期 `specialDates`** 與**臨時休業 `tempClosed`** |
 | 04 | `04_菜單與餐點` | **雙向回寫** | 獨立 `priceSource`（阻擋外送價）、**規格選項 `specOptions`（`大碗:90`）**、**加購選項 `addonOptions`（`加起司:+15`）**、`verificationStatus` 與 `reviewNote` |
 | 05 | `05_餐廳標籤` | **雙向回寫** | 受控標籤關聯＋`tagSource`、`verificationStatus`、`lastVerifiedAt`、`reviewNote`（同步至 `tags.tagMeta`） |
@@ -82,7 +82,7 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 
 ---
 
-## 四、完整資料欄位審計對照表（Schema vs JSON vs Excel v2.0.0）
+## 四、完整資料欄位審計對照表（Schema vs JSON vs Excel v2.1.0）
 
 明確區分每一個欄位屬於「可編輯雙向回寫」、「唯讀／自動產生」、「匯入保留原值」或「尚未支援 Excel 編輯」：
 
@@ -93,7 +93,7 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 | `id` | 🔒 唯讀／自動產生 | `02_餐廳總表` (`id`) | 既有餐廳鎖定主鍵；新增留空由系統依生活圈與 slug 產生 |
 | `slug` | 🔒 唯讀（既有不可變） | `02_餐廳總表` (`slug`) | 既有餐廳竄改會觸發 `SLUG_IMMUTABLE` 阻斷，保護正式網址 |
 | `isMockData` | 🔒 唯讀／自動產生 | 系統鎖定 `false` | 正式資料嚴禁 `true`（`dataValidator` 阻斷） |
-| `name` / `aliases` / `operatingStatus` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 必填 `name` 禁止 `[CLEAR]`；空白保留原值 |
+| `name` / `displayName` / `aliases` / `operatingStatus` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 必填 `name` 保留正式含分店名稱禁止 `[CLEAR]`；`displayName` 為地圖／清單／快速預覽精簡名（支援 `[CLEAR]`）；空白保留原值 |
 | `zone` / `zoneAssignment.method` | ✅ Excel 雙向編輯 | `02_餐廳總表` (`zone`, `zoneMethod`) | `manual_override` 受保護須同為 `manual_override` 才可覆蓋 |
 | `zoneAssignment.status` / `overrideReason` / `verifiedAt` | 🔒 自動產生／保留原值 | `02_餐廳總表` (`zoneStatus` 唯讀) | 新增或重算時由幾何分類引擎產生，既有覆寫原因保留原值 |
 | `address` / `coordinates.lng` / `coordinates.lat` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 驗證台灣嘉義經緯度與 `[lng, lat]` 順序防顛倒 |
