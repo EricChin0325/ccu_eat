@@ -4,7 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DiningZone, Restaurant } from '../src/features/restaurants/data/schema.ts';
 import { buildCcuEatsWorkbook } from '../src/features/restaurants/domain/excelExporter.ts';
-import type { PendingCandidatesFile } from '../src/features/restaurants/domain/excelSchema.ts';
+import type {
+  InternalPriceResearchFile,
+  PendingCandidatesFile,
+} from '../src/features/restaurants/domain/excelSchema.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,11 +44,17 @@ async function main() {
     fs.readFileSync(path.join(ROOT, 'data', 'candidates', 'pending-restaurants.json'), 'utf8'),
   ) as PendingCandidatesFile;
 
+  const researchPath = path.join(ROOT, 'data', 'research', 'internal-price-research.json');
+  const internalPriceResearch = fs.existsSync(researchPath)
+    ? (JSON.parse(fs.readFileSync(researchPath, 'utf8')) as InternalPriceResearchFile)
+    : null;
+
   const gitCommit = getGitCommitShort();
   const result = buildCcuEatsWorkbook({
     restaurants,
     diningZones,
     candidatesFile,
+    internalPriceResearch,
     gitCommit,
   });
 
@@ -58,7 +67,7 @@ async function main() {
   console.log(`輸出檔案：${path.relative(ROOT, output)}`);
   console.log(`工作表數：${result.sheetNames.length}（${result.sheetNames.join(' / ')}）`);
   console.log(
-    `正式餐廳：${restaurants.length}｜候選餐廳：${candidatesFile.candidates.length}｜歇業排除：${candidatesFile.excludedClosed.length}`,
+    `正式餐廳：${restaurants.length}｜候選餐廳：${candidatesFile.candidates.length}｜歇業排除：${candidatesFile.excludedClosed.length}｜內部研究價格紀錄：${internalPriceResearch?.records.length ?? 0}`,
   );
   console.log(
     `驗證狀態：${result.validationSummary.errors.length} Errors / ${result.validationSummary.warnings.length} Warnings｜dataHash: ${result.dataHash}｜commit: ${gitCommit}`,

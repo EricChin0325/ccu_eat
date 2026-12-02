@@ -9,8 +9,11 @@ import { planExcelWorkbookImport } from './excelImporter';
 import {
   ALL_EXCEL_SHEET_NAMES,
   EXCEL_CLEAR_TOKEN,
+  EXCEL_HELP_ROW_MARKER,
   EXCEL_SCHEMA_VERSION,
   EXCEL_SHEET_NAMES,
+  normalizeExcelHeaderKey,
+  type InternalPriceResearchFile,
   type PendingCandidatesFile,
 } from './excelSchema';
 
@@ -26,7 +29,10 @@ function loadLiveFixtureData() {
   const candidatesFile = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'data/candidates/pending-restaurants.json'), 'utf8'),
   ) as PendingCandidatesFile;
-  return { restaurants, diningZones, candidatesFile };
+  const internalPriceResearch = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data/research/internal-price-research.json'), 'utf8'),
+  ) as InternalPriceResearchFile;
+  return { restaurants, diningZones, candidatesFile, internalPriceResearch };
 }
 
 async function roundTripThroughXlsxBuffer(workbook: ExcelJS.Workbook): Promise<ExcelJS.Workbook> {
@@ -40,10 +46,7 @@ function findColumnIndex(sheet: ExcelJS.Worksheet, key: string): number {
   const header = sheet.getRow(1);
   let found = -1;
   header.eachCell((cell, colNumber) => {
-    const clean = String(cell.value ?? '')
-      .replace(/（[^）]*）/g, '')
-      .replace(/\([^)]*\)/g, '')
-      .trim();
+    const clean = normalizeExcelHeaderKey(String(cell.value ?? ''));
     if (clean === key) found = colNumber;
   });
   return found;
@@ -59,33 +62,35 @@ function findRowByFirstCol(sheet: ExcelJS.Worksheet, value: string): ExcelJS.Row
   throw new Error(`Row with key "${value}" not found in sheet ${sheet.name}`);
 }
 
-describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', () => {
-  it('1. exports all 13 canonical sheets with metadata, frozen headers, 27 controlled tags, and live dataset counts', () => {
-    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & Real Edited suite)', () => {
+  it('1. exports all 15 canonical sheets with v2.0.0 metadata, frozen headers + ID cols, 27 controlled tags, and internal research isolation', () => {
+    const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
+      loadLiveFixtureData();
     const built = buildCcuEatsWorkbook({
       restaurants,
       diningZones,
       candidatesFile,
+      internalPriceResearch,
       gitCommit: 'test-sha',
-      exportedAt: '2026-12-01T00:00:00.000Z',
+      exportedAt: '2026-12-02T00:00:00.000Z',
     });
 
     expect(built.sheetNames).toEqual(ALL_EXCEL_SHEET_NAMES);
-    expect(built.sheetNames).toHaveLength(13);
+    expect(built.sheetNames).toHaveLength(15);
     expect(built.validationSummary.errors).toHaveLength(0);
 
-    // Every sheet has frozen header row
+    // Every sheet has frozen header row(s)
     for (const ws of built.workbook.worksheets) {
       expect(ws.views[0]?.state).toBe('frozen');
     }
 
-    // 06_標籤字典 contains ALL 27 controlled tags (including unused tags with usageCount = 0)
+    // 06_標籤字典 contains ALL 27 controlled tags (skipping Row 2 help row)
     const dictSheet = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.TAG_DICTIONARY)!;
     const tagIdCol = findColumnIndex(dictSheet, 'tagId');
     const usageCol = findColumnIndex(dictSheet, 'usageCount');
     const usages: number[] = [];
     let populatedTagRows = 0;
-    for (let r = 2; r <= dictSheet.rowCount; r += 1) {
+    for (let r = 3; r <= dictSheet.rowCount; r += 1) {
       const tagIdVal = String(dictSheet.getRow(r).getCell(tagIdCol).value ?? '').trim();
       if (!tagIdVal) continue;
       populatedTagRows += 1;
@@ -94,11 +99,22 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     expect(populatedTagRows).toBe(TAG_DICTIONARY_METADATA.length);
     expect(usages.some((u) => u === 0)).toBe(true);
     expect(usages.some((u) => u > 0)).toBe(true);
+
+    // 13_內部研究價格參考 holds moved non-public research records cleanly
+    const researchSheet = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.INTERNAL_PRICE_RESEARCH)!;
+    expect(String(researchSheet.getRow(2).getCell(1).value)).toContain(EXCEL_HELP_ROW_MARKER);
+    expect(researchSheet.rowCount).toBeGreaterThan(20);
   });
 
   it('2. unedited XLSX binary buffer round-trips with zero diffs, zero errors, and matching dataHash', async () => {
-    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
-    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+    const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
+      loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({
+      restaurants,
+      diningZones,
+      candidatesFile,
+      internalPriceResearch,
+    });
     const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
 
     const plan = planExcelWorkbookImport({
@@ -124,9 +140,13 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     const row = findRowByFirstCol(s02, 'ccu-dachi-haowei');
     row.getCell(findColumnIndex(s02, 'name')).value = '豪緯麵食館（中正大吃）';
     row.getCell(findColumnIndex(s02, 'phone')).value = '05-272-9999';
+    row.getCell(findColumnIndex(s02, 'minItemPrice')).value = 40;
     row.getCell(findColumnIndex(s02, 'priceMin')).value = 70;
     row.getCell(findColumnIndex(s02, 'priceMax')).value = 120;
-    row.getCell(findColumnIndex(s02, 'priceSource')).value = 'in_store_verified';
+    row.getCell(findColumnIndex(s02, 'priceSource')).value = 'field_menu_photo';
+    row.getCell(findColumnIndex(s02, 'priceBasis')).value = '實地拍攝門市菜單，乾麵加湯約 $70–$120';
+    row.getCell(findColumnIndex(s02, 'priceVerifiedAt')).value = '2026-12-02';
+    row.getCell(findColumnIndex(s02, 'priceVerificationStatus')).value = 'field_verified';
 
     const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
     const plan = planExcelWorkbookImport({
@@ -142,9 +162,11 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     expect(updated.slug).toBe('haowei-noodles');
     expect(updated.name).toBe('豪緯麵食館（中正大吃）');
     expect(updated.contact.phone).toBe('05-272-9999');
+    expect(updated.pricing?.minItemPrice).toBe(40);
     expect(updated.pricing?.typicalMealRange?.min).toBe(70);
     expect(updated.pricing?.typicalMealRange?.max).toBe(120);
-    expect(updated.pricing?.typicalMealRange?.priceSource).toBe('in_store_verified');
+    expect(updated.pricing?.typicalMealRange?.priceSource).toBe('field_menu_photo');
+    expect(updated.pricing?.typicalMealRange?.verificationStatus).toBe('field_verified');
   });
 
   it('4. blocks mutating an existing restaurant slug with SLUG_IMMUTABLE error', async () => {
@@ -224,7 +246,7 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
     const s02 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
-    s02.spliceRows(2, 1); // Delete first restaurant row
+    s02.spliceRows(3, 1); // Delete first restaurant row (Row 2 is help row)
 
     const plan = planExcelWorkbookImport({
       workbook: built.workbook,
@@ -329,6 +351,7 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       phone: '05-272-8888',
       verificationStatus: 'web_verified',
       lastVerifiedAt: '2026-12-01',
+      poApprovedPublish: 'Y',
     });
 
     const plan = planExcelWorkbookImport({
@@ -405,13 +428,13 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     const s03 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.HOURS)!;
 
     // Update 豪緯麵食館 Monday row to cross-midnight slot
-    for (let r = 2; r <= s03.rowCount; r += 1) {
+    for (let r = 3; r <= s03.rowCount; r += 1) {
       const row = s03.getRow(r);
       if (
         String(row.getCell(1).value) === 'ccu-dachi-haowei' &&
         String(row.getCell(3).value) === '1'
       ) {
-        row.getCell(findColumnIndex(s03, 'hoursStatus')).value = 'verified';
+        row.getCell(findColumnIndex(s03, 'status')).value = 'verified';
         row.getCell(findColumnIndex(s03, 'isClosed')).value = 'N';
         row.getCell(findColumnIndex(s03, 'slot1Open')).value = '17:30';
         row.getCell(findColumnIndex(s03, 'slot1Close')).value = '01:00';
@@ -429,7 +452,7 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     expect(haowei.openingHours?.regular?.['1']).toEqual([{ open: '17:30', close: '01:00' }]);
 
     // Now write invalid HH:MM -> rejected
-    for (let r = 2; r <= s03.rowCount; r += 1) {
+    for (let r = 3; r <= s03.rowCount; r += 1) {
       const row = s03.getRow(r);
       if (
         String(row.getCell(1).value) === 'ccu-dachi-haowei' &&
@@ -458,13 +481,15 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       restaurantId: 'ccu-dachi-haowei',
       restaurantName: '豪緯麵食館',
       itemId: 'haowei-beef-noodle',
-      category: '麵類（店內實價）',
-      itemName: '紅燒牛肉麵',
+      category: '麵類',
+      name: '紅燒牛肉麵',
       price: 110,
+      priceSource: 'field_menu_photo',
       isSignature: 'Y',
       isRecommended: 'N',
       source: '實地拍攝菜單',
-      lastVerifiedAt: '2026-12-01',
+      verificationStatus: 'field_verified',
+      lastVerifiedAt: '2026-12-02',
     });
 
     const okPlan = planExcelWorkbookImport({
@@ -485,8 +510,9 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       restaurantName: '豪緯麵食館',
       itemId: 'haowei-bad-price',
       category: '測試',
-      itemName: '異常價格品項',
+      name: '異常價格品項',
       price: -50,
+      priceSource: 'field_menu_photo',
     });
     const badPlan = planExcelWorkbookImport({
       workbook: built.workbook,
@@ -509,7 +535,7 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       tagCategory: 'flavor',
       tagId: 'warm_soup',
       tagLabel: '湯品暖胃',
-      action: 'add',
+      action: 'keep',
     });
 
     const okPlan = planExcelWorkbookImport({
@@ -529,7 +555,7 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       restaurantName: '豪緯麵食館',
       tagCategory: 'flavor',
       tagId: 'super_yummy_unverified',
-      action: 'add',
+      action: 'keep',
     });
     const badPlan = planExcelWorkbookImport({
       workbook: built.workbook,
@@ -546,33 +572,14 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
     const s06 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.TAG_DICTIONARY)!;
 
-    // 1. Dynamic attribute -> rejected_dynamic
+    s06.addRow({ category: 'occasion', tagId: 'under_100', label: '百元內', status: 'proposed' });
+    s06.addRow({ category: 'cuisine', tagId: 'hotpot', label: '鍋物', status: 'proposed' });
+    s06.addRow({ category: 'cuisine', tagId: 'bento_box', label: '便當', status: 'proposed' });
     s06.addRow({
-      tagCategory: 'occasion',
-      tagId: 'under_100',
-      label: '百元內',
-      proposalStatus: 'proposed',
-    });
-    // 2. Duplicate -> rejected_duplicate
-    s06.addRow({
-      tagCategory: 'cuisine',
-      tagId: 'hotpot',
-      label: '鍋物',
-      proposalStatus: 'proposed',
-    });
-    // 3. Synonym -> rejected_synonym
-    s06.addRow({
-      tagCategory: 'cuisine',
-      tagId: 'bento_box',
-      label: '便當',
-      proposalStatus: 'proposed',
-    });
-    // 4. Legitimate novel tag -> accepted_for_review
-    s06.addRow({
-      tagCategory: 'cuisine',
+      category: 'cuisine',
       tagId: 'japanese_donburi',
       label: '日式定食',
-      proposalStatus: 'proposed',
+      status: 'proposed',
     });
 
     const plan = planExcelWorkbookImport({
@@ -595,9 +602,8 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
 
-    // 07_交通與便利性: update scooter note for 財哥鹹酥雞
     const s07 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.TRANSPORT)!;
-    for (let r = 2; r <= s07.rowCount; r += 1) {
+    for (let r = 3; r <= s07.rowCount; r += 1) {
       const row = s07.getRow(r);
       if (
         String(row.getCell(1).value) === 'ccu-xiaochi-caige' &&
@@ -608,14 +614,13 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       }
     }
 
-    // 08_照片與授權: add valid self_captured photo
     const s08 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.PHOTOS)!;
     s08.addRow({
       restaurantId: 'ccu-xiaochi-caige',
       restaurantName: '財哥鹹酥雞',
-      photoScope: 'restaurant',
+      scope: 'gallery',
       photoId: 'caige-storefront-1',
-      photoType: 'storefront',
+      type: 'storefront',
       url: '/images/caige-storefront.webp',
       alt: '財哥鹹酥雞攤位實拍',
       source: '團隊實地拍攝',
@@ -623,7 +628,6 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       capturedAt: '2026-12-01',
     });
 
-    // 10_候選餐廳 & 11_歇業與排除: add 1 new candidate + 1 closed store
     const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
     s10.addRow({
       name: '測試新增候選麵攤',
@@ -658,13 +662,12 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
       okPlan.mergedCandidatesFile.excludedClosed.some((e) => e.name === '測試已歇業舊店'),
     ).toBe(true);
 
-    // Now add pending_review photo -> blocked!
     s08.addRow({
       restaurantId: 'ccu-xiaochi-caige',
       restaurantName: '財哥鹹酥雞',
-      photoScope: 'restaurant',
+      scope: 'gallery',
       photoId: 'caige-unapproved',
-      photoType: 'food',
+      type: 'food',
       url: 'https://example.com/unlicensed.jpg',
       alt: '未授權圖片',
       source: '網路轉載',
@@ -678,5 +681,370 @@ describe('Excel bi-directional export & import (17-scenario Round-Trip suite)', 
     });
     expect(blockedPlan.canApply).toBe(false);
     expect(blockedPlan.errors.some((e) => e.code === 'PHOTO_LICENSE_UNAPPROVED')).toBe(true);
+  });
+
+  it('18. blocks delivery_reference, outdated_menu, and ai_estimated prices from being imported into 02_餐廳總表 or 04_菜單與餐點, and ignores 13_內部研究價格參考', async () => {
+    const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
+      loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({
+      restaurants,
+      diningZones,
+      candidatesFile,
+      internalPriceResearch,
+    });
+
+    // Attempt to import delivery_reference into 02_餐廳總表
+    const s02 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+    const row = findRowByFirstCol(s02, 'ccu-zhongchi-abao');
+    row.getCell(findColumnIndex(s02, 'priceMin')).value = 55;
+    row.getCell(findColumnIndex(s02, 'priceMax')).value = 110;
+    row.getCell(findColumnIndex(s02, 'priceSource')).value = 'delivery_reference';
+
+    // Attempt to import delivery_reference into 04_菜單與餐點
+    const s04 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.MENU)!;
+    s04.addRow({
+      restaurantId: 'ccu-zhongchi-abao',
+      itemId: 'abao-delivery-sneak',
+      category: '蛋餅類',
+      name: '外送偷渡價',
+      price: 55,
+      priceSource: 'delivery_reference',
+    });
+
+    // Mutate 13_內部研究價格參考 -> must be completely ignored!
+    const s13 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.INTERNAL_PRICE_RESEARCH)!;
+    s13.addRow({
+      targetType: '正式餐廳',
+      restaurantId: 'ccu-dachi-haowei',
+      restaurantName: '豪緯麵食館',
+      researchCategory: 'delivery_reference',
+      itemOrRange: '外送試算',
+      referenceAmount: '$999',
+    });
+
+    const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
+    const plan = planExcelWorkbookImport({
+      workbook: reloaded,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+
+    expect(plan.canApply).toBe(false);
+    expect(plan.errors.some((e) => e.code === 'PROHIBITED_PUBLIC_PRICE_SOURCE')).toBe(true);
+    expect(plan.errors.some((e) => e.code === 'PROHIBITED_MENU_ITEM_PRICE_SOURCE')).toBe(true);
+    // 13_內部研究價格參考 produced zero diffs
+    expect(
+      plan.diffs.filter((d) => d.sheet === EXCEL_SHEET_NAMES.INTERNAL_PRICE_RESEARCH),
+    ).toHaveLength(0);
+  });
+
+  it('19. real edited multi-sheet XLSX Round-Trip (02 in-store price + 04 spec/addon/review + 05 tag provenance + 09 fieldSources) persists losslessly', async () => {
+    const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
+      loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({
+      restaurants,
+      diningZones,
+      candidatesFile,
+      internalPriceResearch,
+    });
+
+    // Edit 02_餐廳總表: PO sets verified in-store pricing for A-bao
+    const s02 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+    const abaoRow = findRowByFirstCol(s02, 'ccu-zhongchi-abao');
+    abaoRow.getCell(findColumnIndex(s02, 'minItemPrice')).value = 35;
+    abaoRow.getCell(findColumnIndex(s02, 'priceMin')).value = 60;
+    abaoRow.getCell(findColumnIndex(s02, 'priceMax')).value = 95;
+    abaoRow.getCell(findColumnIndex(s02, 'priceSource')).value = 'field_menu_photo';
+    abaoRow.getCell(findColumnIndex(s02, 'priceBasis')).value =
+      '2026-12-02 實拍店內菜單，蛋餅＋飲料約 $60–$95';
+    abaoRow.getCell(findColumnIndex(s02, 'priceVerifiedAt')).value = '2026-12-02';
+    abaoRow.getCell(findColumnIndex(s02, 'priceVerificationStatus')).value = 'field_verified';
+    abaoRow.getCell(findColumnIndex(s02, 'priceReviewNote')).value = 'PO 現場複核無誤';
+
+    // Edit 04_菜單與餐點: add specOptions + addonOptions + priceSource + reviewNote
+    const s04 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.MENU)!;
+    s04.addRow({
+      restaurantId: 'ccu-zhongchi-abao',
+      restaurantName: 'A-bao 阿寶早午餐（民雄中正大學店）',
+      itemId: 'abao-instore-eggroll',
+      category: '蛋餅類',
+      name: '原味蛋餅',
+      price: 35,
+      priceSource: 'field_menu_photo',
+      specOptions: '一般:35 | 大份:50',
+      addonOptions: '加起司:+15 | 加蛋:+15',
+      isSignature: 'Y',
+      isRecommended: 'Y',
+      source: '2026-12-02 門市實拍菜單',
+      verificationStatus: 'field_verified',
+      lastVerifiedAt: '2026-12-02',
+      reviewNote: '實地確認與現場價目表一致',
+    });
+
+    // Edit 05_餐廳標籤: attach tag provenance
+    const s05 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.TAGS)!;
+    s05.addRow({
+      restaurantId: 'ccu-zhongchi-abao',
+      restaurantName: 'A-bao 阿寶早午餐（民雄中正大學店）',
+      tagCategory: 'occasion',
+      tagId: 'solo_friendly',
+      action: 'keep',
+      tagSource: '實地確認吧台單人座位充足',
+      verificationStatus: 'field_verified',
+      lastVerifiedAt: '2026-12-02',
+      reviewNote: '早八前單人快吃很方便',
+    });
+
+    // Edit 09_資料來源: add field-level audit entry
+    const s09 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.SOURCES)!;
+    s09.addRow({
+      restaurantId: 'ccu-zhongchi-abao',
+      restaurantName: 'A-bao 阿寶早午餐（民雄中正大學店）',
+      targetField: 'pricing',
+      recordKind: 'field_audit',
+      sourceLabel: '2026-12-02 團隊實拍門市菜單',
+      sourceType: 'field_visit',
+      verificationStatus: 'field_verified',
+      checkedAt: '2026-12-02',
+      usageNote: '已核對裕農路 189 號現場紙本菜單',
+    });
+
+    // First binary XLSX round-trip -> apply in memory
+    const reloaded1 = await roundTripThroughXlsxBuffer(built.workbook);
+    const plan1 = planExcelWorkbookImport({
+      workbook: reloaded1,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(plan1.canApply).toBe(true);
+    expect(plan1.errors).toHaveLength(0);
+
+    const abao = plan1.mergedRestaurants.find((r) => r.id === 'ccu-zhongchi-abao')!;
+    expect(abao.pricing?.minItemPrice).toBe(35);
+    expect(abao.pricing?.typicalMealRange?.priceSource).toBe('field_menu_photo');
+    expect(abao.pricing?.typicalMealRange?.reviewNote).toBe('PO 現場複核無誤');
+    const eggroll = abao.menu?.items.find((i) => i.id === 'abao-instore-eggroll');
+    expect(eggroll).toBeDefined();
+    expect(eggroll?.price).toBe(35);
+    expect(eggroll?.priceSource).toBe('field_menu_photo');
+    expect(eggroll?.options).toHaveLength(4);
+    expect(eggroll?.options[1]).toMatchObject({
+      name: '大份',
+      optionType: 'spec',
+      absolutePrice: 50,
+    });
+    expect(eggroll?.options[2]).toMatchObject({
+      name: '加起司',
+      optionType: 'addon',
+      priceDelta: 15,
+    });
+    expect(eggroll?.reviewNote).toBe('實地確認與現場價目表一致');
+    expect(abao.tags?.occasions).toContain('solo_friendly');
+    expect(abao.tags?.tagMeta?.['occasion:solo_friendly']?.verificationStatus).toBe(
+      'field_verified',
+    );
+    expect(abao.provenance.fieldSources?.pricing?.verificationStatus).toBe('field_verified');
+
+    // Second round-trip: re-export the updated state & re-import -> MUST produce 0 diffs!
+    const rebuilt = buildCcuEatsWorkbook({
+      restaurants: plan1.mergedRestaurants,
+      diningZones,
+      candidatesFile: plan1.mergedCandidatesFile,
+      internalPriceResearch,
+    });
+    const reloaded2 = await roundTripThroughXlsxBuffer(rebuilt.workbook);
+    const plan2 = planExcelWorkbookImport({
+      workbook: reloaded2,
+      existingRestaurants: plan1.mergedRestaurants,
+      existingCandidatesFile: plan1.mergedCandidatesFile,
+      diningZones,
+    });
+    expect(plan2.canApply).toBe(true);
+    expect(plan2.diffs).toHaveLength(0);
+  });
+
+  it('20. supports 3+ daily opening slots (slot3 + extraSlots), specialDates, and temporaryClosure in 03_營業時間', async () => {
+    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+    const s03 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.HOURS)!;
+
+    for (let r = 3; r <= s03.rowCount; r += 1) {
+      const row = s03.getRow(r);
+      if (
+        String(row.getCell(1).value) === 'ccu-dachi-haowei' &&
+        String(row.getCell(3).value) === '1'
+      ) {
+        row.getCell(findColumnIndex(s03, 'isClosed')).value = 'N';
+        row.getCell(findColumnIndex(s03, 'slot1Open')).value = '07:00';
+        row.getCell(findColumnIndex(s03, 'slot1Close')).value = '10:30';
+        row.getCell(findColumnIndex(s03, 'slot2Open')).value = '11:30';
+        row.getCell(findColumnIndex(s03, 'slot2Close')).value = '14:00';
+        row.getCell(findColumnIndex(s03, 'slot3Open')).value = '17:00';
+        row.getCell(findColumnIndex(s03, 'slot3Close')).value = '20:30';
+        row.getCell(findColumnIndex(s03, 'extraSlots')).value = '21:30-23:30';
+        row.getCell(findColumnIndex(s03, 'tempClosed')).value = 'Y';
+        row.getCell(findColumnIndex(s03, 'tempClosedStart')).value = '2027-01-20';
+        row.getCell(findColumnIndex(s03, 'tempClosedEnd')).value = '2027-02-10';
+        row.getCell(findColumnIndex(s03, 'tempClosedNote')).value = '寒假店休';
+        row.getCell(findColumnIndex(s03, 'specialDates')).value =
+          '2027-01-01=元旦公休=公休 ; 2026-12-31=跨年加開=17:00-23:59';
+      }
+    }
+
+    const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
+    const plan = planExcelWorkbookImport({
+      workbook: reloaded,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(plan.canApply).toBe(true);
+    const haowei = plan.mergedRestaurants.find((r) => r.id === 'ccu-dachi-haowei')!;
+    expect(haowei.openingHours?.regular?.['1']).toHaveLength(4);
+    expect(haowei.openingHours?.regular?.['1']?.[2]).toEqual({ open: '17:00', close: '20:30' });
+    expect(haowei.openingHours?.regular?.['1']?.[3]).toEqual({ open: '21:30', close: '23:30' });
+    expect(haowei.openingHours?.temporaryClosure).toMatchObject({
+      isClosed: true,
+      startDate: '2027-01-20',
+      endDate: '2027-02-10',
+      note: '寒假店休',
+    });
+    expect(haowei.openingHours?.specialDates).toHaveLength(2);
+    expect(haowei.openingHours?.specialDates[0]).toMatchObject({
+      date: '2027-01-01',
+      label: '元旦公休',
+      isClosed: true,
+    });
+  });
+
+  it('21. enforces PO approval guardrail: complete new restaurant without poApprovedPublish=Y routes to candidates instead of auto-publishing', () => {
+    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+    const s02 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+
+    s02.addRow({
+      slug: 'unapproved-complete-shop',
+      name: '未經PO核准新店',
+      zone: 'dachi',
+      operatingStatus: 'open',
+      address: '嘉義縣民雄鄉三興村神農路101號',
+      lng: 120.4716,
+      lat: 23.5554,
+      verificationStatus: 'field_verified',
+      lastVerifiedAt: '2026-12-02',
+      poApprovedPublish: 'N',
+    });
+
+    const plan = planExcelWorkbookImport({
+      workbook: built.workbook,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+
+    expect(plan.canApply).toBe(true);
+    expect(plan.stats.addedRestaurants).toBe(0);
+    expect(plan.mergedRestaurants).toHaveLength(restaurants.length);
+    expect(plan.routedToCandidates.some((c) => c.name === '未經PO核准新店')).toBe(true);
+    expect(plan.warnings.some((w) => w.code === 'NEW_RESTAURANT_REQUIRES_PO_APPROVAL')).toBe(true);
+  });
+
+  it('22. updates candidate coords, confirmedZone, verifiedAt, reviewStatus, promoteRequest, and reviewNotes in 10_候選餐廳 without auto-publishing', async () => {
+    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+    const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
+
+    const row = findRowByFirstCol(s10, '蔬芙 Sufood Salad（中正店）');
+    row.getCell(findColumnIndex(s10, 'lng')).value = 120.47155;
+    row.getCell(findColumnIndex(s10, 'lat')).value = 23.5553;
+    row.getCell(findColumnIndex(s10, 'confirmedZone')).value = 'dachi';
+    row.getCell(findColumnIndex(s10, 'verifiedAt')).value = '2026-12-02';
+    row.getCell(findColumnIndex(s10, 'reviewStatus')).value = 'field_verified';
+    row.getCell(findColumnIndex(s10, 'promoteRequest')).value = '申請升格待PO審核';
+    row.getCell(findColumnIndex(s10, 'reviewNotes')).value = '已實地核對神農路83號並拍菜單';
+
+    const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
+    const plan = planExcelWorkbookImport({
+      workbook: reloaded,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+
+    expect(plan.canApply).toBe(true);
+    // Must NEVER auto-publish into production!
+    expect(plan.mergedRestaurants).toHaveLength(restaurants.length);
+    expect(plan.warnings.some((w) => w.code === 'CANDIDATE_PROMOTION_PENDING_PO')).toBe(true);
+    const cand = plan.mergedCandidatesFile.candidates.find(
+      (c) => c.name === '蔬芙 Sufood Salad（中正店）',
+    )!;
+    expect(cand.coordinates).toEqual({ lng: 120.47155, lat: 23.5553 });
+    expect(cand.confirmedZone).toBe('dachi');
+    expect(cand.verifiedAt).toBe('2026-12-02');
+    expect(cand.reviewStatus).toBe('field_verified');
+    expect(cand.promoteRequest).toBe('申請升格待PO審核');
+    expect(cand.reviewNotes).toBe('已實地核對神農路83號並拍菜單');
+  });
+
+  it('23. covers ALL 33/33 candidates and ALL 15/15 restaurants lacking in-store price in 12_待實地調查', () => {
+    const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
+      loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({
+      restaurants,
+      diningZones,
+      candidatesFile,
+      internalPriceResearch,
+    });
+    const s12 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.FIELD_SURVEY)!;
+    const typeCol = findColumnIndex(s12, 'targetType');
+    const nameCol = findColumnIndex(s12, 'name');
+    const catCol = findColumnIndex(s12, 'issueCategory');
+    const addrCol = findColumnIndex(s12, 'address');
+    const importableCol = findColumnIndex(s12, 'importableTarget');
+
+    expect(addrCol).toBeGreaterThan(0);
+    expect(findColumnIndex(s12, 'surveyResult')).toBeGreaterThan(0);
+    expect(findColumnIndex(s12, 'surveyDate')).toBeGreaterThan(0);
+    expect(findColumnIndex(s12, 'completionStatus')).toBeGreaterThan(0);
+    expect(findColumnIndex(s12, 'photoFilenameOrSource')).toBeGreaterThan(0);
+    expect(importableCol).toBeGreaterThan(0);
+
+    const candidateNamesInSurvey = new Set<string>();
+    const priceSurveyIds = new Set<string>();
+    for (let r = 3; r <= s12.rowCount; r += 1) {
+      const row = s12.getRow(r);
+      const t = String(row.getCell(typeCol).value ?? '').trim();
+      const n = String(row.getCell(nameCol).value ?? '').trim();
+      const c = String(row.getCell(catCol).value ?? '').trim();
+      if (t === '候選餐廳' && n) candidateNamesInSurvey.add(n);
+      if (t === '正式餐廳' && c.includes('店內價位')) priceSurveyIds.add(n);
+    }
+
+    // ZERO missing candidates (all 33/33 covered!)
+    expect(candidateNamesInSurvey.size).toBe(candidatesFile.candidates.length);
+    for (const cand of candidatesFile.candidates) {
+      expect(candidateNamesInSurvey.has(cand.name)).toBe(true);
+    }
+    // ALL 15/15 published restaurants lacking in-store price have a dedicated price survey task!
+    expect(priceSurveyIds.size).toBe(restaurants.length);
+  });
+
+  it('24. rejects incompatible legacy v1.0.0 workbooks with SCHEMA_VERSION_MISMATCH', () => {
+    const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+    const s00 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.GUIDE)!;
+    const verRow = findRowByFirstCol(s00, 'excelSchemaVersion');
+    verRow.getCell(2).value = '1.0.0';
+
+    const plan = planExcelWorkbookImport({
+      workbook: built.workbook,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(plan.canApply).toBe(false);
+    expect(plan.errors.some((e) => e.code === 'SCHEMA_VERSION_MISMATCH')).toBe(true);
   });
 });

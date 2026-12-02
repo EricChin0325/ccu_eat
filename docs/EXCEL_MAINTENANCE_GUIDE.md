@@ -1,75 +1,142 @@
-# CCU Eats 餐廳資料 Excel 雙向維護指南
+# CCU Eats — Excel（`.xlsx`）雙向資料維護指南（Schema v2.0.0）
 
-本文件說明如何使用 `pnpm export:data:xlsx` 與 `pnpm import:data:xlsx` 進行「中正吃什麼？（CCU Eats）」餐廳資料的視覺化檢視、人工補完、實地查證回填與安全匯入。
+本指南說明產品負責人與資料維護團隊如何透過 **`exports/CCU_Eats_餐廳資料總表.xlsx`**（15 張標準工作表、Excel Schema `v2.0.0`）檢視、實地查證、批次更新並安全回寫中正大學周邊餐廳資料至系統 JSON（`data/restaurants.json` 與 `data/candidates/pending-restaurants.json`）。
 
----
-
-## 一、核心架構與零打包成本原則
-
-- **單一真相來源（Single Source of Truth）**：專案內所有正式資料仍以 [`data/restaurants.json`](../data/restaurants.json)、[`data/dining-zones.json`](../data/dining-zones.json)、[`data/candidates/pending-restaurants.json`](../data/candidates/pending-restaurants.json) 與 [`src/features/restaurants/data/tagDictionary.ts`](../src/features/restaurants/data/tagDictionary.ts) 為主。
-- **零前端負擔**：`exceljs`（MIT License）僅安裝於 `devDependencies`，Excel 匯出與匯入工具皆為本機 Node.js CLI 工具，**完全不會打包進入前端 `dist/` 或公開部署至 Cloudflare Pages**。
-- **不硬編碼**：每次執行 `pnpm export:data:xlsx` 皆即時讀取上述 JSON／TS 檔案與 `validateRestaurantDataset()` 結果動態產生工作簿。
+> [!IMPORTANT]
+> **安全性與隔離保證**：
+> - `exceljs`（MIT License）僅安裝於 `devDependencies`，**絕不進入前端 `dist/` 建置產物**。
+> - `exports/CCU_Eats_餐廳資料總表.xlsx`、`data/candidates/pending-restaurants.json` 與 `data/research/internal-price-research.json` **均不打包進公開網站**。
+> - 匯入工具預設執行 `--dry-run` 預覽差異，僅於明確加上 `--apply` 且 **0 Errors** 時才以原子寫入更新 JSON。
 
 ---
 
-## 二、指令速查
+## 一、標準維護工作流
 
-| 目的 | 指令 |
-| :--- | :--- |
-| 匯出最新 13 張工作表 Excel | `pnpm export:data:xlsx`（預設輸出至 `exports/CCU_Eats_餐廳資料總表.xlsx`） |
-| 匯出至自訂路徑 | `pnpm export:data:xlsx --output exports/custom.xlsx` |
-| **預覽匯入差異（預設安全模式）** | `pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --dry-run` |
-| 確認無誤後正式原子寫回 JSON | `pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --apply` |
-| 覆寫版本指紋警示（僅限確認無衝突） | `pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --dry-run --force-hash` |
-| 寫入後全量資料驗證 | `pnpm validate:data` |
+```bash
+# 1. 由最新 JSON 匯出 15 工作表 Excel 總表（含版本 SHA-256 指紋與內部研究價格參考）
+pnpm export:data:xlsx
 
----
+# 2. 以 Excel / LibreOffice / Google Sheets 開啟 exports/CCU_Eats_餐廳資料總表.xlsx 編輯並另存
 
-## 三、13 張工作表結構說明
+# 3. 執行 Dry-run 預覽差異、檢查店內實價政策、PO 核准門檻與人工保護衝突（不會改寫檔案）
+pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --dry-run
 
-| 工作表 | 內容與用途 | 可直接編輯回寫？ |
-| :--- | :--- | :--- |
-| `00_使用說明` | Schema 版本、匯出時間、Git Commit、`dataHash` 版本指紋、編輯規則與六色圖例 | 否（系統中繼資料） |
-| `01_資料完整度總覽` | 即時統計各欄位填報率、驗證錯誤／警告數與候選統計 | 否（唯讀報表） |
-| `02_餐廳總表` | 正式上架餐廳之主表（名稱、生活圈、地址、經緯度、聯絡、Google Maps、價位、摘要、查證狀態） | **是**（`id` / `slug` 不可更改） |
-| `03_營業時間` | 每家餐廳週一至週日（0–6）兩段式營業時間與跨午夜時段 | **是** |
-| `04_菜單與餐點` | 結構化菜單品項、分類、單價、招牌標記與來源 | **是** |
-| `05_餐廳標籤` | 餐廳與受控標籤之關聯表（支援 `keep` / `add` / `remove`） | **是** |
-| `06_標籤字典` | 全量 27 個受控標籤（含尚未使用標籤）、定義、同義詞與新標籤提案區 | 僅限新增 `proposalStatus=proposed` 提案 |
-| `07_交通與便利性` | 每家餐廳步行／電動腳踏車／機車三種方式之便利度與備註 | **是** |
-| `08_照片與授權` | 店面／菜單照片網址與授權狀態（阻斷 `pending_review` 與不合法網址） | **是** |
-| `09_資料來源` | 逐家可追溯資料來源與查證日期（採累加保留歷史） | **是** |
-| `10_候選餐廳` | 嚴格隔離之待查證候選餐廳（不進入正式地圖與 `dist/`） | **是** |
-| `11_歇業與排除` | 確認永久歇業排除清單，避免未來誤收 | **是** |
-| `12_待實地調查` | 由系統自動彙整之缺漏欄位、來源衝突、外送轉實價與無照片實地清單 | 參考用清單 |
+# 4. 確認差異報告完全無誤後正式寫入 JSON
+pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --apply
+
+# 5. 驗證資料並重新匯出最新指紋之 Excel
+pnpm validate:data && pnpm export:data:xlsx
+```
 
 ---
 
-## 四、六色視覺圖例
+## 二、店內實際價格政策與人工評估規範
 
-- **綠色**：`field_verified`（已實地查證）、`in_store_verified`（店內實價）、`verified`、`open`、`suitable`、`convenient`、`self_captured`
-- **藍色**：`web_verified`（公開交叉查證）、`query_fallback`（Google 商家搜尋）、`manual_override`
-- **黃色**：`delivery_reference`（外送平台參考價，非店內實價）、`estimated`、`ready_for_batch_2`、`proposed`
-- **橘色**：`unverified`、`unknown`、`pending_field_check`、`boundary_review`、`needs_review`
-- **紅色**：`conflict`（跨來源衝突）、`temporarily_closed`、`permanently_closed`、`high`（高優先實地核對）
-- **灰色**：空白／待補
+CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資料正確性永遠優先於資料完整度：
+
+### 1. 允許公開的 5 種價格來源（`priceSource` 下拉選單）
+1. `field_menu_photo`：人工實地拍攝的最新店內菜單（最高優先）
+2. `merchant_provided`：店家直接提供的價格
+3. `official_store_menu`：已確認適用於該分店的官方門市菜單
+4. `official_pickup_verified`：已確認與店內同價的官方自取點餐價格
+5. `recent_public_in_store_ref`：具明確日期、分店與店內依據的近期公開參考
+*(相容別名：`in_store_verified`)*
+
+### 2. 嚴格禁止匯入公開價格欄位的來源
+- `delivery_reference`（Uber Eats / Foodpanda 等外送平台價）
+- `online_unverified`（無法確認與店內同價的線上點餐平台）
+- `outdated_menu`（已過期或無法確認時效之菜單／歷史食記）
+- `ai_estimated` / `estimated`（AI 推估或無店內依據推估）
+- **禁止**以外送價格打折或扣抽成反推店內價。若於 `02_餐廳總表` 或 `04_菜單與餐點` 填入上述來源，匯入工具將以 **`PROHIBITED_PUBLIC_PRICE_SOURCE`** 直接阻斷。
+- 原先蒐集之外送與歷史食記價皆保存於 **`13_內部研究價格參考`**（唯讀，匯入工具完全忽略），僅供實地調查比對參考。
+
+### 3. 人工設定一般一餐消費區間（`priceMin`–`priceMax`）原則
+- 代表學生到店點一份主餐或合理餐點組合之實付消費，**不等於單點配料最低價至菜單最高價**。
+- 飲料店／甜點店採合理單次消費區間，不強套正餐定義。
+- 數值未知時請**保留空白**，切勿於數字欄填寫「待確認」或 `0`。
+- 請同時填寫 `priceBasis`（評估依據）、`priceVerifiedAt`（查證日期）、`priceVerificationStatus`（`field_verified` 受保護不被低可信度覆寫）與 `priceReviewNote`。
 
 ---
 
-## 五、防呆與資料保護規則
+## 三、15 張標準工作表總覽與雙向權限
 
-1. **三態儲存格語意**：
-   - **留白** = 保持原值不動（不會意外把既有資料清空）。
-   - **填入新值** = 更新該欄位。
-   - **填入 `[CLEAR]`** = 明確清空該選填欄位（必填欄位如 `name` 禁止清空）。
-2. **穩定主鍵保護**：既有餐廳之 `id` 與 `slug` 不可修改；若需更名請直接修改 `name`，系統將維持原 `slug` 確保網址不失效。
-3. **版本衝突偵測**：匯入時自動比對 `00_使用說明` 內的 `dataHash` 與現行 JSON 指紋，若底層 JSON 已被其他流程更新，系統會阻斷寫入避免覆蓋他人修改。
-4. **高可信度與手動覆蓋保護**：
-   - 已標記 `field_verified` 之餐廳／欄位不會被較低可信度（`web_verified` / `unverified`）覆寫。
-   - 已標記 `zoneMethod = manual_override` 之生活圈不會被自動分類覆蓋。
-5. **防誤刪保護**：從 `02_餐廳總表` 直接刪除一整列不會刪除 JSON 內的餐廳，系統將保留資料並顯示警告；若店家永久歇業，請將 `operatingStatus` 改為 `permanently_closed` 並另登錄於 `11_歇業與排除`。
-6. **新增餐廳自動分流**：於 `02_餐廳總表` 新增之餐廳若資料齊全（含名稱、地址、合法經緯度、查證日與已查證狀態）會寫入 `data/restaurants.json`；若缺漏必要欄位則自動分流至 `data/candidates/pending-restaurants.json`，絕不污染正式地圖。
-7. **標籤字典防汙染**：
-   - `05_餐廳標籤` 僅允許填入 `06_標籤字典` 已註冊之 `tagId`。
-   - 於 `06_標籤字典` 提出 `proposalStatus = proposed` 新標籤時，系統自動阻擋重複標籤、同義詞（如「便當」、「鹹酥雞」）以及動態屬性／區域名稱（如「百元內」、「營業中」、「大吃」），通過檢查者會列出待產品負責人核准清單。
-8. **原子寫入（Atomic Write）**：`--apply` 僅在 **0 Errors 且 `validateRestaurantDataset()` 全部通過** 時，先寫入 `.tmp` 暫存檔再原子替換正式 JSON，避免寫入中斷損毀檔案。
+每張資料表皆採用**雙語標題列（第 1 列）＋中文欄位權限說明列（第 2 列）**並凍結標題與左側識別欄；**灰色底為系統唯讀欄，白色底為可編輯欄**。
+
+| # | 工作表名稱 | 匯入行為 | 核心用途與重點強化（v2.0.0） |
+| :-: | :--- | :---: | :--- |
+| 00 | `00_使用說明` | 讀取 Metadata | 版本 `2.0.0`、`dataHash`、店內實價政策、三態規則、Enum 中英對照與 `12` 表指引 |
+| 01 | `01_資料完整度總覽` | 唯讀忽略 | 即時完整度儀表板（僅計入合規店內價） |
+| 02 | `02_餐廳總表` | **雙向回寫** | 37 欄；完整店內價位與審查欄位＋**`poApprovedPublish`（新增餐廳須填 `Y` 始得上架）** |
+| 03 | `03_營業時間` | **雙向回寫** | 支援單日 **3 段以上**（`slot1`–`slot3` + `extraSlots`）、**特殊日期 `specialDates`** 與**臨時休業 `tempClosed`** |
+| 04 | `04_菜單與餐點` | **雙向回寫** | 獨立 `priceSource`（阻擋外送價）、**規格選項 `specOptions`（`大碗:90`）**、**加購選項 `addonOptions`（`加起司:+15`）**、`verificationStatus` 與 `reviewNote` |
+| 05 | `05_餐廳標籤` | **雙向回寫** | 受控標籤關聯＋`tagSource`、`verificationStatus`、`lastVerifiedAt`、`reviewNote`（同步至 `tags.tagMeta`） |
+| 06 | `06_標籤字典` | 提案審核 | 27 個受控標籤定義；提案新標籤設 `status=proposed` 時自動阻擋重複／同義／動態詞（百元內、營業中） |
+| 07 | `07_交通與便利性` | **雙向回寫** | 步行／電動腳踏車／機車 3 種交通方式便利性、停車備註與 `travelSummary` |
+| 08 | `08_照片與授權` | **雙向回寫** | 僅接受 `self_captured` / `official_authorized` / `cc_licensed`；`pending_review` 一律阻斷 |
+| 09 | `09_資料來源` | **雙向回寫** | 同時維護 `provenance.sources`（`recordKind=source_url`，含 `targetField`）與 **`provenance.fieldSources` 欄位層級查證紀錄（`recordKind=field_audit`）** |
+| 10 | `10_候選餐廳` | **雙向回寫** | 新增 `lng`/`lat`、`confirmedZone`、`verifiedAt`、`reviewStatus`、`promoteRequest`、`reviewNotes`（**升格申請不自動公開**） |
+| 11 | `11_歇業與排除` | **雙向回寫** | 永久歇業排除清單（避免重複收錄） |
+| 12 | `12_待實地調查` | 追蹤表（見說明） | **100% 涵蓋 15 家缺店內價正式店＋全部 33 家候選店**，含地址、調查結果、日期、完成狀態、照片備註與「可匯入正式欄位說明」 |
+| 13 | `13_內部研究價格參考` | **唯讀忽略** | 隔離保存外送參考與過期食記價位，**匯入工具完全忽略，絕不進公開網站** |
+| 14 | `14_填寫範例` | **唯讀忽略** | 新增餐廳、菜單規格／加購、標籤、多段特休營業與候選升格之完整複製範例 |
+
+---
+
+## 四、完整資料欄位審計對照表（Schema vs JSON vs Excel v2.0.0）
+
+明確區分每一個欄位屬於「可編輯雙向回寫」、「唯讀／自動產生」、「匯入保留原值」或「尚未支援 Excel 編輯」：
+
+### A. 正式餐廳（`RestaurantSchema` / `data/restaurants.json`）
+
+| 資料欄位路徑 | 分類狀態 | 對應 Excel 工作表與欄位 | 說明與保護規則 |
+| :--- | :---: | :--- | :--- |
+| `id` | 🔒 唯讀／自動產生 | `02_餐廳總表` (`id`) | 既有餐廳鎖定主鍵；新增留空由系統依生活圈與 slug 產生 |
+| `slug` | 🔒 唯讀（既有不可變） | `02_餐廳總表` (`slug`) | 既有餐廳竄改會觸發 `SLUG_IMMUTABLE` 阻斷，保護正式網址 |
+| `isMockData` | 🔒 唯讀／自動產生 | 系統鎖定 `false` | 正式資料嚴禁 `true`（`dataValidator` 阻斷） |
+| `name` / `aliases` / `operatingStatus` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 必填 `name` 禁止 `[CLEAR]`；空白保留原值 |
+| `zone` / `zoneAssignment.method` | ✅ Excel 雙向編輯 | `02_餐廳總表` (`zone`, `zoneMethod`) | `manual_override` 受保護須同為 `manual_override` 才可覆蓋 |
+| `zoneAssignment.status` / `overrideReason` / `verifiedAt` | 🔒 自動產生／保留原值 | `02_餐廳總表` (`zoneStatus` 唯讀) | 新增或重算時由幾何分類引擎產生，既有覆寫原因保留原值 |
+| `address` / `coordinates.lng` / `coordinates.lat` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 驗證台灣嘉義經緯度與 `[lng, lat]` 順序防顛倒 |
+| `contact.phone` / `googlePlaceId` / `googleMapsUrl` / `googleMapsVerificationStatus` / `officialUrl` / `orderingUrl` | ✅ Excel 雙向編輯 | `02_餐廳總表` | 電話文字格式保留前導 `0`；網址強制 `https://` |
+| `contact.externalMapUrl` / `contact.googleMapsVerifiedAt` | 🛡️ 自動同步／保留原值 | 由 `googleMapsUrl` 同步 | 匯入時同步相容欄位並保留既有核對日期 |
+| `pricing.minItemPrice` / `typicalMealRange.{min,max,priceSource,basis,updatedAt,verificationStatus,reviewNote}` / `priceNote` | ✅ Excel 雙向編輯 | `02_餐廳總表` | **嚴格阻擋外送／過期／AI 來源**；`field_verified` 受保護 |
+| `pricing.currency` / `typicalMealRange.isEstimated` | 🔒 自動產生 | 系統依 `priceSource` 推導 | 固定 `TWD`；僅 `recent_public_in_store_ref` 設 `isEstimated=true` |
+| `typicalMealPrice`（舊版相容欄） | 🛡️ 匯入清除／保留 | 不公開獨立編輯 | 新政策下清空；僅模擬測試資料使用 |
+| `hoursSummary` / `openingHours.status` | ✅ Excel 雙向編輯 | `02_餐廳總表` & `03_營業時間` | 兩表一致同步 |
+| `openingHours.regular`（每週 7 天，支援 3+ 段與跨午夜） | ✅ Excel 雙向編輯 | `03_營業時間` (`slot1`–`slot3` + `extraSlots`) | 嚴格驗證 `HH:MM` 與起迄不可相同 |
+| `openingHours.specialDates` / `temporaryClosure` / `closedDaysLabel` / `seasonalNote` / `sourceNote` | ✅ Excel 雙向編輯 | `03_營業時間` | 支援 `[CLEAR]` 清除與完整雙向回寫 |
+| `openingHours.timezone` / `openingHours.verifiedAt` | 🔒 自動產生 | 固定 `Asia/Taipei`／匯入日 | 系統自動維護 |
+| `signatureDishes` | ✅ Excel 雙向編輯 | `02_餐廳總表` (`signatureDishes`) | 以 `|` 分隔 |
+| `menu.items[]`（`id`, `name`, `category`, `price`, `priceSource`, `options` 規格＋加購, `description`, `comboNote`, `isSignature`, `isRecommended`, `recommendationReason`, `source`, `verificationStatus`, `reviewNote`, `lastVerifiedAt`） | ✅ Excel 雙向編輯 | `04_菜單與餐點` | 有填價格時強制合規店內 `priceSource`；支援規格價與加購價 |
+| `menu.items[].photo`（單一品項獨立小圖） | ⏳ 尚未支援 Excel 編輯（匯入保留原值） | 暫由 JSON 維護 | 單品照目前為 0 張，後續有需求可於 `08_照片與授權` 擴充 `itemId` |
+| `menu.menuPhotos[]` / `photos[]` | ✅ Excel 雙向編輯（新增） | `08_照片與授權` | 嚴禁 `pending_review`；目前支援新增與既有保留，移除請改 JSON |
+| `menu.sourceNote` / `menu.lastVerifiedAt` | 🛡️ 匯入保留原值 | 系統保留 | 新增菜單時自動設預設值，既有備註保留 |
+| `tags.{cuisines,flavors,occasions}` & `tags.tagMeta` | ✅ Excel 雙向編輯 | `05_餐廳標籤` | 僅允許 `06_標籤字典` 既有代碼；同步維護來源與查證紀錄 |
+| `cuisineTypes` | 🔒 自動同步 | 由 `05_餐廳標籤` (`cuisine`) 同步 | 確保舊介面相容 |
+| `featureTags`（舊版自由標籤） | 🛡️ 匯入保留原值 | 不開放自由編輯 | 首版全面改採受控標籤字典治理 |
+| `groupDining.{status,hint}` & `groupDiningSuitable` | ✅ Excel 雙向編輯 | `02_餐廳總表` | `groupDining.source` 保留原值 |
+| `transport.{walk,ebike,scooter}` & `travelSummary` | ✅ Excel 雙向編輯 | `07_交通與便利性` | 3 種交通方式完整雙向回寫 |
+| `provenance.{sourceLabel,verificationStatus,lastVerifiedAt,conflictNotes}` | ✅ Excel 雙向編輯 | `02_餐廳總表` | `field_verified` 受保護不被低信任度覆蓋 |
+| `provenance.sources[]`（含 `targetField`）& `provenance.fieldSources` | ✅ Excel 雙向編輯 | `09_資料來源` | 區分 `source_url` 與 `field_audit` 兩層級雙向維護 |
+| `provenance.fetchedAt` | 🛡️ 匯入保留原值 | 系統自動記錄 | 保留原始取得日期 |
+
+### B. 候選名單、歇業名單與內部研究檔
+
+| 資料檔案與欄位 | 分類狀態 | 對應 Excel 工作表 | 說明 |
+| :--- | :---: | :--- | :--- |
+| `pending-restaurants.json` (`candidates[]` 全部 16 欄，含經緯度、人工確認生活圈、查證日期、審查狀態、升格申請、人工備註) | ✅ Excel 雙向編輯 | `10_候選餐廳` | 升格申請僅發出待 PO 審核提醒，**絕不自動公開** |
+| `pending-restaurants.json` (`excludedClosed[]`) | ✅ Excel 雙向編輯（新增） | `11_歇業與排除` | 永久歇業店家紀錄 |
+| `pending-restaurants.json` (`metadata`) | 🛡️ 匯入保留原值 | 不由 Excel 覆蓋 | 維持檔案元資訊 |
+| `data/research/internal-price-research.json` | 🔒 唯讀參考 | `13_內部研究價格參考` | 僅供匯出檢視，匯入完全忽略，絕不進 `dist/` |
+| `12_待實地調查`（`surveyResult`, `surveyDate`, `completionStatus`, `photoFilenameOrSource`） | 📋 現場調查工作表 | `12_待實地調查` | 現場紀錄用；查證完成後依 `importableTarget` 欄回填至 `02/03/04/05/07/08/09/10` 表正式匯入 |
+
+---
+
+## 五、防呆與安全機制一覽
+
+1. **三態儲存格規則**：空白＝不變更；`[CLEAR]`＝清除可空欄位；填新值＝更新。
+2. **版本衝突偵測（`VERSION_CONFLICT`）**：比對 `00_使用說明` 之 `dataHash` 與現行 JSON；背景已有變動時阻斷（確認覆蓋須明確加 `--force-hash`）。
+3. **Schema 版本相容檢查（`SCHEMA_VERSION_MISMATCH`）**：阻斷過期 `v1.0.0` 舊格式工作簿，避免欄位錯位。
+4. **產品負責人公開把關（`NEW_RESTAURANT_REQUIRES_PO_APPROVAL`）**：於 `02_餐廳總表` 新增餐廳即使欄位齊全，未填 `poApprovedPublish = Y` 仍自動暫存 `10_候選餐廳`，絕不自動上架。
+5. **防誤刪保護（`ROW_MISSING_PROTECTED`）**：從 Excel 刪除整列不會刪掉 JSON 紀錄；歇業請將 `operatingStatus` 改為 `permanently_closed`。
+6. **人工查證保護（`PROTECTED_FIELD_SKIP`）**：既有 `field_verified` 紀錄（含店內價位與欄位查證）不會被 `web_verified` 或 `unverified` 覆蓋。

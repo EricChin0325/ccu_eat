@@ -28,8 +28,8 @@
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度 |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、受控標籤與查證規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
-| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 13 工作表雙向 Excel（`.xlsx`）匯出、編輯、回寫與標籤治理維護指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-011）與方案取捨 |
+| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向 Excel（`.xlsx` v2.0.0）匯出、店內實價政策、回寫與標籤治理維護指南 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-012）與方案取捨 |
 
 ---
 
@@ -38,7 +38,7 @@
 - **前端框架與建置**：React 19 + TypeScript（strict）+ Vite + React Router v7（Declarative Mode）
 - **樣式與元件**：Tailwind CSS v4（最低瀏覽器基準：Safari 16.4+ / iOS Safari 16.4+、Chrome 111+、Firefox 128+）+ shadcn/ui + Lucide React
 - **地圖與圖資**：MapLibre GL JS（首頁以 `React.lazy` 動態載入，詳情頁零地圖下載）+ OpenFreeMap（版本控管極簡淺／深色樣式、底端定位針＋右側自適應 WebGL 文字標記、分級異常降級）
-- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data` + `pnpm export:data:xlsx` / `pnpm import:data:xlsx`（僅限開發期工具，不打包進 `dist/`）
+- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（店內實價政策、允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data` + `pnpm export:data:xlsx` / `pnpm import:data:xlsx`（僅限開發期工具，不打包進 `dist/`）
 - **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright（Chromium + WebKit）
 - **靜態部署**：純靜態 `dist/` 平台中立；目前透過 GitHub 私人儲存庫連動 Cloudflare Pages 免費方案提供測試預覽（含 `noindex, nofollow`）
 
@@ -60,7 +60,7 @@ pnpm dev
 # 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
 pnpm validate:data
 
-# 匯出 13 工作表雙向維護 Excel 總表（輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
+# 匯出 15 工作表雙向維護 Excel 總表（輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
 pnpm export:data:xlsx
 
 # 將修改後的 Excel 總表回寫至系統 JSON（預設 --dry-run，確認無誤再加 --apply）

@@ -32,17 +32,24 @@ import {
 } from '../data/tagDictionary.ts';
 import { validateRestaurantDataset, type DatasetValidationResult } from './dataValidator.ts';
 import {
+  EXCEL_HELP_ROW_MARKER,
   EXCEL_SCHEMA_VERSION,
   EXCEL_SHEET_NAMES,
   computeDatasetHash,
   extractExcelCellText,
+  normalizeExcelHeaderKey,
+  parseAddonOptions,
   parseExcelBoolean,
   parseExcelCellAction,
+  parseExtraTimeSlots,
+  parseSpecOptions,
+  parseSpecialDates,
   slugifyRestaurantName,
   splitPipeList,
   type CandidateRestaurantEntry,
   type PendingCandidatesFile,
 } from './excelSchema.ts';
+import { isPublicPriceSource } from './pricePolicy.ts';
 import { classifyRestaurantZone } from './zoneClassification.ts';
 
 export interface ExcelImportIssue {
@@ -113,13 +120,6 @@ const VERIFICATION_RANK: Record<VerificationStatus, number> = {
 const TIME_HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function normalizeHeaderKey(raw: string): string {
-  return raw
-    .replace(/（[^）]*）/g, '')
-    .replace(/\([^)]*\)/g, '')
-    .trim();
-}
-
 function readSheetRows(
   sheet: ExcelJS.Worksheet | undefined,
 ): Array<{ rowNumber: number; cells: Record<string, unknown> }> {
@@ -127,13 +127,18 @@ function readSheetRows(
   const headerRow = sheet.getRow(1);
   const headers: Array<{ col: number; key: string }> = [];
   headerRow.eachCell((cell, colNumber) => {
-    const key = normalizeHeaderKey(extractExcelCellText(cell.value));
+    const key = normalizeExcelHeaderKey(extractExcelCellText(cell.value));
     if (key) headers.push({ col: colNumber, key });
   });
 
   const rows: Array<{ rowNumber: number; cells: Record<string, unknown> }> = [];
   for (let r = 2; r <= sheet.rowCount; r += 1) {
     const row = sheet.getRow(r);
+    // Skip Row 2 human-friendly column help/permission row cleanly
+    if (r === 2) {
+      const firstVal = extractExcelCellText(row.getCell(1).value);
+      if (firstVal.startsWith(EXCEL_HELP_ROW_MARKER)) continue;
+    }
     const cells: Record<string, unknown> = {};
     let hasAnyValue = false;
     for (const h of headers) {
@@ -627,10 +632,14 @@ export function planExcelWorkbookImport(input: {
         urlValidator,
       );
 
-      // Pricing (priceMin / priceMax / priceSource / minItemPrice / priceNote)
+      // Pricing (minItemPrice / priceMin / priceMax / priceSource / priceBasis / priceVerifiedAt / priceVerificationStatus / priceReviewNote / priceNote)
       const pMinAct = parseExcelCellAction(row.cells['priceMin']);
       const pMaxAct = parseExcelCellAction(row.cells['priceMax']);
       const pSrcAct = parseExcelCellAction(row.cells['priceSource']);
+      const pBasisAct = parseExcelCellAction(row.cells['priceBasis']);
+      const pVerDateAct = parseExcelCellAction(row.cells['priceVerifiedAt']);
+      const pVerStatusAct = parseExcelCellAction(row.cells['priceVerificationStatus']);
+      const pReviewNoteAct = parseExcelCellAction(row.cells['priceReviewNote']);
       const minItemAct = parseExcelCellAction(row.cells['minItemPrice']);
       const pNoteAct = parseExcelCellAction(row.cells['priceNote']);
 
@@ -648,19 +657,32 @@ export function planExcelWorkbookImport(input: {
             'clear',
           );
         }
-      } else if (pMinAct.kind === 'value' || pMaxAct.kind === 'value' || pSrcAct.kind === 'value') {
+      } else if (
+        pMinAct.kind === 'value' ||
+        pMaxAct.kind === 'value' ||
+        pSrcAct.kind === 'value' ||
+        pBasisAct.kind === 'value' ||
+        pVerDateAct.kind === 'value' ||
+        pReviewNoteAct.kind === 'value'
+      ) {
         const curRange = existing.pricing?.typicalMealRange;
         const nextMin = pMinAct.kind === 'value' ? Number(pMinAct.value) : (curRange?.min ?? NaN);
         const nextMax = pMaxAct.kind === 'value' ? Number(pMaxAct.value) : (curRange?.max ?? NaN);
-        const rawSrc =
-          pSrcAct.kind === 'value' ? pSrcAct.value : (curRange?.priceSource ?? 'estimated');
+        const rawSrc = pSrcAct.kind === 'value' ? pSrcAct.value : (curRange?.priceSource ?? '');
         const parsedSrc = PriceSourceTypeSchema.safeParse(rawSrc);
 
-        if (
-          !Number.isInteger(nextMin) ||
-          nextMin <= 0 ||
-          !Number.isInteger(nextMax) ||
-          nextMax <= 0
+        if (pSrcAct.kind === 'value' && (!parsedSrc.success || !isPublicPriceSource(rawSrc))) {
+          errors.push({
+            severity: 'error',
+            code: 'PROHIBITED_PUBLIC_PRICE_SOURCE',
+            sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
+            row: rNum,
+            target: `${existing.id}.priceSource`,
+            message: `priceSource「${rawSrc}」不符店內實價政策（僅允許 field_menu_photo / merchant_provided / official_store_menu / official_pickup_verified / recent_public_in_store_ref / in_store_verified，嚴禁外送價或過期估算）`,
+          });
+        } else if (
+          (pMinAct.kind === 'value' || pMaxAct.kind === 'value') &&
+          (!Number.isInteger(nextMin) || nextMin <= 0 || !Number.isInteger(nextMax) || nextMax <= 0)
         ) {
           errors.push({
             severity: 'error',
@@ -670,7 +692,7 @@ export function planExcelWorkbookImport(input: {
             target: `${existing.id}.pricing`,
             message: `價位必須為正整數 (priceMin=${pMinAct.kind === 'value' ? pMinAct.value : ''}, priceMax=${pMaxAct.kind === 'value' ? pMaxAct.value : ''})`,
           });
-        } else if (nextMax < nextMin) {
+        } else if (Number.isInteger(nextMin) && Number.isInteger(nextMax) && nextMax < nextMin) {
           errors.push({
             severity: 'error',
             code: 'INVALID_PRICE_RANGE',
@@ -679,29 +701,87 @@ export function planExcelWorkbookImport(input: {
             target: `${existing.id}.pricing`,
             message: `priceMax (${nextMax}) 不可小於 priceMin (${nextMin})`,
           });
-        } else if (!parsedSrc.success) {
+        } else if (
+          (pMinAct.kind === 'value' || pMaxAct.kind === 'value') &&
+          (!parsedSrc.success || !isPublicPriceSource(parsedSrc.data))
+        ) {
           errors.push({
             severity: 'error',
-            code: 'INVALID_ENUM',
+            code: 'PROHIBITED_PUBLIC_PRICE_SOURCE',
             sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
             row: rNum,
             target: `${existing.id}.priceSource`,
-            message: `priceSource「${rawSrc}」無效`,
+            message: `設定公開店內價位時必須同時填寫合規的店內 priceSource（目前為「${rawSrc || '空白'}」）`,
           });
-        } else {
+        } else if (
+          Number.isInteger(nextMin) &&
+          Number.isInteger(nextMax) &&
+          parsedSrc.success &&
+          isPublicPriceSource(parsedSrc.data)
+        ) {
+          const nextBasis =
+            pBasisAct.kind === 'value'
+              ? pBasisAct.value
+              : pBasisAct.kind === 'clear'
+                ? null
+                : (curRange?.basis ?? '由 Excel 維護表更新');
+          const nextUpdatedAt =
+            pVerDateAct.kind === 'value' && IsoDateSchema.safeParse(pVerDateAct.value).success
+              ? pVerDateAct.value
+              : (curRange?.updatedAt ?? todayIso);
+          const parsedPriceVer =
+            pVerStatusAct.kind === 'value'
+              ? VerificationStatusSchema.safeParse(pVerStatusAct.value)
+              : null;
+          const nextPriceVerStatus = parsedPriceVer?.success
+            ? parsedPriceVer.data
+            : (curRange?.verificationStatus ?? incomingVerStatus);
+          const nextReviewNote =
+            pReviewNoteAct.kind === 'value'
+              ? pReviewNoteAct.value
+              : pReviewNoteAct.kind === 'clear'
+                ? null
+                : (curRange?.reviewNote ?? null);
+
           const prevRange = curRange
-            ? { min: curRange.min, max: curRange.max, priceSource: curRange.priceSource }
+            ? {
+                min: curRange.min,
+                max: curRange.max,
+                priceSource: curRange.priceSource,
+                basis: curRange.basis ?? null,
+                updatedAt: curRange.updatedAt ?? null,
+                verificationStatus: curRange.verificationStatus ?? null,
+                reviewNote: curRange.reviewNote ?? null,
+              }
             : null;
-          const nextRangeVal = { min: nextMin, max: nextMax, priceSource: parsedSrc.data };
+          const nextRangeVal = {
+            min: nextMin,
+            max: nextMax,
+            priceSource: parsedSrc.data,
+            basis: nextBasis,
+            updatedAt: nextUpdatedAt,
+            verificationStatus: nextPriceVerStatus,
+            reviewNote: nextReviewNote,
+          };
+
           if (JSON.stringify(prevRange) !== JSON.stringify(nextRangeVal)) {
-            if (isProtectedOverwrite(existing, incomingVerStatus, 'pricing')) {
+            const effectiveIncomingPriceTrust = parsedPriceVer?.success
+              ? parsedPriceVer.data
+              : incomingVerStatus;
+            const existingPriceProtected =
+              curRange?.verificationStatus === 'field_verified' &&
+              VERIFICATION_RANK[effectiveIncomingPriceTrust] < VERIFICATION_RANK.field_verified;
+            if (
+              existingPriceProtected ||
+              isProtectedOverwrite(existing, effectiveIncomingPriceTrust, 'pricing')
+            ) {
               warnings.push({
                 severity: 'warning',
                 code: 'PROTECTED_FIELD_SKIP',
                 sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
                 row: rNum,
                 target: `${existing.id}.pricing`,
-                message: '價位已受 field_verified 保護，略過低可信度覆寫',
+                message: '店內價位已受 field_verified 保護，略過低可信度覆寫',
               });
             } else {
               existing.pricing = {
@@ -711,10 +791,12 @@ export function planExcelWorkbookImport(input: {
                 typicalMealRange: {
                   min: nextMin,
                   max: nextMax,
-                  isEstimated: parsedSrc.data !== 'in_store_verified',
+                  isEstimated: parsedSrc.data === 'recent_public_in_store_ref',
                   priceSource: parsedSrc.data,
-                  basis: existing.pricing?.typicalMealRange?.basis ?? '由 Excel 維護表更新',
-                  updatedAt: todayIso,
+                  basis: nextBasis,
+                  updatedAt: nextUpdatedAt,
+                  verificationStatus: nextPriceVerStatus,
+                  reviewNote: nextReviewNote,
                 },
               };
               recordDiff(
@@ -1106,6 +1188,10 @@ export function planExcelWorkbookImport(input: {
           orderingUrl: extractExcelCellText(row.cells['orderingUrl']) || null,
           sourceHint: '由 Excel 02_餐廳總表新增並自動分流至候選清單',
         },
+        coordinates:
+          Number.isFinite(lngNum) && Number.isFinite(latNum) ? { lng: lngNum, lat: latNum } : null,
+        reviewStatus: 'pending_review',
+        promoteRequest: 'N',
         reasonNotPublished: `新增餐廳缺少正式上架必要欄位（${missingForPublish.join('、')}），已自動分流至 data/candidates/。`,
       };
       if (!mergedCandidatesFile.candidates.some((c) => c.name === rawName)) {
@@ -1123,7 +1209,44 @@ export function planExcelWorkbookImport(input: {
       continue;
     }
 
-    // Complete new restaurant -> auto-classify zone if unclassified, validate with RestaurantSchema
+    // PO Approval Guardrail: complete new restaurant STILL requires explicit poApprovedPublish = Y
+    const poApproved =
+      parseExcelBoolean(extractExcelCellText(row.cells['poApprovedPublish'])) === true;
+    if (!poApproved) {
+      const candidateEntry: CandidateRestaurantEntry = {
+        name: rawName,
+        candidateZone: rawZone,
+        status: 'ready_for_batch_2',
+        knownInfo: {
+          addressHint: rawAddress,
+          phone: rawPhone,
+          hoursHint: rawHours,
+          orderingUrl: extractExcelCellText(row.cells['orderingUrl']) || null,
+          sourceHint: '由 Excel 02_餐廳總表新增（資料齊全，待產品負責人核准公開）',
+        },
+        coordinates: { lng: lngNum, lat: latNum },
+        verifiedAt: rawVerDate,
+        reviewStatus: 'pending_review',
+        promoteRequest: '申請升格待PO審核',
+        reasonNotPublished:
+          '資料格式已完整，但尚未填寫 poApprovedPublish = Y（須經產品負責人確認後方可公開上架）。',
+      };
+      if (!mergedCandidatesFile.candidates.some((c) => c.name === rawName)) {
+        mergedCandidatesFile.candidates.push(candidateEntry);
+        routedToCandidates.push(candidateEntry);
+        warnings.push({
+          severity: 'warning',
+          code: 'NEW_RESTAURANT_REQUIRES_PO_APPROVAL',
+          sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
+          row: rNum,
+          target: rawName,
+          message: `新增餐廳「${rawName}」資料已齊全，但 poApprovedPublish 非 Y，已依安全規範暫存至 10_候選餐廳等待產品負責人核准（不自動公開）`,
+        });
+      }
+      continue;
+    }
+
+    // Complete & PO-approved new restaurant -> auto-classify zone if unclassified, enforce price policy
     const generatedSlug = rawSlug || slugifyRestaurantName(rawName);
     const generatedId =
       rawId || `ccu-${rawZone === 'unclassified' ? 'area' : rawZone}-${generatedSlug}`;
@@ -1142,8 +1265,25 @@ export function planExcelWorkbookImport(input: {
 
     const pMinRaw = extractExcelCellText(row.cells['priceMin']);
     const pMaxRaw = extractExcelCellText(row.cells['priceMax']);
-    const pSrcRaw = extractExcelCellText(row.cells['priceSource']) || 'estimated';
+    const pMinItemRaw = extractExcelCellText(row.cells['minItemPrice']);
+    const pSrcRaw = extractExcelCellText(row.cells['priceSource']);
+    const pBasisRaw = extractExcelCellText(row.cells['priceBasis']);
+    const pVerDateRaw = extractExcelCellText(row.cells['priceVerifiedAt']);
+    const pVerStatusRaw = extractExcelCellText(row.cells['priceVerificationStatus']);
+    const pReviewNoteRaw = extractExcelCellText(row.cells['priceReviewNote']);
     const hasPrice = Boolean(pMinRaw && pMaxRaw);
+
+    if (hasPrice && !isPublicPriceSource(pSrcRaw)) {
+      errors.push({
+        severity: 'error',
+        code: 'PROHIBITED_PUBLIC_PRICE_SOURCE',
+        sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
+        row: rNum,
+        target: `${rawName}.priceSource`,
+        message: `新增正式餐廳設定價格時必須填寫合規店內 priceSource（目前為「${pSrcRaw || '空白'}」），不可使用外送或推估價`,
+      });
+      continue;
+    }
 
     const newCandidateObj = {
       id: generatedId,
@@ -1170,26 +1310,35 @@ export function planExcelWorkbookImport(input: {
       pricing: hasPrice
         ? {
             currency: 'TWD',
+            minItemPrice: pMinItemRaw ? Number(pMinItemRaw) : null,
+            priceNote: extractExcelCellText(row.cells['priceNote']) || null,
             typicalMealRange: {
               min: Number(pMinRaw),
               max: Number(pMaxRaw),
-              isEstimated: pSrcRaw !== 'in_store_verified',
+              isEstimated: pSrcRaw === 'recent_public_in_store_ref',
               priceSource: pSrcRaw,
-              basis: 'Excel 維護表新增',
-              updatedAt: rawVerDate,
+              basis: pBasisRaw || 'Excel 維護表新增（店內價格）',
+              updatedAt:
+                pVerDateRaw && IsoDateSchema.safeParse(pVerDateRaw).success
+                  ? pVerDateRaw
+                  : rawVerDate,
+              verificationStatus: VerificationStatusSchema.safeParse(pVerStatusRaw).success
+                ? VerificationStatusSchema.parse(pVerStatusRaw)
+                : rawVerStatus,
+              reviewNote: pReviewNoteRaw || null,
             },
           }
         : null,
       hoursSummary: rawHours,
       signatureDishes: splitPipeList(extractExcelCellText(row.cells['signatureDishes'])),
       provenance: {
-        sourceLabel: 'Excel 維護表新增',
+        sourceLabel: extractExcelCellText(row.cells['sourceLabel']) || 'Excel 維護表新增',
         verificationStatus: rawVerStatus,
         lastVerifiedAt: rawVerDate,
         fetchedAt: todayIso,
         sources: [
           {
-            label: 'Excel 維護表新增',
+            label: extractExcelCellText(row.cells['sourceLabel']) || 'Excel 維護表新增',
             type: rawVerStatus === 'field_verified' ? 'field_visit' : 'public_directory',
             checkedAt: rawVerDate,
           },
@@ -1241,7 +1390,7 @@ export function planExcelWorkbookImport(input: {
   }
 
   // =========================================================================
-  // 3. Parse Sheet 03: 03_營業時間
+  // 3. Parse Sheet 03: 03_營業時間 (3+ daily slots, special dates, temporary closure)
   // =========================================================================
   const s03 = input.workbook.getWorksheet(EXCEL_SHEET_NAMES.HOURS);
   const hoursUpdatesById = new Map<
@@ -1252,13 +1401,23 @@ export function planExcelWorkbookImport(input: {
       closedDaysLabel?: string | null;
       seasonalNote?: string | null;
       sourceNote?: string | null;
+      specialDates?: ReturnType<typeof parseSpecialDates>['dates'] | 'CLEAR';
+      temporaryClosure?:
+        | {
+            isClosed: boolean;
+            startDate: string | null;
+            endDate: string | null;
+            note: string | null;
+          }
+        | 'CLEAR';
     }
   >();
 
   for (const row of readSheetRows(s03)) {
     const rNum = row.rowNumber;
     const rId = extractExcelCellText(row.cells['restaurantId']);
-    const dayStr = extractExcelCellText(row.cells['dayOfWeek']);
+    const dayStr =
+      extractExcelCellText(row.cells['weekday']) || extractExcelCellText(row.cells['dayOfWeek']);
     const target = mergedById.get(rId);
     if (!target) continue;
     if (!['0', '1', '2', '3', '4', '5', '6'].includes(dayStr)) {
@@ -1268,7 +1427,7 @@ export function planExcelWorkbookImport(input: {
         sheet: EXCEL_SHEET_NAMES.HOURS,
         row: rNum,
         target: rId,
-        message: `dayOfWeek 必須為 0–6：${dayStr}`,
+        message: `weekday 必須為 0–6：${dayStr}`,
       });
       continue;
     }
@@ -1278,6 +1437,9 @@ export function planExcelWorkbookImport(input: {
     const s1Close = extractExcelCellText(row.cells['slot1Close']);
     const s2Open = extractExcelCellText(row.cells['slot2Open']);
     const s2Close = extractExcelCellText(row.cells['slot2Close']);
+    const s3Open = extractExcelCellText(row.cells['slot3Open']);
+    const s3Close = extractExcelCellText(row.cells['slot3Close']);
+    const extraSlotsText = extractExcelCellText(row.cells['extraSlots']);
 
     let bucket = hoursUpdatesById.get(rId);
     if (!bucket) {
@@ -1285,18 +1447,99 @@ export function planExcelWorkbookImport(input: {
       hoursUpdatesById.set(rId, bucket);
     }
 
-    const statusText = extractExcelCellText(row.cells['hoursStatus']);
+    const statusText =
+      extractExcelCellText(row.cells['status']) || extractExcelCellText(row.cells['hoursStatus']);
     if (statusText && OpeningHoursStatusSchema.safeParse(statusText).success) {
       bucket.status = OpeningHoursStatusSchema.parse(statusText);
     }
 
+    // Restaurant-level special dates & temporary closure fields (editable on any weekday row)
+    const tempClosedAct = parseExcelCellAction(row.cells['tempClosed']);
+    if (tempClosedAct.kind === 'clear') {
+      bucket.temporaryClosure = 'CLEAR';
+    } else if (tempClosedAct.kind === 'value') {
+      const boolVal = parseExcelBoolean(tempClosedAct.value);
+      if (boolVal === null) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_BOOLEAN',
+          sheet: EXCEL_SHEET_NAMES.HOURS,
+          row: rNum,
+          target: `${rId}.tempClosed`,
+          message: `tempClosed 必須為 Y 或 N：${tempClosedAct.value}`,
+        });
+      } else {
+        const startRaw = extractExcelCellText(row.cells['tempClosedStart']) || null;
+        const endRaw = extractExcelCellText(row.cells['tempClosedEnd']) || null;
+        const noteRaw = extractExcelCellText(row.cells['tempClosedNote']) || null;
+        if (startRaw && !ISO_DATE_RE.test(startRaw)) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_DATE',
+            sheet: EXCEL_SHEET_NAMES.HOURS,
+            row: rNum,
+            target: `${rId}.tempClosedStart`,
+            message: `tempClosedStart 必須為 YYYY-MM-DD：${startRaw}`,
+          });
+        } else if (endRaw && !ISO_DATE_RE.test(endRaw)) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_DATE',
+            sheet: EXCEL_SHEET_NAMES.HOURS,
+            row: rNum,
+            target: `${rId}.tempClosedEnd`,
+            message: `tempClosedEnd 必須為 YYYY-MM-DD：${endRaw}`,
+          });
+        } else {
+          bucket.temporaryClosure = {
+            isClosed: boolVal,
+            startDate: startRaw,
+            endDate: endRaw,
+            note: noteRaw,
+          };
+        }
+      }
+    }
+
+    const specialAct = parseExcelCellAction(row.cells['specialDates']);
+    if (specialAct.kind === 'clear') {
+      bucket.specialDates = 'CLEAR';
+    } else if (specialAct.kind === 'value') {
+      const parsedSpecial = parseSpecialDates(specialAct.value);
+      if (parsedSpecial.error) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_SPECIAL_DATES',
+          sheet: EXCEL_SHEET_NAMES.HOURS,
+          row: rNum,
+          target: `${rId}.specialDates`,
+          message: parsedSpecial.error,
+        });
+      } else {
+        bucket.specialDates = parsedSpecial.dates;
+      }
+    }
+
+    const closedDaysAct = parseExcelCellAction(row.cells['closedDaysLabel']);
+    if (closedDaysAct.kind === 'clear') bucket.closedDaysLabel = null;
+    else if (closedDaysAct.kind === 'value') bucket.closedDaysLabel = closedDaysAct.value;
+
+    const seasonalAct = parseExcelCellAction(row.cells['seasonalNote']);
+    if (seasonalAct.kind === 'clear') bucket.seasonalNote = null;
+    else if (seasonalAct.kind === 'value') bucket.seasonalNote = seasonalAct.value;
+
+    const sourceNoteAct = parseExcelCellAction(row.cells['sourceNote']);
+    if (sourceNoteAct.kind === 'clear') bucket.sourceNote = null;
+    else if (sourceNoteAct.kind === 'value') bucket.sourceNote = sourceNoteAct.value;
+
     if (closedAct.kind === 'value' && parseExcelBoolean(closedAct.value) === true) {
-      bucket.regular[dayKey] = null;
-    } else if (s1Open || s1Close || s2Open || s2Close) {
+      bucket.regular[dayKey] = [];
+    } else if (s1Open || s1Close || s2Open || s2Close || s3Open || s3Close || extraSlotsText) {
       const slots: TimeSlot[] = [];
       const pairs: Array<[string, string, string]> = [
         [s1Open, s1Close, 'slot1'],
         [s2Open, s2Close, 'slot2'],
+        [s3Open, s3Close, 'slot3'],
       ];
       let slotFailed = false;
       for (const [open, close, label] of pairs) {
@@ -1315,6 +1558,22 @@ export function planExcelWorkbookImport(input: {
           slots.push({ open, close });
         }
       }
+      if (extraSlotsText) {
+        const parsedExtra = parseExtraTimeSlots(extraSlotsText);
+        if (parsedExtra.error) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_TIME_SLOT',
+            sheet: EXCEL_SHEET_NAMES.HOURS,
+            row: rNum,
+            target: `${rId}.day${dayKey}.extraSlots`,
+            message: parsedExtra.error,
+          });
+          slotFailed = true;
+        } else {
+          slots.push(...parsedExtra.slots);
+        }
+      }
       if (!slotFailed && slots.length > 0) {
         bucket.regular[dayKey] = slots;
       }
@@ -1324,7 +1583,8 @@ export function planExcelWorkbookImport(input: {
   for (const [rId, update] of hoursUpdatesById.entries()) {
     const target = mergedById.get(rId);
     if (!target) continue;
-    const prevRegular = target.openingHours?.regular ?? null;
+    const prevOh = target.openingHours;
+    const prevRegular = prevOh?.regular ?? null;
     const nextRegular: Record<WeekdayKey, TimeSlot[] | null> = {
       '0': update.regular['0'] !== undefined ? update.regular['0'] : (prevRegular?.['0'] ?? null),
       '1': update.regular['1'] !== undefined ? update.regular['1'] : (prevRegular?.['1'] ?? null),
@@ -1334,38 +1594,112 @@ export function planExcelWorkbookImport(input: {
       '5': update.regular['5'] !== undefined ? update.regular['5'] : (prevRegular?.['5'] ?? null),
       '6': update.regular['6'] !== undefined ? update.regular['6'] : (prevRegular?.['6'] ?? null),
     };
-    const hasAnyDefinedDay = Object.keys(update.regular).length > 0;
-    if (hasAnyDefinedDay && JSON.stringify(prevRegular) !== JSON.stringify(nextRegular)) {
+    const hasRegularChange =
+      Object.keys(update.regular).length > 0 &&
+      JSON.stringify(prevRegular) !== JSON.stringify(nextRegular);
+
+    const nextSpecialDates =
+      update.specialDates === 'CLEAR'
+        ? []
+        : update.specialDates !== undefined
+          ? update.specialDates
+          : (prevOh?.specialDates ?? []);
+    const hasSpecialChange =
+      JSON.stringify(prevOh?.specialDates ?? []) !== JSON.stringify(nextSpecialDates);
+
+    const nextTempClosure =
+      update.temporaryClosure === 'CLEAR'
+        ? null
+        : update.temporaryClosure !== undefined
+          ? update.temporaryClosure
+          : (prevOh?.temporaryClosure ?? null);
+    const hasTempChange =
+      JSON.stringify(prevOh?.temporaryClosure ?? null) !== JSON.stringify(nextTempClosure);
+
+    const nextClosedDaysLabel =
+      update.closedDaysLabel !== undefined
+        ? update.closedDaysLabel
+        : (prevOh?.closedDaysLabel ?? null);
+    const nextSeasonalNote =
+      update.seasonalNote !== undefined ? update.seasonalNote : (prevOh?.seasonalNote ?? null);
+    const nextSourceNote =
+      update.sourceNote !== undefined ? update.sourceNote : (prevOh?.sourceNote ?? null);
+    const hasMetaChange =
+      nextClosedDaysLabel !== (prevOh?.closedDaysLabel ?? null) ||
+      nextSeasonalNote !== (prevOh?.seasonalNote ?? null) ||
+      nextSourceNote !== (prevOh?.sourceNote ?? null);
+
+    if (hasRegularChange || hasSpecialChange || hasTempChange || hasMetaChange) {
       const nextStatus: OpeningHoursStatus =
         update.status && update.status !== 'unknown'
           ? update.status
-          : target.openingHours?.status && target.openingHours.status !== 'unknown'
-            ? target.openingHours.status
+          : prevOh?.status && prevOh.status !== 'unknown'
+            ? prevOh.status
             : 'verified';
       target.openingHours = {
         timezone: 'Asia/Taipei',
         status: nextStatus,
-        regular: nextRegular,
-        closedDaysLabel: target.openingHours?.closedDaysLabel ?? null,
-        specialDates: target.openingHours?.specialDates ?? [],
-        temporaryClosure: target.openingHours?.temporaryClosure ?? null,
-        seasonalNote: target.openingHours?.seasonalNote ?? null,
+        regular: Object.keys(update.regular).length > 0 ? nextRegular : (prevRegular ?? null),
+        closedDaysLabel: nextClosedDaysLabel,
+        specialDates: nextSpecialDates,
+        temporaryClosure: nextTempClosure,
+        seasonalNote: nextSeasonalNote,
         verifiedAt: todayIso,
-        sourceNote: target.openingHours?.sourceNote ?? 'Excel 03_營業時間更新',
+        sourceNote: nextSourceNote ?? 'Excel 03_營業時間更新',
       };
-      recordDiff(
-        EXCEL_SHEET_NAMES.HOURS,
-        rId,
-        'openingHours.regular',
-        prevRegular,
-        nextRegular,
-        'update',
-      );
+      if (hasRegularChange) {
+        recordDiff(
+          EXCEL_SHEET_NAMES.HOURS,
+          rId,
+          'openingHours.regular',
+          prevRegular,
+          nextRegular,
+          'update',
+        );
+      }
+      if (hasSpecialChange) {
+        recordDiff(
+          EXCEL_SHEET_NAMES.HOURS,
+          rId,
+          'openingHours.specialDates',
+          prevOh?.specialDates ?? [],
+          nextSpecialDates,
+          'update',
+        );
+      }
+      if (hasTempChange) {
+        recordDiff(
+          EXCEL_SHEET_NAMES.HOURS,
+          rId,
+          'openingHours.temporaryClosure',
+          prevOh?.temporaryClosure ?? null,
+          nextTempClosure,
+          'update',
+        );
+      }
+      if (hasMetaChange) {
+        recordDiff(
+          EXCEL_SHEET_NAMES.HOURS,
+          rId,
+          'openingHours.notes',
+          {
+            closedDaysLabel: prevOh?.closedDaysLabel ?? null,
+            seasonalNote: prevOh?.seasonalNote ?? null,
+            sourceNote: prevOh?.sourceNote ?? null,
+          },
+          {
+            closedDaysLabel: nextClosedDaysLabel,
+            seasonalNote: nextSeasonalNote,
+            sourceNote: nextSourceNote,
+          },
+          'update',
+        );
+      }
     }
   }
 
   // =========================================================================
-  // 4. Parse Sheet 04: 04_菜單與餐點
+  // 4. Parse Sheet 04: 04_菜單與餐點 (In-store priceSource, specs, addons, verificationStatus, reviewNote)
   // =========================================================================
   const s04 = input.workbook.getWorksheet(EXCEL_SHEET_NAMES.MENU);
   for (const row of readSheetRows(s04)) {
@@ -1387,7 +1721,8 @@ export function planExcelWorkbookImport(input: {
     }
 
     const itemId = extractExcelCellText(row.cells['itemId']);
-    const itemName = extractExcelCellText(row.cells['itemName']);
+    const itemName =
+      extractExcelCellText(row.cells['name']) || extractExcelCellText(row.cells['itemName']);
     const category = extractExcelCellText(row.cells['category']);
     if (!itemId || !itemName || !category) {
       errors.push({
@@ -1396,12 +1731,15 @@ export function planExcelWorkbookImport(input: {
         sheet: EXCEL_SHEET_NAMES.MENU,
         row: rNum,
         target: `${rId}.${itemId || '(missing)'}`,
-        message: '菜單列缺少必填欄位（itemId / itemName / category）',
+        message: '菜單列缺少必填欄位（itemId / name / category）',
       });
       continue;
     }
 
     const priceAct = parseExcelCellAction(row.cells['price']);
+    const priceSrcAct = parseExcelCellAction(row.cells['priceSource']);
+    const existingItem = target.menu?.items.find((i) => i.id === itemId);
+
     let parsedPrice: number | null = null;
     if (priceAct.kind === 'value') {
       const p = Number(priceAct.value);
@@ -1419,6 +1757,108 @@ export function planExcelWorkbookImport(input: {
       parsedPrice = p;
     }
 
+    // Enforce strict In-Store Actual Price Policy on menu items
+    const effectivePrice = priceAct.kind === 'blank' ? (existingItem?.price ?? null) : parsedPrice;
+    const effectivePriceSrc =
+      priceSrcAct.kind === 'value'
+        ? priceSrcAct.value
+        : priceSrcAct.kind === 'clear'
+          ? null
+          : (existingItem?.priceSource ?? null);
+
+    if (priceSrcAct.kind === 'value' && !isPublicPriceSource(priceSrcAct.value)) {
+      errors.push({
+        severity: 'error',
+        code: 'PROHIBITED_MENU_ITEM_PRICE_SOURCE',
+        sheet: EXCEL_SHEET_NAMES.MENU,
+        row: rNum,
+        target: `${rId}.${itemId}.priceSource`,
+        message: `菜單品項「${itemName}」價格來源「${priceSrcAct.value}」不符店內實價政策（外送價／過期菜單／AI 推估禁止匯入公開菜單）`,
+      });
+      continue;
+    }
+    if (effectivePrice !== null && !isPublicPriceSource(effectivePriceSrc)) {
+      errors.push({
+        severity: 'error',
+        code: 'PROHIBITED_MENU_ITEM_PRICE_SOURCE',
+        sheet: EXCEL_SHEET_NAMES.MENU,
+        row: rNum,
+        target: `${rId}.${itemId}.priceSource`,
+        message: `菜單品項「${itemName}」設定店內價格 $${effectivePrice} 時，必須填寫合規店內 priceSource（例 field_menu_photo）`,
+      });
+      continue;
+    }
+
+    // Parse specOptions & addonOptions
+    const specAct = parseExcelCellAction(row.cells['specOptions']);
+    const addonAct = parseExcelCellAction(row.cells['addonOptions']);
+    let nextOptions = existingItem?.options ?? [];
+    if (specAct.kind !== 'blank' || addonAct.kind !== 'blank' || !existingItem) {
+      const existingSpecs = (existingItem?.options ?? []).filter((o) => o.optionType === 'spec');
+      const existingAddons = (existingItem?.options ?? []).filter((o) => o.optionType !== 'spec');
+      let specs = existingSpecs;
+      let addons = existingAddons;
+      let optFailed = false;
+      if (specAct.kind === 'clear') {
+        specs = [];
+      } else if (specAct.kind === 'value') {
+        const res = parseSpecOptions(specAct.value);
+        if (res.error) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_MENU_OPTIONS',
+            sheet: EXCEL_SHEET_NAMES.MENU,
+            row: rNum,
+            target: `${rId}.${itemId}.specOptions`,
+            message: res.error,
+          });
+          optFailed = true;
+        } else {
+          specs = res.options;
+        }
+      }
+      if (addonAct.kind === 'clear') {
+        addons = [];
+      } else if (addonAct.kind === 'value') {
+        const res = parseAddonOptions(addonAct.value);
+        if (res.error) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_MENU_OPTIONS',
+            sheet: EXCEL_SHEET_NAMES.MENU,
+            row: rNum,
+            target: `${rId}.${itemId}.addonOptions`,
+            message: res.error,
+          });
+          optFailed = true;
+        } else {
+          addons = res.options;
+        }
+      }
+      if (optFailed) continue;
+      nextOptions = [...specs, ...addons];
+    }
+
+    const verStatusAct = parseExcelCellAction(row.cells['verificationStatus']);
+    let nextItemVerStatus = existingItem?.verificationStatus ?? null;
+    if (verStatusAct.kind === 'clear') {
+      nextItemVerStatus = null;
+    } else if (verStatusAct.kind === 'value') {
+      const parsedVer = VerificationStatusSchema.safeParse(verStatusAct.value);
+      if (!parsedVer.success) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_ENUM',
+          sheet: EXCEL_SHEET_NAMES.MENU,
+          row: rNum,
+          target: `${rId}.${itemId}.verificationStatus`,
+          message: `verificationStatus「${verStatusAct.value}」無效`,
+        });
+        continue;
+      }
+      nextItemVerStatus = parsedVer.data;
+    }
+
     if (!target.menu) {
       target.menu = {
         items: [],
@@ -1428,7 +1868,6 @@ export function planExcelWorkbookImport(input: {
       };
     }
 
-    const existingItem = target.menu.items.find((i) => i.id === itemId);
     const sigVal = parseExcelBoolean(extractExcelCellText(row.cells['isSignature'])) ?? false;
     const recVal = parseExcelBoolean(extractExcelCellText(row.cells['isRecommended'])) ?? false;
     const descAct = parseExcelCellAction(row.cells['description']);
@@ -1436,6 +1875,13 @@ export function planExcelWorkbookImport(input: {
     const reasonAct = parseExcelCellAction(row.cells['recommendationReason']);
     const srcAct = parseExcelCellAction(row.cells['source']);
     const verAct = parseExcelCellAction(row.cells['lastVerifiedAt']);
+    const reviewNoteAct = parseExcelCellAction(row.cells['reviewNote']);
+
+    const resolveNullableText = (
+      act: ReturnType<typeof parseExcelCellAction>,
+      fallback: string | null | undefined,
+    ): string | null =>
+      act.kind === 'blank' ? (fallback ?? null) : act.kind === 'clear' ? null : act.value;
 
     if (!existingItem) {
       const created = {
@@ -1443,14 +1889,17 @@ export function planExcelWorkbookImport(input: {
         name: itemName,
         category,
         description: descAct.kind === 'value' ? descAct.value : null,
-        price: parsedPrice,
-        options: [],
+        price: effectivePrice,
+        priceSource: effectivePriceSrc ? PriceSourceTypeSchema.parse(effectivePriceSrc) : null,
+        options: nextOptions,
         comboNote: comboAct.kind === 'value' ? comboAct.value : null,
         photo: null,
         isSignature: sigVal,
         isRecommended: recVal,
         recommendationReason: reasonAct.kind === 'value' ? reasonAct.value : null,
         source: srcAct.kind === 'value' ? srcAct.value : 'Excel 04_菜單與餐點新增',
+        verificationStatus: nextItemVerStatus ?? 'unverified',
+        reviewNote: reviewNoteAct.kind === 'value' ? reviewNoteAct.value : null,
         lastVerifiedAt:
           verAct.kind === 'value' && IsoDateSchema.safeParse(verAct.value).success
             ? verAct.value
@@ -1459,36 +1908,83 @@ export function planExcelWorkbookImport(input: {
       target.menu.items.push(created);
       recordDiff(EXCEL_SHEET_NAMES.MENU, rId, `menu.items.${itemId}`, null, created, 'add');
     } else {
-      const nextPrice = priceAct.kind === 'blank' ? existingItem.price : parsedPrice;
-      const nextDesc =
-        descAct.kind === 'blank'
-          ? (existingItem.description ?? null)
-          : descAct.kind === 'clear'
+      const nextDesc = resolveNullableText(descAct, existingItem.description);
+      const nextCombo = resolveNullableText(comboAct, existingItem.comboNote);
+      const nextReason = resolveNullableText(reasonAct, existingItem.recommendationReason);
+      const nextSource = resolveNullableText(srcAct, existingItem.source);
+      const nextReviewNote = resolveNullableText(reviewNoteAct, existingItem.reviewNote);
+      const nextLastVerifiedAt =
+        verAct.kind === 'value' && IsoDateSchema.safeParse(verAct.value).success
+          ? verAct.value
+          : verAct.kind === 'clear'
             ? null
-            : descAct.value;
+            : (existingItem.lastVerifiedAt ?? null);
+      const parsedPriceSrcEnum = effectivePriceSrc
+        ? PriceSourceTypeSchema.parse(effectivePriceSrc)
+        : null;
+
+      const normOpts = (
+        opts: readonly {
+          name: string;
+          optionType?: string;
+          absolutePrice?: number | null;
+          priceDelta?: number | null;
+        }[],
+      ) =>
+        opts.map((o) => ({
+          name: o.name,
+          optionType: o.optionType ?? 'addon',
+          absolutePrice: o.absolutePrice ?? null,
+          priceDelta: o.priceDelta ?? null,
+        }));
+
       const prevSnap = {
         name: existingItem.name,
         category: existingItem.category,
         price: existingItem.price,
+        priceSource: existingItem.priceSource ?? null,
+        options: normOpts(existingItem.options ?? []),
         description: existingItem.description ?? null,
+        comboNote: existingItem.comboNote ?? null,
         isSignature: existingItem.isSignature,
         isRecommended: existingItem.isRecommended,
+        recommendationReason: existingItem.recommendationReason ?? null,
+        source: existingItem.source ?? null,
+        verificationStatus: existingItem.verificationStatus ?? null,
+        reviewNote: existingItem.reviewNote ?? null,
+        lastVerifiedAt: existingItem.lastVerifiedAt ?? null,
       };
       const nextSnap = {
         name: itemName,
         category,
-        price: nextPrice,
+        price: effectivePrice,
+        priceSource: parsedPriceSrcEnum,
+        options: normOpts(nextOptions),
         description: nextDesc,
+        comboNote: nextCombo,
         isSignature: sigVal,
         isRecommended: recVal,
+        recommendationReason: nextReason,
+        source: nextSource,
+        verificationStatus: nextItemVerStatus,
+        reviewNote: nextReviewNote,
+        lastVerifiedAt: nextLastVerifiedAt,
       };
       if (JSON.stringify(prevSnap) !== JSON.stringify(nextSnap)) {
         existingItem.name = itemName;
         existingItem.category = category;
-        existingItem.price = nextPrice;
+        existingItem.price = effectivePrice;
+        existingItem.priceSource = parsedPriceSrcEnum;
+        existingItem.options = nextOptions;
         existingItem.description = nextDesc;
+        existingItem.comboNote = nextCombo;
         existingItem.isSignature = sigVal;
         existingItem.isRecommended = recVal;
+        existingItem.recommendationReason = nextReason;
+        existingItem.source = nextSource;
+        existingItem.verificationStatus = nextItemVerStatus;
+        existingItem.reviewNote = nextReviewNote;
+        existingItem.lastVerifiedAt = nextLastVerifiedAt;
         recordDiff(
           EXCEL_SHEET_NAMES.MENU,
           rId,
@@ -1502,7 +1998,7 @@ export function planExcelWorkbookImport(input: {
   }
 
   // =========================================================================
-  // 5. Parse Sheet 05: 05_餐廳標籤 (strictly validated against TagDictionary)
+  // 5. Parse Sheet 05: 05_餐廳標籤 (strictly validated + tagMeta provenance)
   // =========================================================================
   const s05 = input.workbook.getWorksheet(EXCEL_SHEET_NAMES.TAGS);
   for (const row of readSheetRows(s05)) {
@@ -1531,37 +2027,113 @@ export function planExcelWorkbookImport(input: {
       target.tags = { cuisines: [], flavors: [], occasions: [] };
     }
 
+    const metaKey = `${cat}:${tagId}`;
+    const tagSrcAct = parseExcelCellAction(row.cells['tagSource']);
+    const tagVerAct = parseExcelCellAction(row.cells['verificationStatus']);
+    const tagDateAct = parseExcelCellAction(row.cells['lastVerifiedAt']);
+    const tagNoteAct = parseExcelCellAction(row.cells['reviewNote']);
+
+    if (action === 'remove') {
+      if (cat === 'cuisine' && target.tags.cuisines.includes(tagId as CuisineTagId)) {
+        target.tags.cuisines = target.tags.cuisines.filter((x) => x !== tagId);
+        target.cuisineTypes = target.cuisineTypes.filter((x) => x !== tagId);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisines', tagId, null, 'remove');
+      } else if (cat === 'flavor' && target.tags.flavors.includes(tagId as FlavorTagId)) {
+        target.tags.flavors = target.tags.flavors.filter((x) => x !== tagId);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.flavors', tagId, null, 'remove');
+      } else if (cat === 'occasion' && target.tags.occasions.includes(tagId as DiningOccasionId)) {
+        target.tags.occasions = target.tags.occasions.filter((x) => x !== tagId);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.occasions', tagId, null, 'remove');
+      }
+      if (target.tags.tagMeta?.[metaKey]) {
+        delete target.tags.tagMeta[metaKey];
+      }
+      continue;
+    }
+
     if (cat === 'cuisine') {
       const id = tagId as CuisineTagId;
-      const exists = target.tags.cuisines.includes(id);
-      if (action === 'remove' && exists) {
-        target.tags.cuisines = target.tags.cuisines.filter((x) => x !== id);
-        target.cuisineTypes = target.cuisineTypes.filter((x) => x !== id);
-        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisines', id, null, 'remove');
-      } else if ((action === 'add' || action === 'keep') && !exists) {
+      if (!target.tags.cuisines.includes(id)) {
         target.tags.cuisines.push(id);
         if (!target.cuisineTypes.includes(id)) target.cuisineTypes.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisines', null, id, 'add');
       }
     } else if (cat === 'flavor') {
       const id = tagId as FlavorTagId;
-      const exists = target.tags.flavors.includes(id);
-      if (action === 'remove' && exists) {
-        target.tags.flavors = target.tags.flavors.filter((x) => x !== id);
-        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.flavors', id, null, 'remove');
-      } else if ((action === 'add' || action === 'keep') && !exists) {
+      if (!target.tags.flavors.includes(id)) {
         target.tags.flavors.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.flavors', null, id, 'add');
       }
     } else {
       const id = tagId as DiningOccasionId;
-      const exists = target.tags.occasions.includes(id);
-      if (action === 'remove' && exists) {
-        target.tags.occasions = target.tags.occasions.filter((x) => x !== id);
-        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.occasions', id, null, 'remove');
-      } else if ((action === 'add' || action === 'keep') && !exists) {
+      if (!target.tags.occasions.includes(id)) {
         target.tags.occasions.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.occasions', null, id, 'add');
+      }
+    }
+
+    // Sync tag provenance metadata (tagSource / verificationStatus / lastVerifiedAt / reviewNote)
+    if (
+      tagSrcAct.kind !== 'blank' ||
+      tagVerAct.kind !== 'blank' ||
+      tagDateAct.kind !== 'blank' ||
+      tagNoteAct.kind !== 'blank'
+    ) {
+      const prevMeta = target.tags.tagMeta?.[metaKey] ?? null;
+      const nextSource =
+        tagSrcAct.kind === 'clear'
+          ? null
+          : tagSrcAct.kind === 'value'
+            ? tagSrcAct.value
+            : (prevMeta?.source ?? null);
+      let nextVerStatus = prevMeta?.verificationStatus ?? null;
+      if (tagVerAct.kind === 'clear') {
+        nextVerStatus = null;
+      } else if (tagVerAct.kind === 'value') {
+        const parsed = VerificationStatusSchema.safeParse(tagVerAct.value);
+        if (!parsed.success) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_ENUM',
+            sheet: EXCEL_SHEET_NAMES.TAGS,
+            row: rNum,
+            target: `${rId}.${metaKey}.verificationStatus`,
+            message: `標籤 verificationStatus「${tagVerAct.value}」無效`,
+          });
+          continue;
+        }
+        nextVerStatus = parsed.data;
+      }
+      const nextDate =
+        tagDateAct.kind === 'clear'
+          ? null
+          : tagDateAct.kind === 'value' && IsoDateSchema.safeParse(tagDateAct.value).success
+            ? tagDateAct.value
+            : (prevMeta?.lastVerifiedAt ?? null);
+      const nextNote =
+        tagNoteAct.kind === 'clear'
+          ? null
+          : tagNoteAct.kind === 'value'
+            ? tagNoteAct.value
+            : (prevMeta?.note ?? null);
+
+      const nextMeta = {
+        source: nextSource,
+        verificationStatus: nextVerStatus,
+        lastVerifiedAt: nextDate,
+        note: nextNote,
+      };
+      if (JSON.stringify(prevMeta) !== JSON.stringify(nextMeta)) {
+        if (!target.tags.tagMeta) target.tags.tagMeta = {};
+        target.tags.tagMeta[metaKey] = nextMeta;
+        recordDiff(
+          EXCEL_SHEET_NAMES.TAGS,
+          rId,
+          `tags.tagMeta.${metaKey}`,
+          prevMeta,
+          nextMeta,
+          'update',
+        );
       }
     }
   }
@@ -1582,10 +2154,13 @@ export function planExcelWorkbookImport(input: {
 
   for (const row of readSheetRows(s06)) {
     const rNum = row.rowNumber;
-    const status = extractExcelCellText(row.cells['proposalStatus']).toLowerCase();
+    const status = (
+      extractExcelCellText(row.cells['status']) || extractExcelCellText(row.cells['proposalStatus'])
+    ).toLowerCase();
     if (status !== 'proposed') continue;
 
-    const cat = extractExcelCellText(row.cells['tagCategory']);
+    const cat =
+      extractExcelCellText(row.cells['category']) || extractExcelCellText(row.cells['tagCategory']);
     const tagId = extractExcelCellText(row.cells['tagId']);
     const label = extractExcelCellText(row.cells['label']);
     const normId = normalizeTagToken(tagId);
@@ -1597,7 +2172,7 @@ export function planExcelWorkbookImport(input: {
         tagId,
         label,
         status: 'rejected_invalid',
-        reason: '新標籤提案缺少有效 tagCategory / tagId / label',
+        reason: '新標籤提案缺少有效 category / tagId / label',
       });
       errors.push({
         severity: 'error',
@@ -1605,7 +2180,7 @@ export function planExcelWorkbookImport(input: {
         sheet: EXCEL_SHEET_NAMES.TAG_DICTIONARY,
         row: rNum,
         target: tagId || label,
-        message: '新標籤提案缺少有效 tagCategory / tagId / label',
+        message: '新標籤提案缺少有效 category / tagId / label',
       });
       continue;
     }
@@ -1686,6 +2261,7 @@ export function planExcelWorkbookImport(input: {
 
     const accAct = parseExcelCellAction(row.cells['accessibility']);
     const noteAct = parseExcelCellAction(row.cells['note']);
+    const summaryAct = parseExcelCellAction(row.cells['travelSummary']);
     const curMode = target.transport?.[mode];
 
     let nextAcc = curMode?.accessibility ?? 'unknown';
@@ -1731,6 +2307,23 @@ export function planExcelWorkbookImport(input: {
         'update',
       );
     }
+
+    if (summaryAct.kind === 'clear' && target.travelSummary) {
+      const prev = target.travelSummary;
+      target.travelSummary = null;
+      recordDiff(EXCEL_SHEET_NAMES.TRANSPORT, rId, 'travelSummary', prev, null, 'clear');
+    } else if (summaryAct.kind === 'value' && summaryAct.value !== (target.travelSummary ?? null)) {
+      const prev = target.travelSummary ?? null;
+      target.travelSummary = summaryAct.value;
+      recordDiff(
+        EXCEL_SHEET_NAMES.TRANSPORT,
+        rId,
+        'travelSummary',
+        prev,
+        summaryAct.value,
+        'update',
+      );
+    }
   }
 
   // =========================================================================
@@ -1743,9 +2336,13 @@ export function planExcelWorkbookImport(input: {
     const target = mergedById.get(rId);
     if (!target) continue;
 
-    const scope = extractExcelCellText(row.cells['photoScope']) || 'restaurant';
+    const scope =
+      extractExcelCellText(row.cells['scope']) ||
+      extractExcelCellText(row.cells['photoScope']) ||
+      'gallery';
     const photoId = extractExcelCellText(row.cells['photoId']);
-    const photoType = extractExcelCellText(row.cells['photoType']);
+    const photoType =
+      extractExcelCellText(row.cells['type']) || extractExcelCellText(row.cells['photoType']);
     const url = extractExcelCellText(row.cells['url']);
     const alt = extractExcelCellText(row.cells['alt']);
     const source = extractExcelCellText(row.cells['source']);
@@ -1829,25 +2426,92 @@ export function planExcelWorkbookImport(input: {
   }
 
   // =========================================================================
-  // 9. Parse Sheet 09: 09_資料來源 (additive history merge)
+  // 9. Parse Sheet 09: 09_資料來源 (sources + fieldSources field-level provenance)
   // =========================================================================
   const s09 = input.workbook.getWorksheet(EXCEL_SHEET_NAMES.SOURCES);
   for (const row of readSheetRows(s09)) {
+    const rNum = row.rowNumber;
     const rId = extractExcelCellText(row.cells['restaurantId']);
     const target = mergedById.get(rId);
     if (!target) continue;
 
+    const targetField = extractExcelCellText(row.cells['targetField']) || '整體';
+    const recordKind = (
+      extractExcelCellText(row.cells['recordKind']) || 'source_url'
+    ).toLowerCase();
     const label = extractExcelCellText(row.cells['sourceLabel']);
     const type = extractExcelCellText(row.cells['sourceType']);
+    const verStatusRaw = extractExcelCellText(row.cells['verificationStatus']);
     const url = extractExcelCellText(row.cells['url']) || null;
     const publishedAt = extractExcelCellText(row.cells['publishedAt']) || null;
     const checkedAt = extractExcelCellText(row.cells['checkedAt']) || null;
     const usageNote = extractExcelCellText(row.cells['usageNote']) || null;
-    if (!label) continue;
 
+    if (recordKind === 'field_audit' && targetField && targetField !== '整體') {
+      const parsedVer = VerificationStatusSchema.safeParse(verStatusRaw || 'unverified');
+      if (!parsedVer.success) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_ENUM',
+          sheet: EXCEL_SHEET_NAMES.SOURCES,
+          row: rNum,
+          target: `${rId}.fieldSources.${targetField}`,
+          message: `欄位查證狀態無效：${verStatusRaw}`,
+        });
+        continue;
+      }
+      const existingFp = target.provenance.fieldSources?.[targetField];
+      const nextFp = {
+        verificationStatus: parsedVer.data,
+        lastVerifiedAt:
+          checkedAt && IsoDateSchema.safeParse(checkedAt).success
+            ? checkedAt
+            : (existingFp?.lastVerifiedAt ?? null),
+        sourceLabel: label || existingFp?.sourceLabel || null,
+        note: usageNote ?? existingFp?.note ?? null,
+      };
+      const existingNorm = existingFp
+        ? {
+            verificationStatus: existingFp.verificationStatus,
+            lastVerifiedAt: existingFp.lastVerifiedAt ?? null,
+            sourceLabel: existingFp.sourceLabel ?? null,
+            note: existingFp.note ?? null,
+          }
+        : null;
+      if (JSON.stringify(existingNorm) !== JSON.stringify(nextFp)) {
+        if (
+          existingFp?.verificationStatus === 'field_verified' &&
+          VERIFICATION_RANK[parsedVer.data] < VERIFICATION_RANK.field_verified
+        ) {
+          warnings.push({
+            severity: 'warning',
+            code: 'PROTECTED_FIELD_SKIP',
+            sheet: EXCEL_SHEET_NAMES.SOURCES,
+            row: rNum,
+            target: `${rId}.fieldSources.${targetField}`,
+            message: `欄位 ${targetField} 已受 field_verified 保護，略過低可信度覆寫`,
+          });
+        } else {
+          if (!target.provenance.fieldSources) target.provenance.fieldSources = {};
+          target.provenance.fieldSources[targetField] = nextFp;
+          recordDiff(
+            EXCEL_SHEET_NAMES.SOURCES,
+            rId,
+            `provenance.fieldSources.${targetField}`,
+            existingNorm,
+            nextFp,
+            existingNorm ? 'update' : 'add',
+          );
+        }
+      }
+      continue;
+    }
+
+    if (!label) continue;
     const parsedSrc = SourceRecordSchema.safeParse({
       label,
       type: type || 'public_directory',
+      targetField: targetField === '整體' ? null : targetField,
       url,
       publishedAt,
       checkedAt,
@@ -1855,10 +2519,10 @@ export function planExcelWorkbookImport(input: {
     });
     if (!parsedSrc.success) continue;
 
-    const exists = target.provenance.sources.some(
+    const existingSrc = target.provenance.sources.find(
       (s) => s.label === parsedSrc.data.label && (s.url ?? null) === (parsedSrc.data.url ?? null),
     );
-    if (!exists) {
+    if (!existingSrc) {
       target.provenance.sources.push(parsedSrc.data);
       recordDiff(
         EXCEL_SHEET_NAMES.SOURCES,
@@ -1868,14 +2532,29 @@ export function planExcelWorkbookImport(input: {
         parsedSrc.data.label,
         'add',
       );
+    } else if (
+      (parsedSrc.data.targetField ?? null) !== (existingSrc.targetField ?? null) &&
+      parsedSrc.data.targetField
+    ) {
+      const prevField = existingSrc.targetField ?? null;
+      existingSrc.targetField = parsedSrc.data.targetField;
+      recordDiff(
+        EXCEL_SHEET_NAMES.SOURCES,
+        rId,
+        `provenance.sources.${label}.targetField`,
+        prevField,
+        parsedSrc.data.targetField,
+        'update',
+      );
     }
   }
 
   // =========================================================================
-  // 10. Parse Sheet 10: 10_候選餐廳
+  // 10. Parse Sheet 10: 10_候選餐廳 (coords, confirmedZone, verifiedAt, reviewStatus, promoteRequest, reviewNotes)
   // =========================================================================
   const s10 = input.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES);
   for (const row of readSheetRows(s10)) {
+    const rNum = row.rowNumber;
     const name = extractExcelCellText(row.cells['name']);
     if (!name) continue;
     const candidateZone = extractExcelCellText(row.cells['candidateZone']) || 'unclassified';
@@ -1887,6 +2566,75 @@ export function planExcelWorkbookImport(input: {
     const sourceHint = extractExcelCellText(row.cells['sourceHint']) || null;
     const reasonNotPublished = extractExcelCellText(row.cells['reasonNotPublished']) || null;
 
+    const lngText = extractExcelCellText(row.cells['lng']);
+    const latText = extractExcelCellText(row.cells['lat']);
+    let incomingCoords: { lng: number; lat: number } | null = null;
+    if (lngText || latText) {
+      const lngVal = Number(lngText);
+      const latVal = Number(latText);
+      if (
+        !Number.isFinite(lngVal) ||
+        !Number.isFinite(latVal) ||
+        lngVal < 118 ||
+        lngVal > 123 ||
+        latVal < 21 ||
+        latVal > 26.5
+      ) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_CANDIDATE_COORDS',
+          sheet: EXCEL_SHEET_NAMES.CANDIDATES,
+          row: rNum,
+          target: name,
+          message: `候選餐廳座標超出台灣範圍或格式錯誤：(lng=${lngText}, lat=${latText})`,
+        });
+        continue;
+      }
+      incomingCoords = { lng: lngVal, lat: latVal };
+    }
+
+    const confirmedZone = extractExcelCellText(row.cells['confirmedZone']) || null;
+    if (confirmedZone && !CampusZoneSchema.safeParse(confirmedZone).success) {
+      errors.push({
+        severity: 'error',
+        code: 'INVALID_ENUM',
+        sheet: EXCEL_SHEET_NAMES.CANDIDATES,
+        row: rNum,
+        target: `${name}.confirmedZone`,
+        message: `候選餐廳 confirmedZone 無效：${confirmedZone}`,
+      });
+      continue;
+    }
+
+    const verifiedAt = extractExcelCellText(row.cells['verifiedAt']) || null;
+    if (verifiedAt && !ISO_DATE_RE.test(verifiedAt)) {
+      errors.push({
+        severity: 'error',
+        code: 'INVALID_DATE',
+        sheet: EXCEL_SHEET_NAMES.CANDIDATES,
+        row: rNum,
+        target: `${name}.verifiedAt`,
+        message: `候選餐廳 verifiedAt 必須為 YYYY-MM-DD：${verifiedAt}`,
+      });
+      continue;
+    }
+
+    const reviewStatus = extractExcelCellText(row.cells['reviewStatus']) || null;
+    const promoteRequest = extractExcelCellText(row.cells['promoteRequest']) || null;
+    const reviewNotes = extractExcelCellText(row.cells['reviewNotes']) || null;
+
+    // Promotion request never auto-publishes; it flags PO review cleanly
+    if (promoteRequest && promoteRequest !== 'N') {
+      warnings.push({
+        severity: 'warning',
+        code: 'CANDIDATE_PROMOTION_PENDING_PO',
+        sheet: EXCEL_SHEET_NAMES.CANDIDATES,
+        row: rNum,
+        target: name,
+        message: `候選餐廳「${name}」已標記升格狀態「${promoteRequest}」，為維護資料安全不會自動公開；請由產品負責人確認後移入 02_餐廳總表 並設 poApprovedPublish=Y`,
+      });
+    }
+
     const existingCand = mergedCandidatesFile.candidates.find((c) => c.name === name);
     if (!existingCand) {
       mergedCandidatesFile.candidates.push({
@@ -1894,6 +2642,12 @@ export function planExcelWorkbookImport(input: {
         candidateZone,
         status,
         knownInfo: { addressHint, phone, hoursHint, orderingUrl, sourceHint },
+        ...(incomingCoords ? { coordinates: incomingCoords } : {}),
+        ...(confirmedZone ? { confirmedZone } : {}),
+        ...(verifiedAt ? { verifiedAt } : {}),
+        ...(reviewStatus && reviewStatus !== 'pending_review' ? { reviewStatus } : {}),
+        ...(promoteRequest && promoteRequest !== 'N' ? { promoteRequest } : {}),
+        ...(reviewNotes ? { reviewNotes } : {}),
         reasonNotPublished,
       });
       updatedCandidates += 1;
@@ -1928,7 +2682,35 @@ export function planExcelWorkbookImport(input: {
       checkField('knownInfo.hoursHint', prevInfo.hoursHint, hoursHint);
       checkField('knownInfo.orderingUrl', prevInfo.orderingUrl, orderingUrl);
       checkField('knownInfo.sourceHint', prevInfo.sourceHint, sourceHint);
+      checkField('confirmedZone', existingCand.confirmedZone, confirmedZone);
+      checkField('verifiedAt', existingCand.verifiedAt, verifiedAt);
+      if (reviewStatus && norm(existingCand.reviewStatus ?? 'pending_review') !== reviewStatus) {
+        changedFields.push({
+          field: 'reviewStatus',
+          oldVal: existingCand.reviewStatus ?? 'pending_review',
+          newVal: reviewStatus,
+        });
+      }
+      if (promoteRequest && norm(existingCand.promoteRequest ?? 'N') !== promoteRequest) {
+        changedFields.push({
+          field: 'promoteRequest',
+          oldVal: existingCand.promoteRequest ?? 'N',
+          newVal: promoteRequest,
+        });
+      }
+      checkField('reviewNotes', existingCand.reviewNotes, reviewNotes);
       checkField('reasonNotPublished', existingCand.reasonNotPublished, reasonNotPublished);
+
+      if (
+        incomingCoords &&
+        JSON.stringify(existingCand.coordinates ?? null) !== JSON.stringify(incomingCoords)
+      ) {
+        changedFields.push({
+          field: 'coordinates',
+          oldVal: existingCand.coordinates ?? null,
+          newVal: incomingCoords,
+        });
+      }
 
       if (changedFields.length > 0) {
         existingCand.candidateZone = candidateZone;
@@ -1941,6 +2723,16 @@ export function planExcelWorkbookImport(input: {
           ...(orderingUrl !== null ? { orderingUrl } : {}),
           ...(sourceHint !== null ? { sourceHint } : {}),
         };
+        if (incomingCoords) existingCand.coordinates = incomingCoords;
+        if (confirmedZone !== null) existingCand.confirmedZone = confirmedZone;
+        if (verifiedAt !== null) existingCand.verifiedAt = verifiedAt;
+        if (reviewStatus !== null && reviewStatus !== 'pending_review') {
+          existingCand.reviewStatus = reviewStatus;
+        }
+        if (promoteRequest !== null && promoteRequest !== 'N') {
+          existingCand.promoteRequest = promoteRequest;
+        }
+        if (reviewNotes !== null) existingCand.reviewNotes = reviewNotes;
         if (reasonNotPublished !== null) {
           existingCand.reasonNotPublished = reasonNotPublished;
         }
