@@ -131,7 +131,7 @@ export function HomePage({ theme }: HomePageProps) {
 
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden bg-canvas text-ink"
+      className="flex h-dvh w-full flex-col overflow-clip bg-canvas text-ink"
       data-testid="home-page"
       data-view-mode={viewMode}
     >
@@ -191,7 +191,7 @@ export function HomePage({ theme }: HomePageProps) {
       {/* Main Content Area: Mobile = Full-bleed Map + Draggable Bottom Sheet; Desktop = Collapsible Split Drawer */}
       <main
         ref={mainRef}
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
+        className="relative flex min-h-0 flex-1 flex-col overflow-clip lg:flex-row"
       >
         {/* Map Pane: lazy-loaded chunk kept continuously mounted once loaded */}
         <section
@@ -278,6 +278,7 @@ export function HomePage({ theme }: HomePageProps) {
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
+              isVisible={viewMode !== 'map'}
             />
           </MobileBottomSheet>
         )}
@@ -333,6 +334,7 @@ export function HomePage({ theme }: HomePageProps) {
 
             <div
               ref={desktopListScrollRef}
+              data-scroll-container="true"
               onScroll={(event) => handleListScrollTopChange(event.currentTarget.scrollTop)}
               className={cn(
                 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3',
@@ -346,6 +348,7 @@ export function HomePage({ theme }: HomePageProps) {
                 onSelectRestaurant={handleListSelect}
                 layout={viewMode === 'list' ? 'grid' : 'column'}
                 warnings={dataset.warnings}
+                isVisible
               />
             </div>
 

@@ -17,6 +17,8 @@ interface RestaurantListProps {
   onSelectRestaurant: (id: string) => void;
   layout?: 'column' | 'grid';
   warnings?: readonly string[];
+  /** Controls whether selecting an item scrolls the enclosing list container. Disabled in collapsed mobile map mode. */
+  isVisible?: boolean;
 }
 
 export function RestaurantList({
@@ -25,16 +27,44 @@ export function RestaurantList({
   onSelectRestaurant,
   layout = 'column',
   warnings = [],
+  isVisible = true,
 }: RestaurantListProps) {
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
 
   useEffect(() => {
-    if (!selectedRestaurantId) return;
+    if (!selectedRestaurantId || !isVisible) return;
     const node = itemRefs.current.get(selectedRestaurantId);
-    if (node && typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!node) return;
+
+    // Scroll ONLY the dedicated list scroll container — never call scrollIntoView(), which
+    // bubbles up to scroll ancestor overflow:hidden containers (e.g. <main> in WebKit/Blink).
+    const scrollContainer = node.closest<HTMLElement>('[data-scroll-container="true"]');
+    if (!scrollContainer) return;
+
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const itemRect = node.getBoundingClientRect();
+    if (containerRect.height <= 0 || itemRect.height <= 0) return;
+
+    const topPadding = 12;
+    const bottomPadding = 12;
+    const isAbove = itemRect.top < containerRect.top + topPadding;
+    const isBelow = itemRect.bottom > containerRect.bottom - bottomPadding;
+
+    if (!isAbove && !isBelow) return;
+
+    const targetTop = isAbove
+      ? scrollContainer.scrollTop + (itemRect.top - containerRect.top) - topPadding
+      : scrollContainer.scrollTop + (itemRect.bottom - containerRect.bottom) + bottomPadding;
+
+    if (typeof scrollContainer.scrollTo === 'function') {
+      scrollContainer.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth',
+      });
+    } else {
+      scrollContainer.scrollTop = Math.max(0, targetTop);
     }
-  }, [selectedRestaurantId]);
+  }, [selectedRestaurantId, isVisible]);
 
   if (restaurants.length === 0) {
     return (

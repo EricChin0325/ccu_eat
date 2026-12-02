@@ -301,16 +301,22 @@ export function MobileBottomSheet({
       <div
         ref={scrollContainerRef}
         data-testid="list-pane"
+        data-scroll-container="true"
+        aria-hidden={mode === 'map'}
         onScroll={(event) => onScrollTopChange?.(event.currentTarget.scrollTop)}
         onTouchStart={handleListTouchStart}
         onTouchMove={handleListTouchMove}
         onTouchEnd={handleListTouchEnd}
         style={{
-          maxHeight: `${Math.max(0, visibleSheetHeight - (mode === 'list' ? 48 : 28))}px`,
+          maxHeight:
+            mode === 'map' && !isDragging
+              ? '0px'
+              : `${Math.max(0, visibleSheetHeight - (mode === 'list' ? 48 : 28))}px`,
         }}
         className={cn(
           'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-4',
-          mode === 'map' && 'pointer-events-none overflow-hidden opacity-0',
+          mode === 'map' && !isDragging && 'invisible pointer-events-none overflow-hidden py-0 opacity-0',
+          mode === 'map' && isDragging && 'pointer-events-none overflow-hidden opacity-0',
           hasSelection && mode !== 'map' && 'pb-52',
         )}
       >

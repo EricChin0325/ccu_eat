@@ -112,4 +112,26 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet & state p
     fireEvent.keyDown(screen.getByTestId('sheet-drag-handle'), { key: 'ArrowUp' });
     expect(screen.getByTestId('list-pane-header')).toBeInTheDocument();
   });
+
+  it('hides collapsed mobile list body and never scrolls <main> when selecting in map mode', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage theme="dark" />
+      </MemoryRouter>,
+    );
+
+    const handle = screen.getByTestId('sheet-drag-handle');
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
+
+    const listPane = screen.getByTestId('list-pane');
+    expect(listPane).toHaveAttribute('data-scroll-container', 'true');
+    expect(listPane).toHaveAttribute('aria-hidden', 'true');
+    expect(listPane.style.maxHeight).toBe('0px');
+
+    const mainEl = container.querySelector('main');
+    expect(mainEl).not.toBeNull();
+    expect(mainEl!.className).toContain('overflow-clip');
+    expect(mainEl!.scrollTop).toBe(0);
+  });
 });
