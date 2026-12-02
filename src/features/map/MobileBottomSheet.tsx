@@ -1,0 +1,309 @@
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { cn } from '@/shared/lib/cn';
+import {
+  computeSheetSnapOffsets,
+  getNextModeOnHandleTap,
+  resolveNextSheetMode,
+  type HomeViewMode,
+} from './bottomSheet';
+
+interface MobileBottomSheetProps {
+  mode: HomeViewMode;
+  onModeChange: (nextMode: HomeViewMode) => void;
+  containerHeight: number;
+  restaurantCount: number;
+  hasSelection: boolean;
+  children: ReactNode;
+}
+
+interface DragTrackingState {
+  pointerId: number;
+  startY: number;
+  lastY: number;
+  lastTime: number;
+  velocityY: number;
+  moved: boolean;
+}
+
+/**
+ * Google Maps / Apple Maps–style draggable mobile bottom sheet with 3 snap states (`map` / `split` / `list`).
+ * Uses GPU-accelerated translate3d so the underlying MapLibre canvas never unmounts or flickers.
+ */
+export function MobileBottomSheet({
+  mode,
+  onModeChange,
+  containerHeight,
+  restaurantCount,
+  hasSelection,
+  children,
+}: MobileBottomSheetProps) {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<DragTrackingState | null>(null);
+  const [dragDeltaY, setDragDeltaY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const offsets = computeSheetSnapOffsets(containerHeight);
+  const baseTranslateY = offsets[mode];
+  const clampedTranslateY = Math.min(
+    offsets.map,
+    Math.max(offsets.list, baseTranslateY + dragDeltaY),
+  );
+
+  const finishDrag = useCallback(
+    (deltaY: number, velocityY: number, moved: boolean) => {
+      dragRef.current = null;
+      setIsDragging(false);
+      setDragDeltaY(0);
+
+      if (!moved) {
+        onModeChange(getNextModeOnHandleTap(mode));
+        return;
+      }
+
+      const nextMode = resolveNextSheetMode({
+        currentMode: mode,
+        dragDeltaY: deltaY,
+        velocityY,
+        containerHeight,
+      });
+      onModeChange(nextMode);
+    },
+    [containerHeight, mode, onModeChange],
+  );
+
+  const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const now = performance.now();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastTime: now,
+      velocityY: 0,
+      moved: false,
+    };
+    setIsDragging(true);
+    setDragDeltaY(0);
+  }, []);
+
+  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastTime);
+    const dy = event.clientY - state.lastY;
+    const totalDelta = event.clientY - state.startY;
+
+    state.velocityY = dy / dt;
+    state.lastY = event.clientY;
+    state.lastTime = now;
+    if (Math.abs(totalDelta) >= 6) {
+      state.moved = true;
+    }
+
+    setDragDeltaY(totalDelta);
+  }, []);
+
+  const handlePointerUp = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      const state = dragRef.current;
+      if (!state || state.pointerId !== event.pointerId) return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      const totalDelta = event.clientY - state.startY;
+      finishDrag(totalDelta, state.velocityY, state.moved);
+    },
+    [finishDrag],
+  );
+
+  const handlePointerCancel = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+    setIsDragging(false);
+    setDragDeltaY(0);
+  }, []);
+
+  // Touch handoff when user pulls down from the very top of the scrolled list
+  const listTouchStartYRef = useRef<number | null>(null);
+  const listPullingSheetRef = useRef(false);
+  const listLastYRef = useRef(0);
+  const listLastTimeRef = useRef(0);
+  const listVelocityRef = useRef(0);
+
+  const handleListTouchStart = useCallback(
+    (event: React.TouchEvent<HTMLDivElement>) => {
+      if (mode === 'map') return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const scrollEl = scrollContainerRef.current;
+      if (scrollEl && scrollEl.scrollTop <= 0) {
+        listTouchStartYRef.current = touch.clientY;
+        listLastYRef.current = touch.clientY;
+        listLastTimeRef.current = performance.now();
+        listVelocityRef.current = 0;
+        listPullingSheetRef.current = false;
+      } else {
+        listTouchStartYRef.current = null;
+      }
+    },
+    [mode],
+  );
+
+  const handleListTouchMove = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
+    const startY = listTouchStartYRef.current;
+    if (startY === null) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    const scrollEl = scrollContainerRef.current;
+    const deltaY = touch.clientY - startY;
+
+    if (!listPullingSheetRef.current) {
+      // Only hand off to sheet drag when pulling down at scrollTop === 0
+      if (deltaY > 10 && (!scrollEl || scrollEl.scrollTop <= 0)) {
+        listPullingSheetRef.current = true;
+        setIsDragging(true);
+      } else if (deltaY < -6) {
+        listTouchStartYRef.current = null;
+        return;
+      } else {
+        return;
+      }
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - listLastTimeRef.current);
+    listVelocityRef.current = (touch.clientY - listLastYRef.current) / dt;
+    listLastYRef.current = touch.clientY;
+    listLastTimeRef.current = now;
+    setDragDeltaY(Math.max(0, deltaY));
+  }, []);
+
+  const handleListTouchEnd = useCallback(() => {
+    if (!listPullingSheetRef.current) {
+      listTouchStartYRef.current = null;
+      return;
+    }
+    const finalDelta = Math.max(0, listLastYRef.current - (listTouchStartYRef.current ?? 0));
+    const velocity = listVelocityRef.current;
+    listTouchStartYRef.current = null;
+    listPullingSheetRef.current = false;
+    setIsDragging(false);
+    setDragDeltaY(0);
+
+    const nextMode = resolveNextSheetMode({
+      currentMode: mode,
+      dragDeltaY: finalDelta,
+      velocityY: velocity,
+      containerHeight,
+    });
+    onModeChange(nextMode);
+  }, [containerHeight, mode, onModeChange]);
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onModeChange(getNextModeOnHandleTap(mode));
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        onModeChange(mode === 'map' ? 'split' : 'list');
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        onModeChange(mode === 'list' ? 'split' : 'map');
+      }
+    },
+    [mode, onModeChange],
+  );
+
+  const visibleSheetHeight = Math.max(56, containerHeight - clampedTranslateY);
+
+  return (
+    <section
+      aria-label="餐廳清單底部面板"
+      data-testid="mobile-bottom-sheet"
+      data-sheet-mode={mode}
+      style={{
+        height: `${Math.max(320, containerHeight - offsets.list)}px`,
+        transform: `translate3d(0, ${clampedTranslateY}px, 0)`,
+      }}
+      className={cn(
+        'pointer-events-auto absolute inset-x-0 top-0 z-20 flex flex-col rounded-t-[24px] border-t border-line bg-canvas shadow-[var(--shadow-lg)] will-change-transform',
+        !isDragging && 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+      )}
+    >
+      {/* Draggable Handle Header (touch-action: none prevents map/page conflict) */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={
+          mode === 'map'
+            ? '向上拖曳或點擊展開餐廳清單'
+            : mode === 'split'
+              ? '拖曳或點擊切換全螢幕清單或地圖模式'
+              : '向下拖曳或點擊返回整合模式'
+        }
+        data-testid="sheet-drag-handle"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onKeyDown={handleKeyDown}
+        className={cn(
+          'flex shrink-0 cursor-grab touch-none flex-col items-center select-none active:cursor-grabbing',
+          mode === 'map' ? 'px-4 pt-2.5 pb-3' : 'px-4 pt-2.5 pb-2',
+        )}
+      >
+        <span aria-hidden="true" className="h-1 w-10 rounded-full bg-ink-muted/35" />
+
+        {mode === 'map' && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+            <ChevronUp className="h-3.5 w-3.5 text-ink-muted" />
+            <span>探索中正周邊 {restaurantCount} 間餐廳</span>
+          </div>
+        )}
+
+        {mode === 'list' && (
+          <div
+            data-testid="list-pane-header"
+            className="mt-1.5 flex w-full items-center justify-between"
+          >
+            <span className="text-xs font-semibold text-ink">
+              中正周邊清單（{restaurantCount}）
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-ink-muted">
+              <ChevronDown className="h-3.5 w-3.5" />
+              <span>下滑回地圖</span>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable Restaurant List Body */}
+      <div
+        ref={scrollContainerRef}
+        data-testid="list-pane"
+        onTouchStart={handleListTouchStart}
+        onTouchMove={handleListTouchMove}
+        onTouchEnd={handleListTouchEnd}
+        style={{
+          maxHeight: `${Math.max(0, visibleSheetHeight - (mode === 'list' ? 48 : 28))}px`,
+        }}
+        className={cn(
+          'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-4',
+          mode === 'map' && 'pointer-events-none overflow-hidden opacity-0',
+          hasSelection && mode !== 'map' && 'pb-52',
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}

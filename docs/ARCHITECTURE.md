@@ -107,9 +107,9 @@ flowchart TD
 1. **客製淺色與深色樣式納入版控**：於 `src/features/map/styles/` 維護本專案專用的極簡淺色與深色 MapLibre Style 定義（保留來源、授權與 OpenFreeMap / OpenMapTiles / OpenStreetMap 必要署名）。
 2. **依標準 OpenMapTiles Schema 渲染**：保留背景、綠地公園、水體（如中正大學寧靜湖）、建築物輪廓、道路／巷弄／步行路徑（`transportation` 各層級）與適度道路名稱；**完全隱藏無關商業 POI、景點與過多雜亂文字**。
 3. **防護性樣式過濾器**：提供純函式 `stripIrrelevantPoiLayers()`，確保任何匯入樣式均去除無關 `poi` 圖層，並可由 Vitest 獨立驗證。
-4. **原生 WebGL 獨立資料層**：中正大學必要地標（`data/landmarks.json`）、三大餐飲區域標籤（`data/dining-zones.json`）與餐廳價格標籤皆使用獨立 GeoJSON Source 與 MapLibre 原生 WebGL `symbol` 圖層，完全不與底圖 POI 綁定，且捨棄 HTML DOM Marker（搭配快取 `@2x` 價格膠囊精靈與 `useRef` 相機追蹤），確保手機拖動、縮放與慣性滑動期間與底圖 1:1 同步且零 React 重繪。
-5. **狀態保留**：切換顯示模式（整合／全螢幕地圖／全螢幕清單）或系統淺／深色主題時，保留地圖中心點、縮放比例（Zoom）與已選取餐廳，不任意重設使用者視角；容器尺寸變化或地圖從隱藏重新顯示時自動觸發 `map.resize()`。
-6. **行動版空間最佳化**：手機版採用預設摺疊之 `AttributionControl({ compact: true })`（右下角 `ⓘ` 按鈕可隨時點擊展開完整署名連結），並於手機整合模式省略重複清單標題列，將空間回饋給地圖可視區域。
+4. **原生 WebGL 縮放自適應獨立資料層**：中正大學必要地標（`data/landmarks.json`）、三大餐飲區域（`data/dining-zones.json`）與餐廳標記皆使用獨立 GeoJSON Source 與 MapLibre 原生 WebGL `symbol` 圖層，完全捨棄 HTML DOM Marker；依縮放層級與 2D 碰撞結果自動切換「雙行餐廳名稱＋小字價格（`zoom >= 15.4`）」、「精簡餐廳名稱（`14.6 <= zoom < 15.4`）」與「簡化圓形餐具圖標（`zoom < 14.6` 或密集碰撞）」，透過 `styleimagemissing` 按需快取 `@2x` 精靈與 `useRef` 相機追蹤，維持 0 DOM Marker 與拖動期間 0 React 重繪。
+5. **Google Maps 風格底部面板與狀態保留**：手機版以常駐全版地圖搭配 GPU `translate3d` 可拖曳底部面板（`map` / `split` / `list` 三段 Snap Points，支援單階拖動與「滑到底」快滑），桌面版以可收合左側抽屜切換；任何模式與淺／深色切換皆保留地圖中心、縮放比例與選取餐廳，且不重新掛載地圖實例。
+6. **生活圈下拉導覽與精簡署名**：地圖左上整合「中正大學」回預設視角膠囊與「小吃／中吃／大吃」下拉選單；行動版採用預設摺疊之 `AttributionControl({ compact: true })`（右下角 `ⓘ` 按鈕緊貼底部面板上緣，點擊展開完整署名連結）。
 
 ### 3. 地圖可用性、簡潔圖源抽象與分級異常處理
 

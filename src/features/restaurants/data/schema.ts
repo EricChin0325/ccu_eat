@@ -98,6 +98,8 @@ export const DiningZoneReferenceSchema = z.object({
 export const DiningZoneSchema = z.object({
   zoneId: CampusZoneSchema,
   name: z.string().min(1),
+  center: CoordinatesSchema,
+  zoom: z.number().min(12.5).max(18.5),
   labelCoordinates: CoordinatesSchema,
   bounds: z.object({
     minLng: z.number(),

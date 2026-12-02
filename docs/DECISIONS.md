@@ -43,14 +43,19 @@
 ---
 
 ## ADR-004：版本控管之客製極簡淺／深色地圖樣式與原生 WebGL 獨立餐廳圖層
-- **狀態**：`[已確認]`（Task 001.1 優化更新）
+- **狀態**：`[已確認]`（Task 001.1 / 001.2 優化更新）
 - **決策**：
   1. **版本控管樣式**：將客製化之淺色與深色 MapLibre 樣式直接納入 Git 版本管理（保留 OpenFreeMap / OpenMapTiles / OpenStreetMap 來源、授權與必要署名），直接對接標準 OpenMapTiles Vector Schema（`landcover`、`landuse`、`park`、`water`、`waterway`、`building`、`transportation`、`transportation_name`、`place`），**不依賴遠端預設樣式可能變動的固定圖層 ID**；同時保留純函式樣式過濾器作為防護層，確保任何底圖樣式輸入皆過濾無關商業 POI。
-  2. **視覺層級**：保留道路、巷弄、步行路徑、建築物輪廓、中正大學必要地標（`data/landmarks.json`）與統一視覺層級之三大餐飲區域標籤（`小吃`、`中吃`、`大吃`，來自 `data/dining-zones.json`，不繪製大面積色塊）；隱藏無關商家、景點與雜亂文字；底圖與區域標籤採低對比配色，讓餐廳價格標籤成為主視覺焦點，並確保深色模式高辨識度。
-  3. **原生 WebGL GeoJSON Source + Symbol Layer 餐廳價格標籤**：
-     - 餐廳標記完全捨棄 HTML DOM `maplibregl.Marker`，改由專案獨立之 GeoJSON Source（`ccu-restaurants-source`）搭配 MapLibre 原生 `symbol` 圖層（`ccu-restaurants-pill`）與快取 `@2x` 膠囊圖示精靈（`src/features/map/markerImages.ts`）直接於 WebGL GPU 畫布繪製，消除手機拖動／慣性滑動時的 DOM 合成幀延遲。
-     - 地圖相機狀態（中心點、縮放值、邊界）於拖動與縮放期間以 `useRef` 及 DOM `data-*` 屬性追蹤，互動過程觸發 **0 次 React 重新渲染**；深淺色樣式切換採 `{ diff: false }` 確保覆蓋層與精靈穩定重建。
-  4. **行動版精簡署名與可視高度配置**：行動版採用 MapLibre 原生可展開 `AttributionControl({ compact: true })`（預設摺疊為右下角 `ⓘ` 按鈕，點擊展開完整 OpenFreeMap / OpenMapTiles / OpenStreetMap 署名連結），搭配手機整合模式移除重複清單標題列，將釋放的垂直高度直接回饋給手機整合模式地圖可視區域（桌面版維持完整展開署名與清單標題列）。
+  2. **視覺層級與生活圈快速導覽**：保留道路、巷弄、步行路徑、建築物輪廓、中正大學必要地標（`data/landmarks.json`）與統一視覺層級之三大餐飲區域標籤（`小吃`、`中吃`、`大吃`，來自 `data/dining-zones.json`，含結構化 `center`、`zoom`、`bounds` 供下拉選單跳轉與未來篩選共用，不繪製大面積色塊）；地圖左上整合「中正大學」膠囊與生活圈下拉按鈕。
+  3. **原生 WebGL 縮放自適應三層餐廳標記（GeoJSON Source + Symbol Layer）**：
+     - 餐廳標記完全捨棄 HTML DOM `maplibregl.Marker`，由單一獨立 GeoJSON Source（`ccu-restaurants-source`）驅動四個原生 WebGL `symbol` 圖層，並透過 MapLibre `styleimagemissing` 按需快取繪製 `@2x` 精靈（`src/features/map/markerImages.ts`），維持 **0 DOM Marker** 與互動過程 **0 次 React 重繪**：
+       - **放大（`zoom >= 15.4`）**：顯示雙行卡片標記（第一行餐廳名稱為主、第二行小字價格為輔），彼此碰撞重疊時自動退回底層簡化餐具圖標。
+       - **中度縮放（`14.6 <= zoom < 15.4`）**：顯示精簡單行餐廳名稱膠囊，碰撞時退回簡化餐具圖標。
+       - **縮小或密集重疊（`zoom < 14.6` 或發生碰撞）**：自動切換為簡化圓形餐具圖標（fork & knife icon），避免文字互疊遮擋。
+       - **選取態（`ccu-restaurants-selected`）**：永遠置頂且不因碰撞隱藏，放大與中度縮放顯示高對比珊瑚紅雙行詳情標記，縮小狀態顯示高對比珊瑚紅圓形餐具圖標。
+  4. **Google Maps 風格底部面板與行動版空間配置**：
+     - 手機版捨棄頂部三分段 Tabs，改採 GPU `translate3d` 驅動之可拖曳三段式底部面板（`map` / `split` / `list`，實作於 `MobileBottomSheet.tsx` 與純函式狀態機 `bottomSheet.ts`），底層地圖維持常駐不卸載、不閃爍，並以 MapLibre `padding` 與 `--map-bottom-inset` 自動避開底部面板；桌面版則採可收合左側抽屜與展開全清單按鈕。
+     - 行動版維持預設摺疊之 `AttributionControl({ compact: true })`（右下角 `ⓘ` 按鈕緊貼底部面板上緣，點擊展開完整署名連結）。
   5. **中文字型策略**：搭配 MapLibre `localIdeographFontFamily` 與 OpenFreeMap Noto Sans 字型，兼顧繁體中文清晰度與低網路開銷。
 
 ---

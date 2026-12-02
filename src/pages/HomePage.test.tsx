@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { HomePage } from './HomePage';
 
-describe('HomePage (jsdom WebGL fallback & state preservation)', () => {
-  it('gracefully falls back when WebGL is unavailable while keeping restaurant list fully usable', async () => {
+describe('HomePage (jsdom WebGL fallback, bottom sheet modes & state preservation)', () => {
+  it('gracefully falls back when WebGL is unavailable while preserving selection across mobile bottom sheet modes', async () => {
     const user = userEvent.setup();
 
     render(
@@ -14,24 +14,31 @@ describe('HomePage (jsdom WebGL fallback & state preservation)', () => {
       </MemoryRouter>,
     );
 
-    // jsdom has no WebGL context, so CampusMap must safely fall back without crashing
+    // jsdom has no WebGL context, so CampusMap safely falls back without crashing
     expect(screen.getByTestId('map-fallback-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-bottom-sheet')).toHaveAttribute('data-sheet-mode', 'split');
     expect(screen.getByTestId('restaurant-list')).toBeInTheDocument();
 
-    // Clicking a restaurant card opens QuickPreview and preserves selection across view modes
+    // Clicking a restaurant card opens QuickPreview and preserves selection across sheet transitions
     await user.click(screen.getByTestId('restaurant-card-mock-ccu-001'));
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('[測試] 模擬快餐便當 A');
 
-    // Switch split -> list -> map -> split and confirm selection is preserved
-    await user.click(screen.getByTestId('mode-btn-list'));
+    const handle = screen.getByTestId('sheet-drag-handle');
+
+    // Keyboard ArrowUp: split -> list
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('[測試] 模擬快餐便當 A');
 
-    await user.click(screen.getByTestId('mode-btn-map'));
+    // Keyboard ArrowDown twice: list -> split -> map
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('[測試] 模擬快餐便當 A');
 
-    await user.click(screen.getByTestId('mode-btn-split'));
+    // ArrowUp: map -> split keeps selection highlighted
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(screen.getByTestId('restaurant-card-mock-ccu-001')).toHaveAttribute(
       'data-selected',
       'true',
@@ -54,9 +61,7 @@ describe('HomePage (jsdom WebGL fallback & state preservation)', () => {
     expect(preview).toHaveTextContent('地址待查證');
   });
 
-  it('omits list-pane-header in mobile split mode to maximize map area, and shows it in fullscreen list mode', async () => {
-    const user = userEvent.setup();
-
+  it('omits list-pane-header in mobile split mode and shows it when expanded to list mode', () => {
     render(
       <MemoryRouter>
         <HomePage theme="light" />
@@ -66,7 +71,7 @@ describe('HomePage (jsdom WebGL fallback & state preservation)', () => {
     // Default jsdom matchMedia returns matches: false (< 1024px mobile viewport)
     expect(screen.queryByTestId('list-pane-header')).not.toBeInTheDocument();
 
-    await user.click(screen.getByTestId('mode-btn-list'));
+    fireEvent.keyDown(screen.getByTestId('sheet-drag-handle'), { key: 'ArrowUp' });
     expect(screen.getByTestId('list-pane-header')).toBeInTheDocument();
   });
 });

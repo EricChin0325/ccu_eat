@@ -1,10 +1,16 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Columns2, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import { cn } from '@/shared/lib/cn';
+import {
+  SHEET_MAP_PEEK_PX,
+  getSheetVisibleHeight,
+  type HomeViewMode,
+} from '@/features/map/bottomSheet';
 import { CampusMap, type MapViewport, type SelectionOrigin } from '@/features/map/CampusMap';
+import { MobileBottomSheet } from '@/features/map/MobileBottomSheet';
 import { CCU_DEFAULT_VIEWPORT } from '@/features/map/tileSource';
 import {
   loadCampusLandmarks,
@@ -14,21 +20,11 @@ import {
 import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreviewCard';
 import { RestaurantList } from '@/features/restaurants/components/RestaurantList';
 
-export type HomeViewMode = 'split' | 'map' | 'list';
+export type { HomeViewMode };
 
 interface HomePageProps {
   theme: ResolvedTheme;
 }
-
-const VIEW_MODES: Array<{
-  id: HomeViewMode;
-  label: string;
-  icon: typeof Columns2;
-}> = [
-  { id: 'split', label: '整合', icon: Columns2 },
-  { id: 'map', label: '地圖', icon: MapIcon },
-  { id: 'list', label: '清單', icon: List },
-];
 
 export function HomePage({ theme }: HomePageProps) {
   const dataset = useMemo(() => loadPrototypeRestaurants(), []);
@@ -41,6 +37,29 @@ export function HomePage({ theme }: HomePageProps) {
   const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
   // Keep latest map viewport in a ref so dragging/zooming triggers ZERO React re-renders
   const mapViewportRef = useRef<MapViewport>(CCU_DEFAULT_VIEWPORT);
+
+  const mainRef = useRef<HTMLElement | null>(null);
+  const [mainHeight, setMainHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 57) : 755,
+  );
+
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+
+    const updateHeight = () => {
+      const nextHeight = Math.round(el.getBoundingClientRect().height);
+      if (nextHeight > 0) {
+        setMainHeight(nextHeight);
+      }
+    };
+
+    updateHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const selectedRestaurant = useMemo(
     () => dataset.restaurants.find((item) => item.id === selectedId) ?? null,
@@ -68,14 +87,16 @@ export function HomePage({ theme }: HomePageProps) {
     mapViewportRef.current = nextViewport;
   }, []);
 
-  const showMap = viewMode !== 'list';
-  const showList = viewMode !== 'map';
-  const isMobileSplit = viewMode === 'split' && !isDesktop;
-  const showListHeader = !isMobileSplit;
-  const showPreviewOnMap = Boolean(
-    selectedRestaurant && (viewMode === 'map' || (viewMode === 'split' && isDesktop)),
-  );
-  const showPreviewInList = Boolean(selectedRestaurant && !showPreviewOnMap);
+  // On mobile, map stays mounted at 100% height behind the draggable bottom sheet (zero flicker!)
+  const showDesktopMap = isDesktop ? viewMode !== 'list' : true;
+  const showDesktopList = isDesktop && viewMode !== 'map';
+
+  // Mobile bottom inset keeps camera center & compact (i) attribution cleanly above the bottom sheet
+  const mobileMapBottomInset = useMemo(() => {
+    if (isDesktop) return 0;
+    if (viewMode === 'list') return 0;
+    return getSheetVisibleHeight(viewMode, mainHeight);
+  }, [isDesktop, mainHeight, viewMode]);
 
   return (
     <div
@@ -83,23 +104,20 @@ export function HomePage({ theme }: HomePageProps) {
       data-testid="home-page"
       data-view-mode={viewMode}
     >
-      {/* Frosted Apple-style Top Bar */}
+      {/* Clean Minimalist Apple-style Top Bar (no clunky 3-segment tabs) */}
       <header className="glass-surface pt-safe z-30 shrink-0 border-b border-line-subtle">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-fg shadow-[var(--shadow-xs)]">
               <UtensilsCrossed className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <h1 className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink sm:text-base">
                   中正吃什麼？
                 </h1>
                 {dataset.isUsingMockDataset && (
-                  <Badge
-                    variant="warning"
-                    className="hidden px-2 py-0.5 text-[10px] sm:inline-flex"
-                  >
+                  <Badge variant="warning" className="px-2 py-0.5 text-[10px]">
                     測試原型
                   </Badge>
                 )}
@@ -110,55 +128,50 @@ export function HomePage({ theme }: HomePageProps) {
             </div>
           </div>
 
-          {/* Segmented View Mode Switcher */}
-          <nav
-            aria-label="首頁檢視模式切換"
-            className="flex shrink-0 items-center rounded-full border border-line-subtle bg-subtle p-0.5"
-            data-testid="view-mode-switcher"
-          >
-            {VIEW_MODES.map(({ id, label, icon: Icon }) => {
-              const active = viewMode === id;
-              return (
+          {/* Desktop subtle panel mode control (mobile relies on Google Maps–style draggable bottom sheet) */}
+          {isDesktop && (
+            <div className="flex items-center gap-1.5" data-testid="desktop-view-controls">
+              {viewMode === 'list' ? (
                 <button
-                  key={id}
                   type="button"
-                  onClick={() => setViewMode(id)}
-                  aria-pressed={active}
-                  data-testid={`mode-btn-${id}`}
-                  className={cn(
-                    'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium transition-all duration-150 sm:px-3.5',
-                    active
-                      ? 'bg-elevated text-ink shadow-[var(--shadow-xs)]'
-                      : 'text-ink-secondary hover:text-ink',
-                  )}
+                  onClick={() => setViewMode('split')}
+                  data-testid="desktop-return-map-btn"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle"
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{label}</span>
+                  <MapIcon className="h-3.5 w-3.5 text-brand" />
+                  <span>返回地圖檢視</span>
                 </button>
-              );
-            })}
-          </nav>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  data-testid="desktop-expand-list-btn"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink-secondary shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle hover:text-ink"
+                >
+                  <List className="h-3.5 w-3.5" />
+                  <span>展開全清單</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Main Content Area: Mobile-first flex column, Desktop split row */}
-      <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-        {/*
-          Map Pane: kept mounted across list <-> split <-> map switches so WebGL context,
-          center, zoom, and selected state are preserved seamlessly.
-          On mobile split mode, freed vertical space from removing the list header bar and
-          full-width attribution bar is allocated directly to the map (52.5% height).
-        */}
+      {/* Main Content Area: Mobile = Full-bleed Map + Draggable Bottom Sheet; Desktop = Collapsible Split Drawer */}
+      <main
+        ref={mainRef}
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
+      >
+        {/* Map Pane: kept continuously mounted so WebGL context, camera, and selection never flicker */}
         <section
           aria-label="校園美食地圖區域"
           data-testid="map-pane"
-          aria-hidden={!showMap}
+          aria-hidden={!showDesktopMap}
           className={cn(
-            'relative overflow-hidden transition-none',
-            !showMap && 'hidden',
-            viewMode === 'split' &&
-              'h-[52.5%] w-full shrink-0 border-b border-line-subtle lg:order-2 lg:h-full lg:flex-1 lg:border-b-0',
-            viewMode === 'map' && 'h-full w-full flex-1',
+            'relative z-0 overflow-hidden',
+            !isDesktop && 'absolute inset-0 h-full w-full',
+            isDesktop && !showDesktopMap && 'hidden',
+            isDesktop && showDesktopMap && 'h-full flex-1 lg:order-2',
           )}
         >
           <CampusMap
@@ -169,16 +182,34 @@ export function HomePage({ theme }: HomePageProps) {
             selectionOrigin={selectionOrigin}
             onSelectRestaurant={handleSelectRestaurant}
             theme={theme}
-            isVisible={showMap}
+            isVisible={showDesktopMap}
             isCompactAttribution={!isDesktop}
+            bottomInsetPx={mobileMapBottomInset}
             initialViewport={mapViewportRef.current}
             onViewportChange={handleViewportChange}
             onSwitchToListMode={() => setViewMode('list')}
           />
 
-          {/* Floating Quick Preview on Map */}
-          {showPreviewOnMap && selectedRestaurant && (
-            <div className="pb-safe pointer-events-none absolute right-3 bottom-10 left-3 z-20 mx-auto max-w-md lg:right-auto lg:bottom-8 lg:left-4 lg:mx-0 lg:w-[380px]">
+          {/* Desktop Google Maps–style Drawer Edge Collapse / Expand Tab */}
+          {isDesktop && viewMode !== 'list' && (
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'map' ? 'split' : 'map')}
+              aria-label={viewMode === 'map' ? '展開左側餐廳清單面板' : '收合左側餐廳清單面板'}
+              data-testid="desktop-drawer-toggle"
+              className="glass-surface absolute top-1/2 left-0 z-20 flex h-12 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-xl border border-l-0 border-line text-ink-secondary shadow-[var(--shadow-sm)] transition-colors hover:bg-elevated hover:text-ink"
+            >
+              {viewMode === 'map' ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronLeft className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
+          {/* Desktop Floating Quick Preview on Map */}
+          {isDesktop && selectedRestaurant && viewMode !== 'list' && (
+            <div className="pointer-events-none absolute bottom-8 left-6 z-20 w-[380px]">
               <div className="pointer-events-auto">
                 <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
               </div>
@@ -186,49 +217,78 @@ export function HomePage({ theme }: HomePageProps) {
           )}
         </section>
 
-        {/* Restaurant List Pane */}
-        {showList && (
+        {/* Mobile Google Maps–style Draggable Bottom Sheet (`map` / `split` / `list`) */}
+        {!isDesktop && (
+          <MobileBottomSheet
+            mode={viewMode}
+            onModeChange={setViewMode}
+            containerHeight={mainHeight}
+            restaurantCount={dataset.restaurants.length}
+            hasSelection={Boolean(selectedRestaurant)}
+          >
+            <RestaurantList
+              restaurants={dataset.restaurants}
+              selectedRestaurantId={selectedId}
+              onSelectRestaurant={handleListSelect}
+              layout="column"
+              warnings={dataset.warnings}
+            />
+          </MobileBottomSheet>
+        )}
+
+        {/* Mobile Pinned Quick Preview (floats cleanly above peek bar in `map` mode, or bottom of viewport in `split`/`list`) */}
+        {!isDesktop && selectedRestaurant && (
+          <div
+            style={{
+              bottom: viewMode === 'map' ? `${SHEET_MAP_PEEK_PX + 12}px` : '12px',
+            }}
+            className="pb-safe pointer-events-none absolute right-3 left-3 z-30 mx-auto max-w-md transition-[bottom] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          >
+            <div className="pointer-events-auto">
+              <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
+            </div>
+          </div>
+        )}
+
+        {/* Desktop Restaurant List Pane (`split` sidebar or `list` fullscreen) */}
+        {showDesktopList && (
           <section
             aria-label="餐廳清單區域"
             data-testid="list-pane"
             className={cn(
               'relative flex min-h-0 flex-col bg-canvas',
               viewMode === 'split' &&
-                'min-h-0 flex-1 lg:order-1 lg:h-full lg:w-[420px] lg:flex-none lg:border-r lg:border-line-subtle',
+                'lg:order-1 lg:h-full lg:w-[420px] lg:flex-none lg:border-r lg:border-line-subtle',
               viewMode === 'list' && 'h-full w-full flex-1',
             )}
           >
-            {/* List Header Summary: shown on Desktop and Fullscreen List; omitted in Mobile Split to maximize map area */}
-            {showListHeader && (
-              <div
-                data-testid="list-pane-header"
-                className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/70 px-4 py-2.5"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-ink">
-                    中正周邊清單（{dataset.restaurants.length}）
-                  </span>
-                  {dataset.isUsingMockDataset && (
-                    <span className="text-[11px] text-warning">皆為模擬測試點位</span>
-                  )}
-                </div>
-                {selectedRestaurant && (
-                  <button
-                    type="button"
-                    onClick={handleClosePreview}
-                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
-                  >
-                    取消選取
-                  </button>
+            <div
+              data-testid="list-pane-header"
+              className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/70 px-4 py-2.5"
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-ink">
+                  中正周邊清單（{dataset.restaurants.length}）
+                </span>
+                {dataset.isUsingMockDataset && (
+                  <span className="text-[11px] text-warning">皆為模擬測試點位</span>
                 )}
               </div>
-            )}
+              {selectedRestaurant && (
+                <button
+                  type="button"
+                  onClick={handleClosePreview}
+                  className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                >
+                  取消選取
+                </button>
+              )}
+            </div>
 
-            {/* Scrollable List Content */}
             <div
               className={cn(
-                'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2.5 sm:px-4 sm:py-3',
-                showPreviewInList && 'pb-52',
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3',
+                viewMode === 'list' && selectedRestaurant && 'pb-52',
                 viewMode === 'list' && 'mx-auto w-full max-w-6xl',
               )}
             >
@@ -241,9 +301,8 @@ export function HomePage({ theme }: HomePageProps) {
               />
             </div>
 
-            {/* Pinned Bottom Quick Preview Sheet for Mobile Split & Fullscreen List Mode */}
-            {showPreviewInList && selectedRestaurant && (
-              <div className="pb-safe pointer-events-none absolute right-3 bottom-3 left-3 z-20 mx-auto max-w-md">
+            {viewMode === 'list' && selectedRestaurant && (
+              <div className="pointer-events-none absolute right-3 bottom-4 left-3 z-20 mx-auto max-w-md">
                 <div className="pointer-events-auto">
                   <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
                 </div>

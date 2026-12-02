@@ -108,6 +108,9 @@ describe('restaurantRepository', () => {
     expect(zhongchi!.labelCoordinates.lng).toBeLessThan(dachi!.labelCoordinates.lng);
 
     for (const zone of zones) {
+      expect(zone.center.lng).toBeGreaterThan(120.46);
+      expect(zone.center.lat).toBeGreaterThan(23.55);
+      expect(zone.zoom).toBeGreaterThanOrEqual(15.4);
       expect(zone.referenceLandmarks.length).toBeGreaterThanOrEqual(1);
       for (const ref of zone.referenceLandmarks) {
         expect(ref.purpose).toBe('location_anchor_only_not_listed_as_restaurant');

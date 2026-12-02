@@ -2,6 +2,11 @@
   {
     "zoneId": "xiaochi",
     "name": "小吃",
+    "center": {
+      "lng": 120.46888,
+      "lat": 23.55855
+    },
+    "zoom": 16.5,
     "labelCoordinates": {
       "lng": 120.46888,
       "lat": 23.55886
@@ -13,7 +18,7 @@
       "maxLat": 23.55947
     },
     "axisRoads": ["升學路", "升學一街", "升學二街"],
-    "description": "位於升學路周邊（財哥鹹酥雞、123 早餐店一帶）",
+    "description": "升學路周邊（財哥鹹酥雞、大學路一段 123 早餐店一帶）",
     "referenceLandmarks": [
       {
         "name": "財哥鹹酥雞（定位參考）",
@@ -42,6 +47,11 @@
   {
     "zoneId": "zhongchi",
     "name": "中吃",
+    "center": {
+      "lng": 120.46995,
+      "lat": 23.55785
+    },
+    "zoom": 16.5,
     "labelCoordinates": {
       "lng": 120.47,
       "lat": 23.55796
@@ -53,7 +63,7 @@
       "maxLat": 23.55895
     },
     "axisRoads": ["裕農路", "裕農一街"],
-    "description": "位於裕農路周邊（A-bao 一帶）",
+    "description": "裕農路周邊（A-bao 該條街一帶）",
     "referenceLandmarks": [
       {
         "name": "A-bao 民雄中正店（定位參考）",
@@ -73,6 +83,11 @@
   {
     "zoneId": "dachi",
     "name": "大吃",
+    "center": {
+      "lng": 120.47205,
+      "lat": 23.55655
+    },
+    "zoom": 15.9,
     "labelCoordinates": {
       "lng": 120.47182,
       "lat": 23.55612
@@ -84,7 +99,7 @@
       "maxLat": 23.55852
     },
     "axisRoads": ["神農路", "神農一街", "神農二街", "神農路186巷", "公園一街", "富農一街"],
-    "description": "以神農路為主軸線，從中正大學校門口延伸至食凡附近，涵蓋左右兩側延伸餐廳街道與巷弄",
+    "description": "神農路主軸（中正大學校門口至食凡一帶，含左右延伸街道巷弄）",
     "referenceLandmarks": [
       {
         "name": "中正大學校門口（神農路北端起點參考）",
