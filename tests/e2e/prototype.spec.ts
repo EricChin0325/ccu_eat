@@ -303,7 +303,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await page.goto('/restaurant/abao-ccu');
     await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
+    await expect(page.getByTestId('opening-status-badge')).toContainText('時段待核對');
     await expect(page.getByTestId('detail-pricing-card')).toContainText('$55–$110');
+    await expect(page.getByTestId('detail-price-delivery-badge')).toContainText('外送平台參考價');
+    await expect(page.getByTestId('menu-delivery-ref-badge')).toContainText('外送參考價目');
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–15:30');
     await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
@@ -341,11 +344,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await maybeSaveScreenshot(page, 'task002-mobile-375-detail-partial-light.png', true);
     }
 
-    // 3. Direct reload on cross-midnight restaurant (財哥鹹酥雞)
+    // 3. Direct reload on cross-midnight restaurant (財哥鹹酥雞) + doorplate/contact conflict badges
     await page.goto('/restaurant/caige-fried-chicken');
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('財哥鹹酥雞');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('18:00–隔日 02:00');
+    await expect(page.getByTestId('detail-address-conflict-badge')).toContainText('門牌待實地核對');
     await assertNoHorizontalOverflow(page);
 
     // 4. Invalid slug -> clean 404 screen & return home
@@ -363,7 +367,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     { width: 390, height: 844, label: '390' },
     { width: 430, height: 932, label: '430' },
   ]) {
-    test(`mobile ${vp.label}px: bottom sheet drag 3 modes, zone dropdown, adaptive markers, real data & detail return`, async ({
+    test(`mobile ${vp.label}px: bottom sheet drag 3 modes, zone dropdown, map pan, zoom-out icon tier, compact attribution, real data & detail return`, async ({
       browser,
       browserName,
     }) => {
@@ -384,6 +388,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       await page.goto('/');
       await expect(page.getByTestId('home-page')).toBeVisible();
+      // Task 001.2 regression: no top 3-segment tabs on mobile
+      await expect(page.getByTestId('view-mode-switcher')).toHaveCount(0);
       await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
         'data-sheet-mode',
         'split',
@@ -397,7 +403,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       expect(await page.locator('.maplibregl-marker').count()).toBe(0);
       await expect(page.getByTestId('list-pane-header')).toHaveCount(0);
 
-      // 1. Mobile Campus Zone Dropdown via tap (大吃)
+      // Verify delivery-reference price label in list card (A-bao)
+      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText(
+        '$55–$110（外送參考）',
+      );
+
+      // 1. Mobile Campus Zone Dropdown via tap (大吃) + blank-map tap closes menu
       await page.getByTestId('zone-dropdown-trigger').tap();
       await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
       await page.getByTestId('zone-option-dachi').tap();
@@ -405,6 +416,11 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await expect
         .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
         .toBe('detailed');
+
+      await page.getByTestId('zone-dropdown-trigger').tap();
+      await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
+      await page.mouse.click(vp.width - 55, 190);
+      await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 
       // 2. Compact AttributionControl starts collapsed & opens cleanly above sheet
       const attrib = page.locator('.maplibregl-ctrl-attrib');
@@ -422,10 +438,30 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
       await assertNoHorizontalOverflow(page);
 
+      // Task 001.2 regression: map pan works cleanly in map mode without dragging bottom sheet
+      const beforeCenter = await mapShell.getAttribute('data-map-center');
+      await page.mouse.move(vp.width / 2, vp.height * 0.4);
+      await page.mouse.down();
+      await page.mouse.move(vp.width / 2 - 70, vp.height * 0.4 - 50, { steps: 8 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 5_000 })
+        .not.toBe(beforeCenter);
+      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
+
       if (browserName === 'chromium' && vp.label === '375') {
         await waitForMapIdle(page);
         await maybeSaveScreenshot(page, 'task002-mobile-375-map.png');
       }
+
+      // Task 001.2 regression: zoom out -> switches to simplified icon mode on mobile
+      for (let i = 0; i < 3; i += 1) {
+        await page.locator('.maplibregl-ctrl-zoom-out').click();
+        await page.waitForTimeout(300);
+      }
+      await expect
+        .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
+        .toBe('icon');
 
       // 4. Bottom Sheet full swipe UP: map -> list
       await dragSheetHandle(page, 90, 12);
@@ -437,26 +473,34 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         await maybeSaveScreenshot(page, 'task002-mobile-375-list.png');
       }
 
-      // Select real restaurant (食凡), tap handle -> split, verify QuickPreview + go to detail & return
-      await page.getByTestId('restaurant-card-ccu-dachi-chiviens').tap();
-      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+      // Select real restaurant (A-bao), verify delivery-reference price in QuickPreview, tap handle -> split & go to detail
+      await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
+      await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('$55–$110（外送參考）');
 
       await page.getByTestId('sheet-drag-handle').click();
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
 
       if (browserName === 'chromium' && vp.label === '375') {
         await waitForMapIdle(page);
         await maybeSaveScreenshot(page, 'task002-mobile-375-split-preview.png');
+
+        // Task 001.2 regression: mobile dark mode split view
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await waitForMapIdle(page);
+        await maybeSaveScreenshot(page, 'task002-mobile-375-split-dark.png');
+        await page.emulateMedia({ colorScheme: 'light' });
       }
 
       await page.getByTestId('quick-preview-detail-link').tap();
-      await expect(page).toHaveURL(/\/restaurant\/chiviens-ccu$/);
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('食凡（起點店）');
+      await expect(page).toHaveURL(/\/restaurant\/abao-ccu$/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
 
       await page.getByTestId('detail-back-link').tap();
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
 
       expect(pageErrors).toEqual([]);
       expect(consoleErrors).toEqual([]);

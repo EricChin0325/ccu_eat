@@ -193,11 +193,20 @@ export const PriceRangeSchema = z
     message: 'Price max must be greater than or equal to min',
   });
 
+export const PriceSourceTypeSchema = z.enum([
+  'in_store_verified',
+  'delivery_reference',
+  'estimated',
+]);
+
+export type PriceSourceType = z.infer<typeof PriceSourceTypeSchema>;
+
 export const TypicalMealRangeSchema = z
   .object({
     min: z.number().int().positive(),
     max: z.number().int().positive(),
     isEstimated: z.boolean().default(true),
+    priceSource: PriceSourceTypeSchema.default('estimated'),
     basis: z.string().min(1).nullable().optional(),
     updatedAt: IsoDateSchema.nullable().optional(),
   })
@@ -344,7 +353,9 @@ export const SourceRecordSchema = z.object({
     'po_override',
     'prototype_fixture',
   ]),
+  publishedAt: z.string().min(1).nullable().optional(),
   checkedAt: IsoDateSchema.nullable().optional(),
+  usageNote: z.string().min(1).nullable().optional(),
 });
 
 export type SourceRecord = z.infer<typeof SourceRecordSchema>;

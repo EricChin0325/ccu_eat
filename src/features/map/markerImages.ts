@@ -269,7 +269,7 @@ function createDetailedMarkerImageData(
   const scale = 2;
   const palette = getMarkerPalette(theme, selected);
   const nameLabel = formatMapRestaurantName(restaurant.name, 14);
-  const priceLabel = formatRestaurantPrice(restaurant, '價位待查');
+  const priceLabel = formatRestaurantPrice(restaurant, '價位待查', { compact: true });
 
   const titleFont = `700 ${(selected ? 12.5 : 12) * scale}px ${FONT_STACK}`;
   const priceFont = `600 ${(selected ? 10.5 : 10) * scale}px ${FONT_STACK}`;

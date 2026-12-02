@@ -69,9 +69,14 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
       {/* Section E: Structured Menu & Zoomable Menu Photos */}
       <Card className="p-5" data-testid="detail-menu-section">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BookOpen className="h-4 w-4 text-ink-muted" />
             <h2 className="text-[15px] font-semibold text-ink">菜單與參考品項</h2>
+            {items.some((item) => item.source && /外送|Uber Eats|foodpanda/i.test(item.source)) && (
+              <Badge variant="warning" data-testid="menu-delivery-ref-badge">
+                外送參考價目（非店內實價）
+              </Badge>
+            )}
           </div>
           {menu?.lastVerifiedAt && (
             <span className="text-[11px] text-ink-muted">菜單更新：{menu.lastVerifiedAt}</span>

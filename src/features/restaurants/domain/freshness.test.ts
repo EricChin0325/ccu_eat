@@ -24,7 +24,13 @@ describe('freshness engine', () => {
         },
         pricing: {
           currency: 'TWD',
-          typicalMealRange: { min: 100, max: 160, isEstimated: true, updatedAt: '2026-11-25' },
+          typicalMealRange: {
+            min: 100,
+            max: 160,
+            isEstimated: true,
+            priceSource: 'estimated',
+            updatedAt: '2026-11-25',
+          },
         },
         menu: null,
         provenance: {
@@ -55,7 +61,13 @@ describe('freshness engine', () => {
         },
         pricing: {
           currency: 'TWD',
-          typicalMealRange: { min: 80, max: 140, isEstimated: true, updatedAt: '2026-07-01' },
+          typicalMealRange: {
+            min: 80,
+            max: 140,
+            isEstimated: true,
+            priceSource: 'estimated',
+            updatedAt: '2026-07-01',
+          },
         },
         menu: {
           items: [

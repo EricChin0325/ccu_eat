@@ -34,10 +34,10 @@
     },
     "typicalMealPrice": null,
     "pricing": null,
-    "hoursSummary": "週一至週日 11:30–20:00（平日開店時間待實地確認）",
+    "hoursSummary": "參考時段約 11:30–20:00（平日開店時間待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "verified",
+      "status": "conflict",
       "regular": {
         "0": [{ "open": "11:30", "close": "20:00" }],
         "1": [{ "open": "11:30", "close": "20:00" }],
@@ -52,7 +52,7 @@
       "temporaryClosure": null,
       "seasonalNote": null,
       "verifiedAt": "2026-12-01",
-      "sourceNote": "iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00，建議實地確認最新午間供餐時間"
+      "sourceNote": "來源有差異：iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00；官方部落格另列平日分段時段，待實地確認。"
     },
     "signatureDishes": [],
     "menu": null,
@@ -76,21 +76,50 @@
           "label": "食凡官方 iCHEF 資訊頁",
           "url": "https://shop.ichefpos.com/store/9eQK1SwI/information",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本營業事實（店名、地址、電話、時段），未轉載原創文案或照片"
         },
         {
           "label": "食凡官方部落格",
           "url": "https://chiviens.blogspot.com/p/blog-page.html",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅交叉比對門市資訊與時段差異"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "iCHEF + OSM 一致"
+        },
+        "openingHours": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "iCHEF vs 官方部落格",
+          "note": "週一至週四開店時間有 11:30 與 11:40 差異，待實地確認"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "尚無實地確認之店內菜單價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "iCHEF 官方資訊頁"
+        }
+      },
       "conflictNotes": [
         "週一至週四開店時間於官方 iCHEF 頁為 11:40，其他公開資訊為 11:30，待實地確認。"
       ]
@@ -165,15 +194,42 @@
           "label": "八方雲集官方門市查詢",
           "url": "https://www.8way.com.tw/store",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本事實（門市名稱、地址、電話），未複製官方圖片或文案"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "現行平台 89 號 vs 舊旅遊名錄 81 號",
+          "note": "現行公開平台為神農路89號，早期網頁曾標81號，待實地確認門牌"
+        },
+        "openingHours": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市營業時間"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市菜單價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "官方門市與公開平台一致"
+        }
+      },
       "conflictNotes": [
         "早期旅遊清單曾標註神農路81號，現行公開平台皆標示89號，待實地確認門牌與營業時間。"
       ]
@@ -245,18 +301,44 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "台灣Pay／彰化銀行公開特約商店名冊",
+          "label": "台灣Pay／彰化銀行公開特約商店名冊（搜尋檢索結果）",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本事實（店名、地址、電話），無獨立單店網址"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "台灣Pay名冊 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市營業時間"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市菜單價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -329,15 +411,41 @@
           "label": "早安山丘官方門市公告",
           "url": "http://www.morninghill.com.tw/news_view.php?id=614",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本事實（門市名稱、地址、電話），未複製圖片或原創內容"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "官方公告 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市營業時間與公休日"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認門市菜單價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "官方公告"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -376,10 +484,10 @@
     },
     "typicalMealPrice": null,
     "pricing": null,
-    "hoursSummary": "每日 11:00–21:00（部分來源標示 10:30 開店）",
+    "hoursSummary": "參考時段約 11:00–21:00（開店時間待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "verified",
+      "status": "conflict",
       "regular": {
         "0": [{ "open": "11:00", "close": "21:00" }],
         "1": [{ "open": "11:00", "close": "21:00" }],
@@ -394,7 +502,7 @@
       "temporaryClosure": null,
       "seasonalNote": null,
       "verifiedAt": "2026-12-01",
-      "sourceNote": "依你訂 Nidin 公開門市資訊；部分公開目錄標示 10:30 開店"
+      "sourceNote": "來源有差異：你訂 Nidin 門市頁標示 11:00–21:00，部分公開商家資訊標示 10:30–21:00，待實地確認。"
     },
     "signatureDishes": [],
     "menu": null,
@@ -418,15 +526,43 @@
           "label": "你訂 Nidin 鮮茶道中正大學店",
           "url": "https://order.nidin.shop/menu/10042",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本事實與連結導引，未抓取圖片或專有菜單版面"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "OSM / Nidin / 公開目錄",
+          "note": "門牌有神農路129-1號、129號與129-3號差異，待實地確認"
+        },
+        "openingHours": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Nidin vs 公開目錄",
+          "note": "開店時間有 10:30 與 11:00 差異，待實地確認"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認飲品價位區間"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Nidin 官方訂餐頁"
+        }
+      },
       "conflictNotes": [
         "門牌號於不同來源分別標示神農路129-1號、129號及129-3號，開店時間有 10:30 與 11:00 差異，待實地確認。"
       ]
@@ -477,15 +613,16 @@
         "min": 60,
         "max": 160,
         "isEstimated": true,
-        "basis": "外送平台公開菜單品項推估，店內實際售價待實地查證",
+        "priceSource": "delivery_reference",
+        "basis": "外送平台公開菜單品項推估，非店內實價，待實地查證",
         "updatedAt": "2026-12-01"
       },
-      "priceNote": "目前價格來自外送平台公開頁面，店內售價可能較低，待實地確認。"
+      "priceNote": "此區間與下列品項皆來自 Uber Eats 公開外送菜單參考，外送價常高於店內價，實際售價以門市現場為準。"
     },
-    "hoursSummary": "週日至週五 07:00–14:00（週六公休）",
+    "hoursSummary": "參考時段約 07:00–14:00（週六休；週五營業情形待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "verified",
+      "status": "conflict",
       "regular": {
         "0": [{ "open": "07:00", "close": "14:00" }],
         "1": [{ "open": "07:00", "close": "14:00" }],
@@ -495,12 +632,12 @@
         "5": [{ "open": "07:00", "close": "14:00" }],
         "6": []
       },
-      "closedDaysLabel": "週六公休",
+      "closedDaysLabel": "週六公休（週五待確認）",
       "specialDates": [],
       "temporaryClosure": null,
       "seasonalNote": null,
       "verifiedAt": "2026-12-01",
-      "sourceNote": "公開商家資訊標示週日至週五 07:00–14:00；外送平台摘要僅顯示週日至週四，週五實際營業情形待確認"
+      "sourceNote": "來源有差異：公開商家資訊標示週日至週五 07:00–14:00，外送平台摘要僅列出週日至週四，週五實際營業情形待實地確認。"
     },
     "signatureDishes": [],
     "menu": {
@@ -517,7 +654,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -532,7 +669,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -547,7 +684,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -562,7 +699,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -577,13 +714,13 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         }
       ],
       "menuPhotos": [],
       "lastVerifiedAt": "2026-12-01",
-      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+      "sourceNote": "以上為 Uber Eats 公開外送菜單之部分品項參考（非店內實價，亦非完整菜單），待實地核對店內菜單。"
     },
     "groupDiningSuitable": null,
     "groupDining": {
@@ -602,25 +739,58 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
-          "label": "Uber Eats 公開菜單頁面",
+          "label": "Uber Eats 公開檢索摘要（外送參考價目）",
           "url": null,
           "type": "delivery_platform",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄部分品項名稱與外送參考價事實，未複製照片或介紹文案；已明標外送參考"
         },
         {
           "label": "公開商家地址與營業資訊",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "交叉比對電話與地址事實"
         }
       ],
-      "conflictNotes": ["門牌號於不同平台分別顯示神農一街19號與17號，且週五是否營業待實地確認。"]
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 19 號 vs Uber Eats 17 號",
+          "note": "門牌有神農一街19號與17號差異，待實地確認"
+        },
+        "openingHours": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 vs Uber Eats",
+          "note": "週五是否營業待實地確認"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Uber Eats 外送參考",
+          "note": "外送參考價非店內實價，待實地確認"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        }
+      },
+      "conflictNotes": [
+        "門牌號於不同平台分別顯示神農一街19號與17號，且週五是否營業及店內實價待實地確認。"
+      ]
     }
   },
   {
@@ -692,15 +862,41 @@
           "label": "財政部稅籍登記公開資料（統編 10111504，狀態營業中）",
           "url": "https://www.twincn.com/item.aspx?no=10111504",
           "type": "government_registry",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "台灣政府公開稅籍登記查詢（統編、營業狀態、登記地址事實）"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "財政部稅籍登記 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認最新營業時間"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認最新菜單價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -749,15 +945,16 @@
         "min": 55,
         "max": 110,
         "isEstimated": true,
-        "basis": "外送平台公開菜單部分品項推估，店內實際售價待實地查證",
+        "priceSource": "delivery_reference",
+        "basis": "外送平台公開菜單部分品項推估，非店內實價，待實地查證",
         "updatedAt": "2026-12-01"
       },
-      "priceNote": "外送平台價格通常高於店內價，實際消費以門市現場菜單為準。"
+      "priceNote": "外送平台價格通常高於店內價，此處僅供外送參考，實際消費以門市現場菜單為準。"
     },
-    "hoursSummary": "每日 06:30–15:30",
+    "hoursSummary": "參考時段約 06:30–15:30（打烊時間 15:30–16:00 待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "verified",
+      "status": "conflict",
       "regular": {
         "0": [{ "open": "06:30", "close": "15:30" }],
         "1": [{ "open": "06:30", "close": "15:30" }],
@@ -772,7 +969,7 @@
       "temporaryClosure": null,
       "seasonalNote": null,
       "verifiedAt": "2026-12-01",
-      "sourceNote": "依官方線上點餐系統 ordermorning.shop 標示 06:30–15:30（部分平台標示至 15:45／16:00）"
+      "sourceNote": "來源有差異：官方線上點餐系統 ordermorning.shop 標示 06:30–15:30，外送平台與其他目錄標示至 15:45／16:00，待實地確認。"
     },
     "signatureDishes": [],
     "menu": {
@@ -789,7 +986,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -804,7 +1001,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -819,7 +1016,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -834,13 +1031,13 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         }
       ],
       "menuPhotos": [],
       "lastVerifiedAt": "2026-12-01",
-      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+      "sourceNote": "以上為 Uber Eats 公開外送菜單之部分品項參考（非店內實價，亦非完整菜單），待實地核對店內菜單。"
     },
     "groupDiningSuitable": null,
     "groupDining": {
@@ -862,21 +1059,51 @@
           "label": "A-bao 民雄中正店線上點餐頁",
           "url": "https://ordermorning.shop/login.php?shop_id=101",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本營業事實與提供外部點餐連結"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
-          "label": "Uber Eats 公開菜單頁面",
+          "label": "Uber Eats 公開檢索摘要（外送參考價目）",
           "url": null,
           "type": "delivery_platform",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄部分品項名稱與外送參考價事實，未複製照片或介紹文案；已明標外送參考"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "官方點餐頁 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "ordermorning.shop vs Uber Eats",
+          "note": "打烊時間有 15:30 與 15:45／16:00 差異，待實地確認"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Uber Eats 外送參考",
+          "note": "外送參考價非店內實價，待實地確認"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "官方點餐頁"
+        }
+      },
       "conflictNotes": [
         "打烊時間官方點餐頁標示 15:30，外送平台標示 15:45／16:00，且店內實價待確認。"
       ]
@@ -927,10 +1154,11 @@
         "min": 170,
         "max": 210,
         "isEstimated": true,
-        "basis": "外送平台公開鍋物價格推估，店內實際售價待實地查證",
+        "priceSource": "delivery_reference",
+        "basis": "外送平台公開鍋物價格推估，非店內實價，待實地查證",
         "updatedAt": "2026-12-01"
       },
-      "priceNote": "外送平台單鍋約 $195–$205，店內內用價格可能較低，待實地確認。"
+      "priceNote": "外送平台單鍋約 $195–$205，店內內用價格可能較低，實際消費以門市現場為準。"
     },
     "hoursSummary": "週二至週日 11:00–14:30、17:00–22:30（週一公休）",
     "openingHours": {
@@ -985,7 +1213,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -1000,7 +1228,7 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         },
         {
@@ -1015,13 +1243,13 @@
           "isSignature": false,
           "isRecommended": false,
           "recommendationReason": null,
-          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "source": "Uber Eats 公開外送菜單（非店內價，待實地核對）",
           "lastVerifiedAt": "2026-12-01"
         }
       ],
       "menuPhotos": [],
       "lastVerifiedAt": "2026-12-01",
-      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+      "sourceNote": "以上為 Uber Eats 公開外送菜單之部分品項參考（非店內實價，亦非完整菜單），待實地核對店內菜單。"
     },
     "groupDiningSuitable": null,
     "groupDining": {
@@ -1040,24 +1268,53 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
-          "label": "Uber Eats 公開菜單頁面",
+          "label": "Uber Eats 公開檢索摘要（外送參考價目）",
           "url": null,
           "type": "delivery_platform",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄部分品項名稱與外送參考價事實，未複製照片或介紹文案；已明標外送參考"
         },
         {
           "label": "公開商家營業時間資訊",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "交叉比對電話、地址與營業時段"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Uber Eats 外送參考",
+          "note": "外送參考價非店內實價，待實地確認"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -1135,18 +1392,44 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
           "label": "公開商家地址與營業資訊",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本營業事實（地址、電話、營業時間）"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認消費價位與菜單"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -1224,18 +1507,46 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
           "label": "公開商家地址與營業資訊",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "交叉比對轉角位置與跨午夜營業時段"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 19 號 vs 20 號",
+          "note": "轉角門牌部分標示 19 號、部分標示 20 號，待實地確認"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認價位與菜單"
+        },
+        "contact": {
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄差異",
+          "note": "近期公開資訊顯示改以線上點餐為主，電話接聽情形待實地確認"
+        }
+      },
       "conflictNotes": [
         "轉角門牌部分資訊標示 19 號、部分標示 20 號，且近期公開資訊顯示改以線上點餐為主，電話接聽情形待實地確認。"
       ]
@@ -1318,15 +1629,41 @@
           "label": "台灣商工登記公開資料（１２３活力早餐）",
           "url": null,
           "type": "government_registry",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "政府公開商工登記基本事實（商號名稱與地址）"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "商工登記 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認菜單與消費價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -1397,17 +1734,43 @@
       "sources": [
         {
           "label": "台灣商工登記公開資料（統編 40933268）",
-          "url": null,
+          "url": "https://www.twincn.com/item.aspx?no=40933268",
           "type": "government_registry",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "政府公開商工登記基本事實（統編、商號名稱與登記地址）"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "商工登記 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認營業時間"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認價位與菜單"
+        },
+        "contact": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "尚無公開電話，待實地確認"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -1488,27 +1851,57 @@
           "label": "路易莎咖啡官方門市查詢",
           "url": "https://www.louisacoffee.co/visit",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄官方門市基本營業事實，未複製品牌圖片或文案"
         },
         {
           "label": "國立中正大學校內餐飲介紹頁",
           "url": "https://www.ccu.edu.tw/p/406-1000-25657.php",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "校方公開餐飲空間資訊交叉查證"
         },
         {
           "label": "你訂 Nidin 路易莎中正大學門市",
           "url": "https://order.nidin.shop/menu/27391",
           "type": "official",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "提供外部線上點餐導引連結"
         },
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "路易莎官網 + 中正大學官網 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "路易莎官網 + Nidin"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認常見單人消費區間"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "路易莎官網"
+        }
+      },
       "conflictNotes": []
     }
   },
@@ -1607,18 +2000,44 @@
       "fetchedAt": "2026-12-01",
       "sources": [
         {
-          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
-          "url": null,
+          "label": "OpenStreetMap / OpenFreeMap 向量圖資",
+          "url": "https://tiles.openfreemap.org/planet",
           "type": "osm",
-          "checkedAt": "2026-12-01"
+          "publishedAt": null,
+          "checkedAt": "2026-12-01",
+          "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
         },
         {
-          "label": "公開商家地址與營業資訊",
+          "label": "公開商家地址與營業資訊（含 2024 公開報導交叉比對）",
           "url": null,
           "type": "public_directory",
-          "checkedAt": "2026-12-01"
+          "publishedAt": "2024",
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅摘錄公開基本營業事實（地址、電話、營業時間）"
         }
       ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開目錄 + OSM"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        },
+        "pricing": {
+          "verificationStatus": "unverified",
+          "lastVerifiedAt": null,
+          "note": "待實地確認菜單與消費價位"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "公開商家資訊"
+        }
+      },
       "conflictNotes": []
     }
   }

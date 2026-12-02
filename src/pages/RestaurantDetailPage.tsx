@@ -244,19 +244,27 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
               {mealRange ? (
                 <div className="mt-3 flex flex-col gap-2">
-                  <div className="flex flex-wrap items-baseline gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xl font-bold text-ink tabular-nums">
                       {formatPriceRange(mealRange)}
                     </span>
-                    <span className="text-xs text-ink-muted">
-                      {mealRange.isEstimated
-                        ? '常見單人一餐參考區間（估算）'
-                        : '常見單人一餐參考區間'}
-                    </span>
+                    {mealRange.priceSource === 'delivery_reference' ? (
+                      <Badge variant="warning" data-testid="detail-price-delivery-badge">
+                        外送平台參考價（非店內實價）
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-ink-muted">
+                        {mealRange.isEstimated
+                          ? '常見單人一餐參考區間（估算）'
+                          : '常見單人一餐參考區間'}
+                      </span>
+                    )}
                   </div>
                   {restaurant.pricing?.minItemPrice && (
                     <p className="text-xs text-ink-secondary">
-                      已知單品最低價：約 ${restaurant.pricing.minItemPrice} 起
+                      {mealRange.priceSource === 'delivery_reference'
+                        ? `外送參考單品最低價：約 $${restaurant.pricing.minItemPrice} 起`
+                        : `已知單品最低價：約 $${restaurant.pricing.minItemPrice} 起`}
                     </p>
                   )}
                   {restaurant.pricing?.typicalMealRange?.basis && (
@@ -297,14 +305,27 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
           <div className="flex flex-col gap-4 lg:col-span-5">
             {/* Section H: Location, 3-Mode Transport Notes & External Map Navigation */}
             <Card className="p-5" data-testid="detail-location-card">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-ink-muted" />
-                <h2 className="text-[15px] font-semibold text-ink">位置與交通資訊</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-ink-muted" />
+                  <h2 className="text-[15px] font-semibold text-ink">位置與交通資訊</h2>
+                </div>
+                {restaurant.provenance.fieldSources?.address?.verificationStatus === 'conflict' && (
+                  <Badge variant="warning" data-testid="detail-address-conflict-badge">
+                    門牌待實地核對
+                  </Badge>
+                )}
               </div>
 
               <p className="mt-2.5 text-sm font-medium text-ink">
                 {restaurant.address ?? '地址待查證'}
               </p>
+              {restaurant.provenance.fieldSources?.address?.verificationStatus === 'conflict' &&
+                restaurant.provenance.fieldSources.address.note && (
+                  <p className="mt-1 text-xs text-warning">
+                    {restaurant.provenance.fieldSources.address.note}
+                  </p>
+                )}
               <p className="mt-0.5 text-xs text-ink-muted">生活圈：{zoneLabel}</p>
 
               <a
@@ -374,10 +395,24 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
             {/* Section I: Contact & Official Links (strictly omit invalid/empty buttons) */}
             <Card className="p-5" data-testid="detail-contact-card">
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-ink-muted" />
-                <h2 className="text-[15px] font-semibold text-ink">聯絡與點餐資訊</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-ink-muted" />
+                  <h2 className="text-[15px] font-semibold text-ink">聯絡與點餐資訊</h2>
+                </div>
+                {restaurant.provenance.fieldSources?.contact?.verificationStatus === 'conflict' && (
+                  <Badge variant="warning" data-testid="detail-contact-conflict-badge">
+                    電話接聽待確認
+                  </Badge>
+                )}
               </div>
+
+              {restaurant.provenance.fieldSources?.contact?.verificationStatus === 'conflict' &&
+                restaurant.provenance.fieldSources.contact.note && (
+                  <p className="mt-2 text-xs text-warning">
+                    {restaurant.provenance.fieldSources.contact.note}
+                  </p>
+                )}
 
               {hasValidContactLinks ? (
                 <div className="mt-3 flex flex-col gap-2">

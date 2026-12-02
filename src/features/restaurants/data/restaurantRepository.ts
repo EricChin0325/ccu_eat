@@ -173,12 +173,18 @@ export function loadDiningZones(): DiningZone[] {
 
 export function getEffectiveMealRange(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
-): { min: number; max: number; isEstimated: boolean } | null {
+): {
+  min: number;
+  max: number;
+  isEstimated: boolean;
+  priceSource: 'in_store_verified' | 'delivery_reference' | 'estimated';
+} | null {
   if (restaurant.pricing?.typicalMealRange) {
     return {
       min: restaurant.pricing.typicalMealRange.min,
       max: restaurant.pricing.typicalMealRange.max,
       isEstimated: restaurant.pricing.typicalMealRange.isEstimated,
+      priceSource: restaurant.pricing.typicalMealRange.priceSource ?? 'estimated',
     };
   }
   if (restaurant.typicalMealPrice) {
@@ -186,6 +192,7 @@ export function getEffectiveMealRange(
       min: restaurant.typicalMealPrice.min,
       max: restaurant.typicalMealPrice.max,
       isEstimated: false,
+      priceSource: 'estimated',
     };
   }
   return null;
@@ -203,9 +210,15 @@ export function formatPriceRange(
 export function formatRestaurantPrice(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
   fallback = '價位待查證',
+  options: { compact?: boolean } = {},
 ): string {
   const range = getEffectiveMealRange(restaurant);
-  return formatPriceRange(range, fallback);
+  if (!range) return fallback;
+  const base = formatPriceRange(range, fallback);
+  if (range.priceSource === 'delivery_reference') {
+    return options.compact ? `${base} 外送參考` : `${base}（外送參考）`;
+  }
+  return base;
 }
 
 export function getRestaurantCuisineLabels(
@@ -240,7 +253,7 @@ export function toRestaurantsGeoJson(
           isMockData: restaurant.isMockData,
           priceMin: range?.min ?? null,
           priceMax: range?.max ?? null,
-          priceLabel: formatPriceRange(range, '待查證'),
+          priceLabel: formatRestaurantPrice(restaurant, '待查證', { compact: true }),
           isSelected: restaurant.id === selectedRestaurantId,
         },
       };

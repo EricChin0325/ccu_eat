@@ -61,6 +61,11 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
         <div className="flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
+          {restaurant.provenance.fieldSources?.address?.verificationStatus === 'conflict' && (
+            <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+              門牌待核對
+            </Badge>
+          )}
         </div>
         {cuisineLabels.length > 0 && (
           <div className="flex items-center gap-1.5">

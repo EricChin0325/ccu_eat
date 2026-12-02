@@ -107,7 +107,7 @@ describe('restaurantRepository', () => {
     expect(abaoFeature?.geometry.type).toBe('Point');
     expect(abaoFeature?.geometry.coordinates[0]).toBeGreaterThan(120);
     expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
-    expect(abaoFeature?.properties.priceLabel).toBe('$55–$110');
+    expect(abaoFeature?.properties.priceLabel).toBe('$55–$110 外送參考');
     expect(abaoFeature?.properties.isSelected).toBe(true);
   });
 

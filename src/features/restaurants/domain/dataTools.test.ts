@@ -31,6 +31,7 @@ const sampleVerifiedRestaurant: Restaurant = {
       min: 120,
       max: 200,
       isEstimated: true,
+      priceSource: 'estimated',
       basis: '官方點餐頁公開參考',
       updatedAt: '2026-12-01',
     },
