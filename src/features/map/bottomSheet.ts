@@ -113,3 +113,46 @@ export function getNextModeOnHandleTap(currentMode: HomeViewMode): HomeViewMode 
   if (currentMode === 'split') return 'list';
   return 'split';
 }
+
+/**
+ * Pure derived rule (Task 002.2.1-A):
+ * On mobile viewports, selecting a restaurant opens the bottom QuickPreviewCard and temporarily
+ * hides the draggable Bottom Sheet without mutating the user's underlying `viewMode`.
+ * Desktop keeps its side panel untouched.
+ */
+export function shouldTemporarilyHideBottomSheet(params: {
+  isDesktop: boolean;
+  hasSelection: boolean;
+}): boolean {
+  return !params.isDesktop && params.hasSelection;
+}
+
+/**
+ * Computes off-screen Y translation (px) to slide the bottom sheet completely below `<main>`
+ * while keeping the component mounted so list scroll position and DOM stay intact.
+ */
+export function getSheetHiddenTranslateY(containerHeight: number): number {
+  return Math.max(320, containerHeight) + 24;
+}
+
+/**
+ * Computes MapLibre bottom padding & compact attribution vertical offset (px) on mobile.
+ * Keeps map camera center and compact `(i)` attribution cleanly above whichever bottom overlay
+ * is currently visible (QuickPreviewCard when sheet is temporarily hidden, or Bottom Sheet otherwise).
+ */
+export function computeMobileMapBottomInset(params: {
+  isDesktop: boolean;
+  viewMode: HomeViewMode;
+  isSheetTemporarilyHidden: boolean;
+  containerHeight: number;
+  quickPreviewHeight?: number;
+}): number {
+  if (params.isDesktop) return 0;
+  if (params.isSheetTemporarilyHidden) {
+    // 12px bottom margin + measured QuickPreviewCard height + 4px breathing gap above card
+    const previewHeight = params.quickPreviewHeight ?? 188;
+    return Math.max(0, Math.round(previewHeight) + 16);
+  }
+  if (params.viewMode === 'list') return 0;
+  return getSheetVisibleHeight(params.viewMode, params.containerHeight);
+}

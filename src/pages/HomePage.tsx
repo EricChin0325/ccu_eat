@@ -5,8 +5,8 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import { cn } from '@/shared/lib/cn';
 import {
-  SHEET_MAP_PEEK_PX,
-  getSheetVisibleHeight,
+  computeMobileMapBottomInset,
+  shouldTemporarilyHideBottomSheet,
   type HomeViewMode,
 } from '@/features/map/bottomSheet';
 import type { MapViewport, SelectionOrigin } from '@/features/map/CampusMap';
@@ -44,6 +44,8 @@ export function HomePage({ theme }: HomePageProps) {
   // Keep latest map viewport & scroll in refs so dragging/zooming/scrolling triggers ZERO React re-renders
   const mapViewportRef = useRef<MapViewport>(initialSnapshot.viewport);
   const desktopListScrollRef = useRef<HTMLDivElement | null>(null);
+  const mobilePreviewRef = useRef<HTMLDivElement | null>(null);
+  const [mobilePreviewHeight, setMobilePreviewHeight] = useState<number>(188);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const [mainHeight, setMainHeight] = useState<number>(() =>
@@ -86,6 +88,31 @@ export function HomePage({ theme }: HomePageProps) {
     [dataset.restaurants, selectedId],
   );
 
+  const isSheetTemporarilyHidden = shouldTemporarilyHideBottomSheet({
+    isDesktop,
+    hasSelection: Boolean(selectedRestaurant),
+  });
+
+  // Measure live mobile QuickPreviewCard height so MapLibre attribution & camera padding stay cleanly above it
+  useEffect(() => {
+    if (!isSheetTemporarilyHidden) return;
+    const el = mobilePreviewRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const nextHeight = Math.round(el.getBoundingClientRect().height);
+      if (nextHeight > 0) {
+        setMobilePreviewHeight(nextHeight);
+      }
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isSheetTemporarilyHidden, selectedId]);
+
   const handleSelectRestaurant = useCallback((id: string | null, origin: SelectionOrigin) => {
     setSelectedId(id);
     setSelectionOrigin(id ? origin : null);
@@ -122,18 +149,25 @@ export function HomePage({ theme }: HomePageProps) {
   const showDesktopMap = isDesktop ? viewMode !== 'list' : true;
   const showDesktopList = isDesktop && viewMode !== 'map';
 
-  // Mobile bottom inset keeps camera center & compact (i) attribution cleanly above the bottom sheet
-  const mobileMapBottomInset = useMemo(() => {
-    if (isDesktop) return 0;
-    if (viewMode === 'list') return 0;
-    return getSheetVisibleHeight(viewMode, mainHeight);
-  }, [isDesktop, mainHeight, viewMode]);
+  // Mobile bottom inset keeps camera center & compact (i) attribution cleanly above either QuickPreviewCard or Bottom Sheet
+  const mobileMapBottomInset = useMemo(
+    () =>
+      computeMobileMapBottomInset({
+        isDesktop,
+        viewMode,
+        isSheetTemporarilyHidden,
+        containerHeight: mainHeight,
+        quickPreviewHeight: mobilePreviewHeight,
+      }),
+    [isDesktop, isSheetTemporarilyHidden, mainHeight, mobilePreviewHeight, viewMode],
+  );
 
   return (
     <div
       className="flex h-dvh w-full flex-col overflow-clip bg-canvas text-ink"
       data-testid="home-page"
       data-view-mode={viewMode}
+      data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
     >
       {/* Clean Minimalist Apple-style Top Bar */}
       <header className="glass-surface pt-safe z-30 shrink-0 border-b border-line-subtle">
@@ -225,6 +259,7 @@ export function HomePage({ theme }: HomePageProps) {
               theme={theme}
               isVisible={showDesktopMap}
               isCompactAttribution={!isDesktop}
+              showZoomControls={isDesktop}
               bottomInsetPx={mobileMapBottomInset}
               initialViewport={mapViewportRef.current}
               onViewportChange={handleViewportChange}
@@ -261,7 +296,7 @@ export function HomePage({ theme }: HomePageProps) {
           )}
         </section>
 
-        {/* Mobile Google Maps–style Draggable Bottom Sheet (`map` / `split` / `list`) */}
+        {/* Mobile Google Maps–style Draggable Bottom Sheet (`map` / `split` / `list`), temporarily hidden while QuickPreview is open */}
         {!isDesktop && (
           <MobileBottomSheet
             mode={viewMode}
@@ -269,6 +304,7 @@ export function HomePage({ theme }: HomePageProps) {
             containerHeight={mainHeight}
             restaurantCount={dataset.restaurants.length}
             hasSelection={Boolean(selectedRestaurant)}
+            isTemporarilyHidden={isSheetTemporarilyHidden}
             initialScrollTop={initialSnapshot.listScrollTop}
             onScrollTopChange={handleListScrollTopChange}
           >
@@ -278,18 +314,17 @@ export function HomePage({ theme }: HomePageProps) {
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
-              isVisible={viewMode !== 'map'}
+              isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
             />
           </MobileBottomSheet>
         )}
 
-        {/* Mobile Pinned Quick Preview */}
+        {/* Mobile Pinned Quick Preview (bottom sheet smoothly slides away so preview never overlaps list) */}
         {!isDesktop && selectedRestaurant && (
           <div
-            style={{
-              bottom: viewMode === 'map' ? `${SHEET_MAP_PEEK_PX + 12}px` : '12px',
-            }}
-            className="pb-safe pointer-events-none absolute right-3 left-3 z-30 mx-auto max-w-md transition-[bottom] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            ref={mobilePreviewRef}
+            data-testid="mobile-quick-preview-container"
+            className="pb-safe pointer-events-none absolute right-3 bottom-3 left-3 z-30 mx-auto max-w-md transition-opacity duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
           >
             <div className="pointer-events-auto">
               <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />

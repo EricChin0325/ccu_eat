@@ -193,10 +193,20 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await page.getByTestId('map-recenter-btn').click();
     await expect(page.getByTestId('campus-zone-navigator')).toHaveAttribute('data-active-zone', '');
 
+    // Task 002.2.1-B desktop regression: +/- zoom controls remain visible & interactive on desktop
+    await expect(page.locator('.maplibregl-ctrl-zoom-in')).toBeVisible();
+    await expect(page.locator('.maplibregl-ctrl-zoom-out')).toBeVisible();
+
     // 3. Bi-directional sync with verified real restaurants: List -> Map, then Map WebGL click -> List
     await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
     await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
+    // Task 002.2.1-A desktop regression: selecting a restaurant NEVER hides desktop left sidebar
+    await expect(page.getByTestId('home-page')).toHaveAttribute(
+      'data-sheet-temporarily-hidden',
+      'false',
+    );
+    await expect(page.getByTestId('list-pane')).toBeVisible();
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-chiviens');
     await expect
       .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 6_000 })
@@ -205,7 +215,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002_2_desktop_1280_light.png');
+      await maybeSaveScreenshot(page, 'task002_2_1_desktop_1280_regression.png');
     }
 
     // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.47152, 23.55544])
@@ -437,6 +447,17 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       expect(await page.locator('.maplibregl-marker').count()).toBe(0);
       await expect(page.getByTestId('list-pane-header')).toHaveCount(0);
 
+      // Task 002.2.1-B: Mobile omits top-right +/- zoom controls and leaves zero empty control boxes
+      await expect(page.locator('.maplibregl-ctrl-zoom-in')).toHaveCount(0);
+      await expect(page.locator('.maplibregl-ctrl-zoom-out')).toHaveCount(0);
+      await expect(page.locator('.maplibregl-ctrl-top-right .maplibregl-ctrl-group')).toHaveCount(
+        0,
+      );
+      const topRightChildCount = await page.evaluate(
+        () => document.querySelector('.maplibregl-ctrl-top-right')?.children.length ?? 0,
+      );
+      expect(topRightChildCount).toBe(0);
+
       // In-Store Actual Price Policy: delivery prices never shown in list cards
       await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText(
         '店內價格待更新',
@@ -470,37 +491,165 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await expect(attrib).toContainText('OpenStreetMap');
       await page.locator('.maplibregl-ctrl-attrib-button').tap();
 
+      // Task 002.2.1-A: Split mode -> select restaurant -> sheet smoothly hides off-screen -> close -> restores split!
+      const sheetLoc = page.getByTestId('mobile-bottom-sheet');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-mode', 'split');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'false');
+      await waitForMapIdle(page);
+      if (browserName === 'chromium' && vp.label === '375') {
+        await maybeSaveScreenshot(page, 'task002_2_1_mobile_375_before_select_split.png');
+      }
+
+      const assertHiddenSheetPreviewLayout = async () => {
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() => {
+                const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+                const preview = document.querySelector('[data-testid="quick-preview-card"]');
+                const attribEl = document.querySelector('.maplibregl-ctrl-attrib');
+                const attribWrapper = document.querySelector('.maplibregl-ctrl-bottom-right');
+                if (!sheet || !preview || !attribEl) return false;
+                const sheetSettled =
+                  typeof sheet.getAnimations === 'function'
+                    ? sheet.getAnimations().every((anim) => anim.playState !== 'running')
+                    : true;
+                const attribSettled =
+                  attribWrapper && typeof attribWrapper.getAnimations === 'function'
+                    ? attribWrapper.getAnimations().every((anim) => anim.playState !== 'running')
+                    : true;
+                const sheetTop = Math.round(sheet.getBoundingClientRect().top);
+                const sheetOpacity = parseFloat(getComputedStyle(sheet).opacity);
+                const previewTop = Math.round(preview.getBoundingClientRect().top);
+                const attribBottom = Math.round(attribEl.getBoundingClientRect().bottom);
+                return (
+                  sheetSettled &&
+                  attribSettled &&
+                  sheetOpacity === 0 &&
+                  sheetTop >= window.innerHeight &&
+                  attribBottom <= previewTop + 4
+                );
+              }),
+            { timeout: 2_500, intervals: [80, 120, 160] },
+          )
+          .toBe(true);
+
+        const metrics = await page.evaluate(() => {
+          const main = document.querySelector('main');
+          const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+          const preview = document.querySelector('[data-testid="quick-preview-card"]');
+          const attribEl = document.querySelector('.maplibregl-ctrl-attrib');
+          return {
+            mainScrollTop: main?.scrollTop ?? -1,
+            docScrollTop: document.documentElement.scrollTop,
+            innerHeight: window.innerHeight,
+            sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
+            sheetPointerEvents: sheet ? getComputedStyle(sheet).pointerEvents : '',
+            previewTop: preview ? Math.round(preview.getBoundingClientRect().top) : null,
+            previewBottom: preview ? Math.round(preview.getBoundingClientRect().bottom) : null,
+            attribBottom: attribEl ? Math.round(attribEl.getBoundingClientRect().bottom) : null,
+          };
+        });
+        expect(metrics.mainScrollTop, 'main.scrollTop must stay 0 when preview is open').toBe(0);
+        expect(metrics.docScrollTop, 'document scrollTop must stay 0 when preview is open').toBe(0);
+        expect(
+          metrics.sheetTop,
+          'Temporarily hidden Bottom Sheet must slide completely below viewport',
+        ).toBeGreaterThanOrEqual(metrics.innerHeight);
+        expect(metrics.sheetPointerEvents).toBe('none');
+        expect(metrics.previewTop).not.toBeNull();
+        expect(metrics.previewBottom!).toBeLessThanOrEqual(metrics.innerHeight);
+        // Attribution (i) stays cleanly visible above QuickPreviewCard (never occluded)
+        expect(metrics.attribBottom).not.toBeNull();
+        expect(metrics.attribBottom!).toBeLessThanOrEqual(metrics.previewTop! + 4);
+      };
+
+      await page.getByTestId('restaurant-card-ccu-dachi-chiviens').tap();
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
+      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
+      await waitForMapIdle(page);
+      await assertHiddenSheetPreviewLayout();
+
+      if (browserName === 'chromium' && vp.label === '375') {
+        await maybeSaveScreenshot(page, 'task002_2_1_mobile_375_after_select.png');
+      }
+
+      // Close QuickPreview -> restores exact pre-selection `split` mode
+      await page.getByTestId('quick-preview-close').click();
+      await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'false');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-mode', 'split');
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const main = document.querySelector('main');
+              const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+              if (!main || !sheet) return 9999;
+              const sheetSettled =
+                typeof sheet.getAnimations === 'function'
+                  ? sheet.getAnimations().every((anim) => anim.playState !== 'running')
+                  : true;
+              if (!sheetSettled || parseFloat(getComputedStyle(sheet).opacity) < 0.99) return 9999;
+              const mainRect = main.getBoundingClientRect();
+              const expectedSplitTop = Math.round(mainRect.top + mainRect.height * (1 - 0.475));
+              return Math.abs(Math.round(sheet.getBoundingClientRect().top) - expectedSplitTop);
+            }),
+          { timeout: 2_500, intervals: [80, 120] },
+        )
+        .toBeLessThanOrEqual(4);
+
+      if (browserName === 'chromium' && vp.label === '375') {
+        await maybeSaveScreenshot(page, 'task002_2_1_mobile_375_after_close_restored.png');
+      }
+
       // 3. Bottom Sheet drag DOWN: split -> map
       await dragSheetHandle(page, vp.height - 40);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
       await assertNoHorizontalOverflow(page);
 
-      // Task 002.1-B Regression: tapping WebGL markers in mobile map mode must NEVER scroll <main>
-      // or lift MobileBottomSheet leaving bottom whitespace!
+      // Task 002.1-B + Task 002.2.1-A: In `map` mode, tapping pins hides sheet without page scroll,
+      // and closing preview restores exact `map` mode (sheetTop ≈ innerHeight - 56, never split!)
       await waitForMapIdle(page);
-      const assertCleanMapModeLayout = async (expectPreviewVisible: boolean) => {
+      const assertRestoredMapModePeek = async () => {
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() => {
+                const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+                if (!sheet) return 9999;
+                const sheetSettled =
+                  typeof sheet.getAnimations === 'function'
+                    ? sheet.getAnimations().every((anim) => anim.playState !== 'running')
+                    : true;
+                if (!sheetSettled || parseFloat(getComputedStyle(sheet).opacity) < 0.99) {
+                  return 9999;
+                }
+                return Math.abs(
+                  Math.round(sheet.getBoundingClientRect().top) - (window.innerHeight - 56),
+                );
+              }),
+            { timeout: 2_500, intervals: [80, 120, 160] },
+          )
+          .toBeLessThanOrEqual(2);
+
         const metrics = await page.evaluate(() => {
           const main = document.querySelector('main');
           const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
           const zone = document.querySelector('[data-testid="zone-dropdown-trigger"]');
-          const preview = document.querySelector('[data-testid="quick-preview-card"]');
           return {
             mainScrollTop: main?.scrollTop ?? -1,
             docScrollTop: document.documentElement.scrollTop,
             innerHeight: window.innerHeight,
             sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
             zoneTop: zone ? Math.round(zone.getBoundingClientRect().top) : -1,
-            previewBottom: preview ? Math.round(preview.getBoundingClientRect().bottom) : null,
           };
         });
         expect(metrics.mainScrollTop, 'main.scrollTop must stay 0 in map mode').toBe(0);
         expect(metrics.docScrollTop, 'document scrollTop must stay 0 in map mode').toBe(0);
         expect(Math.abs(metrics.sheetTop - (metrics.innerHeight - 56))).toBeLessThanOrEqual(2);
         expect(metrics.zoneTop).toBeGreaterThanOrEqual(48);
-        if (expectPreviewVisible) {
-          expect(metrics.previewBottom).not.toBeNull();
-          expect(metrics.previewBottom!).toBeLessThanOrEqual(metrics.sheetTop);
-        }
       };
 
       // Tap first pin (食凡 at [120.47195, 23.55471])
@@ -508,25 +657,25 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await page.mouse.click(chiviensPt.x, chiviensPt.y - 14);
       await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await waitForMapIdle(page);
-      await assertCleanMapModeLayout(true);
+      await assertHiddenSheetPreviewLayout();
 
-      // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544])
+      // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544]) -> sheet stays hidden, preview updates
       const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
       await page.mouse.click(bafangPt.x, bafangPt.y - 14);
       await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await waitForMapIdle(page);
-      await assertCleanMapModeLayout(true);
+      await assertHiddenSheetPreviewLayout();
 
-      if (browserName === 'chromium' && vp.label === '375') {
-        await maybeSaveScreenshot(page, 'task002_2_mobile_375_map_selected_light.png');
-      }
-
-      // Close preview card cleanly -> sheet stays anchored at bottom peek
+      // Close preview card cleanly -> restores `map` peek mode cleanly (zero whitespace)
       await page.getByTestId('quick-preview-close').click();
       await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
-      await assertCleanMapModeLayout(false);
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'false');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-mode', 'map');
+      await assertRestoredMapModePeek();
 
       // Task 001.2 regression: map pan works cleanly in map mode without dragging bottom sheet
       const beforeCenter = await mapShell.getAttribute('data-map-center');
@@ -539,53 +688,50 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         .not.toBe(beforeCenter);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
 
-      if (browserName === 'chromium' && vp.label === '375') {
-        await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'task002-mobile-375-map.png');
-      }
-
-      // Task 001.2 regression: zoom out -> switches to simplified icon mode on mobile
-      for (let i = 0; i < 3; i += 1) {
-        await page.locator('.maplibregl-ctrl-zoom-out').click();
-        await page.waitForTimeout(300);
+      // Task 001.2 + Task 002.2.1-B regression: zoom out WITHOUT +/- buttons via accessible keyboard '-' -> icon tier
+      // (Note: Playwright mobile WebKit does not support mouse.wheel; keyboard '-' verifies MapLibre's accessible zoom fallback on both engines)
+      const mobileCanvas = page.locator('.maplibregl-canvas');
+      await mobileCanvas.focus();
+      for (let i = 0; i < 4; i += 1) {
+        await page.keyboard.press('-');
+        await page.waitForTimeout(350);
       }
       await expect
         .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
         .toBe('icon');
 
-      // 4. Bottom Sheet full swipe UP: map -> list
+      // 4. Bottom Sheet full swipe UP: map -> list, scroll list, select restaurant, detail round-trip, & restore!
       await dragSheetHandle(page, 90, 12);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
       await expect(page.getByTestId('list-pane-header')).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
-      if (browserName === 'chromium' && vp.label === '375') {
-        await maybeSaveScreenshot(page, 'task002-mobile-375-list.png');
-      }
+      // Scroll list down before selecting so we verify exact scrollTop restoration
+      await page.evaluate(() => {
+        const lp = document.querySelector('[data-testid="list-pane"]');
+        if (lp) lp.scrollTop = 220;
+      });
+      await page.waitForTimeout(150);
 
-      // Select real restaurant (A-bao), verify In-Store Price Policy + concise displayName in QuickPreview
+      // Select A-bao from `list` mode -> sheet temporarily hides (no overlap!), QuickPreview displays cleanly
       await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（民雄中正大學店）');
       await expect(page.getByTestId('quick-preview-card')).toContainText('店內價格待更新');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('外送參考');
-
-      await page.getByTestId('sheet-drag-handle').click();
-      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
+      await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
+      await assertHiddenSheetPreviewLayout();
 
       if (browserName === 'chromium' && vp.label === '375') {
-        await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'task002_2_mobile_375_split_light.png');
-
-        // Task 001.2 regression: mobile dark mode split view
+        // Dark mode verification with hidden sheet + glowing selected pin + QuickPreview
         await page.emulateMedia({ colorScheme: 'dark' });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'task002_2_mobile_375_split_dark.png');
+        await maybeSaveScreenshot(page, 'task002_2_1_mobile_375_selected_dark.png');
         await page.emulateMedia({ colorScheme: 'light' });
       }
 
+      // Navigate to DetailPage & return -> QuickPreview remains open & sheet remains hidden (ZERO overlap!)
       await page.getByTestId('quick-preview-detail-link').tap();
       await expect(page).toHaveURL(/\/restaurant\/abao-ccu$/);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -593,8 +739,29 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       );
 
       await page.getByTestId('detail-back-link').tap();
-      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
+      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
+      await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+        'data-sheet-hidden',
+        'true',
+      );
+
+      // Close QuickPreview after returning -> restores `list` mode AND saved scrollTop!
+      await page.getByTestId('quick-preview-close').click();
+      await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
+      await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+        'data-sheet-hidden',
+        'false',
+      );
+      await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+        'data-sheet-mode',
+        'list',
+      );
+      await page.waitForTimeout(300);
+      const restoredScrollTop = await page.evaluate(
+        () => document.querySelector('[data-testid="list-pane"]')?.scrollTop ?? 0,
+      );
+      expect(restoredScrollTop).toBeGreaterThanOrEqual(180);
 
       expect(pageErrors).toEqual([]);
       expect(consoleErrors).toEqual([]);

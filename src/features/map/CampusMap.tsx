@@ -45,6 +45,8 @@ interface CampusMapProps {
   theme: ResolvedTheme;
   isVisible: boolean;
   isCompactAttribution?: boolean;
+  /** Shows MapLibre top-right +/- zoom controls on desktop while omitting them on mobile (pinch/gesture zoom). */
+  showZoomControls?: boolean;
   bottomInsetPx?: number;
   initialViewport?: MapViewport;
   onViewportChange?: (viewport: MapViewport) => void;
@@ -353,6 +355,7 @@ export function CampusMap({
   theme,
   isVisible,
   isCompactAttribution = false,
+  showZoomControls = true,
   bottomInsetPx = 0,
   initialViewport = CCU_DEFAULT_VIEWPORT,
   onViewportChange,
@@ -363,6 +366,7 @@ export function CampusMap({
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const navControlRef = useRef<maplibregl.NavigationControl | null>(null);
   const attribControlRef = useRef<maplibregl.AttributionControl | null>(null);
   const errorTrackerRef = useRef(new MapErrorTracker());
   const basemapLoadedRef = useRef(false);
@@ -378,6 +382,7 @@ export function CampusMap({
   const diningZonesRef = useRef(diningZones);
   const selectedIdRef = useRef(selectedRestaurantId);
   const isCompactAttribRef = useRef(isCompactAttribution);
+  const showZoomControlsRef = useRef(showZoomControls);
 
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
   const [retryToken, setRetryToken] = useState(0);
@@ -394,6 +399,7 @@ export function CampusMap({
   diningZonesRef.current = diningZones;
   selectedIdRef.current = selectedRestaurantId;
   isCompactAttribRef.current = isCompactAttribution;
+  showZoomControlsRef.current = showZoomControls;
 
   const handleRetry = useCallback(() => {
     errorTrackerRef.current.reset();
@@ -499,7 +505,13 @@ export function CampusMap({
       map.setPadding({ top: 0, right: 0, left: 0, bottom: bottomInsetRef.current });
     }
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    if (showZoomControlsRef.current) {
+      const navControl = new maplibregl.NavigationControl({ showCompass: false });
+      navControlRef.current = navControl;
+      map.addControl(navControl, 'top-right');
+    } else {
+      navControlRef.current = null;
+    }
     const attribControl = new maplibregl.AttributionControl({
       compact: isCompactAttribRef.current,
       customAttribution: DEFAULT_TILE_SOURCE.attribution,
@@ -717,9 +729,26 @@ export function CampusMap({
       window.removeEventListener('online', handleOnline);
       map.remove();
       mapRef.current = null;
+      navControlRef.current = null;
       attribControlRef.current = null;
     };
   }, [retryToken]);
+
+  // Dynamically add/remove top-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (showZoomControls) {
+      if (!navControlRef.current) {
+        const navControl = new maplibregl.NavigationControl({ showCompass: false });
+        navControlRef.current = navControl;
+        map.addControl(navControl, 'top-right');
+      }
+    } else if (navControlRef.current) {
+      map.removeControl(navControlRef.current);
+      navControlRef.current = null;
+    }
+  }, [showZoomControls]);
 
   // Keep MapLibre camera padding aligned with mobile bottom sheet visible height without unmounting or flickering
   const appliedBottomInsetRef = useRef<number>(bottomInsetPx);

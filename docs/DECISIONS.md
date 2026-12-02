@@ -145,4 +145,18 @@
      - 保留正式完整名稱 `name`（供詳細頁與 Google Maps 導航／查看商家使用），新增可透過 Excel `02_餐廳總表` 雙向維護的 `displayName` 供地圖標記、首頁餐廳清單與快速預覽卡片使用，嚴禁以正規表示式盲刪括號；同步提供 `getRestaurantSearchableNames()` 供未來 Task 003 搜尋完整覆蓋 `name`、`displayName` 與 `aliases`。
   3. **偶發括號裁切紀錄**：電腦版曾偶發之左括號裁切於重新整理後已消失且無法重現，列入紀錄並維持中英文、全形括號與特殊符號基本回歸測試，不進行無根據之過度重構。
 
+---
+
+## ADR-014：手機選取餐廳時 Bottom Sheet 衍生暫時隱藏與行動版縮放按鍵精簡
+- **狀態**：`[已確認]`（Task 002.2.1 實作）
+- **決策**：
+  1. **衍生暫時隱藏狀態（零第 4 種永久 Snap Point、零狀態衝突）**：
+     - 保留使用者實際選擇之 `viewMode`（`'map' | 'split' | 'list'`）與 `listScrollTop` 不被選取餐廳覆寫；以純函式 `shouldTemporarilyHideBottomSheet({ isDesktop, hasSelection })` 衍生手機暫時隱藏狀態。
+     - 選取餐廳時，[`MobileBottomSheet`](../src/features/map/MobileBottomSheet.tsx) 以 GPU `translate3d`（`240ms cubic-bezier(0.32, 0.72, 0, 1)`，支援 `prefers-reduced-motion`）平滑向下滑出 `<main class="overflow-clip">` 視窗並設 `pointer-events-none` / `aria-hidden="true"` / `tabIndex={-1}`，確保不攔截地圖觸控、不卸載 MapLibre、不重置清單捲動位置。
+     - 關閉快速預覽後自動平滑恢復原本 `viewMode` 與 `scrollTop`；經由快速預覽進入詳細頁再返回首頁時，預覽維持開啟且清單維持暫時隱藏不重疊，關閉預覽後亦能精確還原原模式與捲動位置。
+     - 以 `ResizeObserver` 即時量測手機快速預覽卡片高度並透過 `computeMobileMapBottomInset()` 動態調整 MapLibre `padding.bottom` 與精簡 `(i)` 署名高度，確保署名與選取標記皆清晰露出於卡片上方。
+  2. **依既有斷點（`min-width: 1024px`）精簡手機右上角縮放按鍵**：
+     - [`CampusMap`](../src/features/map/CampusMap.tsx) 接收 `showZoomControls={isDesktop}`，行動版不掛載 `NavigationControl`（不留空白控制容器與不可見觸控層），完整保留原生雙指縮放、雙擊縮放、地圖拖曳、鍵盤縮放與地圖來源署名；桌面版維持右上角 `+`/`-` 按鍵與側邊清單不收合。
+
+
 
