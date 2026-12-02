@@ -9,6 +9,23 @@ export type EvaluatedOpeningState =
   | 'conflict'
   | 'unknown';
 
+export type OpeningBadgeVariant = 'success' | 'warning' | 'danger' | 'neutral';
+
+export function getOpeningBadgeVariant(state: EvaluatedOpeningState): OpeningBadgeVariant {
+  switch (state) {
+    case 'open_estimated':
+      return 'success';
+    case 'closing_soon':
+    case 'conflict':
+    case 'temporarily_closed':
+      return 'warning';
+    case 'permanently_closed':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+
 export interface OpeningStatusEvaluation {
   state: EvaluatedOpeningState;
   badgeLabel: string;
