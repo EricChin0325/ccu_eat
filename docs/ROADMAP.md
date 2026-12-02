@@ -26,24 +26,24 @@ flowchart LR
 
 ## 每週里程碑規劃
 
-### Week 1（Task 001）：專案初始化與技術可行性驗證 `[已確認範圍]`
+### Week 1（Task 001 / 001.1 / 001.2）：專案初始化、原生 WebGL 標記與行動體驗驗證 `[已完成並通過實體手機 17/17 項驗收]`
 - **目標**：驗證核心 Static-first 架構、OpenFreeMap 向量地圖、無關 POI 過濾、雙向連動、三模式切換、深淺色自動跟隨與地圖失敗降級。
 - **交付成果**：
-  - Phase A：全套規格文件（`README.md`、`AGENTS.md`、`docs/*.md`）與 Implementation Plan。
-  - Phase B：Vite + React + TypeScript + Tailwind v4 + shadcn/ui + ESLint + Prettier + Vitest + Playwright 專案骨架與 Design Tokens。
-  - Phase C：首頁最小可行互動原型（使用明確標示之模擬餐廳測試資料）。
-  - Phase D：`375 / 390 / 430 / 1280px` 真實瀏覽器自動化驗收與截圖報告。
-- **退出條件（Exit Criteria）**：`lint`、`typecheck`、`test`、`test:e2e`、`build` 全數通過，且所有 8 項原型驗證點皆有真實瀏覽器證據。
+  - Task 001：全套規格文件、Vite + React + TS + Tailwind v4 + shadcn/ui 專案骨架、極簡地圖原型與跨瀏覽器驗證。
+  - Task 001.1：全面改為 MapLibre 原生 GeoJSON + WebGL Symbol Layer 標記（0 DOM Marker、拖動零延遲）、精簡行動版署名按鈕與三大餐飲區結構化座標。
+  - Task 001.2：中正大學生活圈下拉選單（小吃／中吃／大吃）、Google Maps 風格三段式可拖曳 Bottom Sheet、三層級縮放與碰撞自適應餐廳標記，經產品負責人實體手機 **17/17 項全數通過並正式結案**。
 
 ---
 
-### Week 2：資料驗證管線、地標基準與餐廳詳細頁面 `[暫定方案]`
-- **目標**：建立正式餐廳資料檢核機制與核心瀏覽路徑（地圖／清單 -> 快速預覽 -> 獨立詳情頁）。
-- **主要工作**：
-  - 依 [DATA_SPEC.md](./DATA_SPEC.md) 建立 Zod Schema 驗證腳本，納入 `pnpm test` 與建置前檢核。
-  - 導入產品負責人查證之第一批真實校園地標與種子餐廳資料（例如 10–15 家代表性店家），將模擬測試資料完全隔離於 `data/fixtures/`。
-  - 實作餐廳快速預覽卡片（Quick Preview）與獨立詳細頁面（`/restaurant/:slug`），完整呈現菜單價格、消費區間、招牌餐點、口味、聚餐／宵夜資訊、交通便利性、資料來源與最後查證日期。
-- **退出條件**：任意真實餐廳皆可由地圖與清單進入獨立頁面，且缺欄或非法資料無法通過 Schema 驗證。
+### Week 2（Task 002 Rev.2）：真實餐廳資料系統、生活圈幾何定義與正式餐廳詳細頁 `[已完成實作，待分支預覽驗收]`
+- **目標**：建立可擴充、可驗證的正式餐廳資料系統，更新對齊手繪圖的生活圈幾何與歸屬引擎，並交付正式餐廳詳細頁與首頁真實資料整合。
+- **主要工作（002-A ~ 002-H）**：
+  - **002-A**：對齊產品負責人手繪圖更新 `data/dining-zones.json`（分離 Camera Bounds / Zone Geometry / Label Anchor）並實作 `zoneClassification.ts` 歸屬與人工覆寫引擎。
+  - **002-B**：建立正式餐廳與菜單 Schema、受控標籤字典（`tagDictionary.ts`）、`Asia/Taipei` 跨午夜營業推算引擎（`openingHours.ts`）與 90 天新鮮度檢查（`freshness.ts`）。
+  - **002-C**：建立 `pnpm validate:data`、CSV/JSON 範本、`pnpm import:data`（支援 `--dry-run` 與人工查證欄位保護）及 [DATA_COLLECTION_GUIDE.md](./DATA_COLLECTION_GUIDE.md)。
+  - **002-D**：收錄首批 15 筆多來源查證之真實中正周邊餐廳（大吃 7 / 中吃 3 / 小吃 3 / 校內 1 / 延伸周邊 1），並嚴格隔離待查證／衝突候選清單於 `data/candidates/pending-restaurants.json`。
+  - **002-E / 002-F / 002-G**：交付完整 A–J 區塊正式餐廳詳細頁（含菜單照片 Lightbox、缺漏值誠實呈現與 404）、首頁狀態保留（`homeViewState.ts`）、首頁真實資料單一來源整合、`CampusMap` 懶載入拆分與 Repository 單例快取。
+- **退出條件**：`validate:data`、`format:check`、`lint`、`typecheck`、`test`、`build`、`test:e2e`（Chromium + WebKit）全數通過，並完成 `feat/task-002-restaurant-data` Cloudflare Pages 分支預覽驗證，等待產品負責人驗收。
 
 ---
 

@@ -1,14 +1,14 @@
 # 餐廳資料格式與來源規範 — CCU Eats
 
-**文件版本**：v0.1（Phase A 暫定 Schema 草案，待確認）
+**文件版本**：v0.2（Task 002 Rev.2 正式 Schema、生活圈幾何與資料驗證規範）
 
 > [!IMPORTANT]
 > **資料真實性與缺漏值處理鐵律 `[已確認]`**：
-> 1. 嚴禁捏造任何真實餐廳名稱、地址、電話、價格、營業時間、照片來源或評價。
-> 2. 開發／原型驗證用假資料必須完全隔離於 `data/fixtures/`，每筆資料須標記 `isMockData: true`，且介面必須顯示明顯的「測試資料」標示。
-> 3. **允許缺漏／未知值**：若餐廳之價格、電話、營業時段、菜單照片或聯絡方式尚未查證取得，Schema 允許 `null` / `undefined`，前端顯示「待查證」或「未提供」，絕不得為填滿介面而輸入虛構預設值。
-> 4. **資料讀取層分離**：所有資料解析、Zod 驗證與錯誤容錯集中於資料讀取模組（`src/features/restaurants/data/`），與 React UI 元件解耦，以便未來替換資料來源。
-> 5. 所有正式上線餐廳資料皆須由產品負責人查證，並強制填寫 `sources`（資料來源）與 `lastVerifiedAt`（最後查證日期）。
+> 1. 嚴禁捏造任何真實餐廳名稱、地址、電話、價格、營業時間、交通分鐘數、照片來源或評價。
+> 2. 開發／原型驗證用假資料完全隔離於 `data/fixtures/`（僅由 `mockRepository.ts` 供單元測試使用，**不進入正式 `dist/` 建置**）。
+> 3. **允許缺漏／未知值**：若餐廳之價格、電話、營業時段、菜單照片或聯絡方式尚未查證取得，Schema 允許 `null` / `undefined`，前端顯示「待查證」或「未提供」，絕不得填寫 `0` 或虛構預設值。
+> 4. **資料讀取層分離與單例快取**：所有資料解析、Zod 驗證與錯誤容錯集中於 `src/features/restaurants/data/restaurantRepository.ts`，以單例快取消除跨頁重複驗證。
+> 5. 所有正式上線餐廳（`data/restaurants.json`）須通過 `pnpm validate:data` 零 Error 檢核，強制填寫 `provenance.sources` 與 `provenance.lastVerifiedAt`；衝突或待實地確認店家嚴格隔離於 `data/candidates/pending-restaurants.json`。
 
 ---
 
@@ -16,14 +16,20 @@
 
 ```text
 data/
+├── candidates/
+│   └── pending-restaurants.json # 待實地查證、缺座標、停業疑慮或衝突候選（不顯示於正式地圖與清單）
 ├── fixtures/
-│   └── mock-restaurants.json    # 僅供 Phase C/D 技術原型與自動化測試使用（明確標記測試資料）
-├── dining-zones.json            # 中正周邊三大餐飲生活區（小吃／中吃／大吃）結構化範圍與定位參考點
+│   └── mock-restaurants.json    # 僅供自動化測試與原型驗證使用（明確標記 isMockData: true，不進 dist/）
+├── templates/
+│   ├── restaurants-template.csv # 批次新增／更新用 CSV 範本（搭配 pnpm import:data）
+│   ├── restaurant-template.json # 完整單筆餐廳 JSON 範本
+│   └── menu-template.json       # 結構化菜單 JSON 範本
+├── dining-zones.json            # 小吃／中吃／大吃三層地理定義（Camera Bounds / Zone Geometry / Label Anchor）
 ├── landmarks.json               # 中正大學必要參考地標（國立中正大學、中正大學校門口）
-└── restaurants.json             # 正式環境餐廳主資料（Week 2 起由產品負責人查證建立）
+└── restaurants.json             # 正式環境餐廳主資料（Single Source of Truth，首批 15 筆查證上架）
 ```
 
-- **單一事實來源（SSOT）**：以易於人工閱讀、Git Diff 審查與 Zod 驗證的結構化 JSON 維護，於執行期（或建置期）轉換為 MapLibre 所需的 GeoJSON `FeatureCollection`，避免同時維護兩份重複資料造成不同步。
+- **單一事實來源（SSOT）**：以易於人工閱讀、Git Diff 審查與 Zod 驗證的結構化 JSON 維護，執行期單次解析並轉換為 MapLibre 所需的 GeoJSON `FeatureCollection`；受控標籤 ID 集中定義於 `src/features/restaurants/data/tagDictionary.ts`，完整維護作業流程請見 [DATA_COLLECTION_GUIDE.md](./DATA_COLLECTION_GUIDE.md)。
 
 ---
 
@@ -165,16 +171,17 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 - `中正大學校門口`：`[120.47186, 23.55852]`（預設出發基準點 `isDefaultOrigin: true`，大學路一段與神農路／中正大道口）
 
 ### 2. 中正周邊三大餐飲區域（`data/dining-zones.json`）
-依產品負責人定義，結合 OpenStreetMap（OpenFreeMap）向量圖資與公開地址交叉查證建立結構化區域定義，供地圖統一視覺層級標籤、左上生活圈下拉跳轉與未來分區篩選／分類共用：
+依產品負責人手繪生活圈標註圖（`S__13541382.jpg`）與 OpenStreetMap（OpenFreeMap）向量路網交叉對齊，嚴格分離 `Camera Bounds`（下拉跳轉構圖）、`Zone Geometry`（GeoJSON `Polygon` / `LineString`，僅供自動歸屬與開發期驗證）與 `Label Anchor`（地圖低對比純文字位置）：
 
-| `zoneId` | 名稱 | 主軸／涵蓋街道 | 導覽中心 `center` / 建議 `zoom` | 標籤參考座標 `[lng, lat]` | 定位參考點（僅供定位參考，非正式收錄餐廳） |
+| `zoneId` | 名稱 | 手繪對齊範圍與參考路段 | 導覽中心 `center` / 建議 `zoom` | 標籤參考座標 `[lng, lat]` | 不確定邊界（待實地確認） |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `xiaochi` | **小吃** | 升學路、升學一街、升學二街 | `[120.46888, 23.55855]` / `16.5` | `[120.46888, 23.55886]` | 財哥鹹酥雞（升學路與升學一街口 `[120.46869, 23.55882]`）、123活力早餐屋（大學路一段437號 `[120.46906, 23.55894]`） |
-| `zhongchi` | **中吃** | 裕農路、裕農一街 | `[120.46995, 23.55785]` / `16.5` | `[120.47000, 23.55796]` | A-bao 民雄中正店（裕農路189號 `[120.46975, 23.55796]`） |
-| `dachi` | **大吃** | 神農路主軸（校門口至食凡一帶）及左右延伸巷弄（神農一街、神農二街、神農路186巷、公園一街、富農一街） | `[120.47205, 23.55655]` / `15.9` | `[120.47182, 23.55612]` | 中正大學校門口（北端起點 `[120.47186, 23.55852]`）、食凡（神農路58號 `[120.47195, 23.55471]`） |
+| `xiaochi` | **小吃** | 升學路北段＋大學路一段南側折線形廊帶（升學路、大學路一段升學路至裕農路段、升學一街） | `[120.46916, 23.55888]` / `16.5` | `[120.46896, 23.55905]` | 升學路西南端起點；大學路一段 × 裕農路口與中吃交界 |
+| `zhongchi` | **中吃** | 裕農路北段窄條狀街道廊帶（大學路一段口至文學路口止，A-bao 該條街兩側） | `[120.46995, 23.55796]` / `16.6` | `[120.47000, 23.55798]` | 文學路／裕農一街口以南邊緣店家；北端與小吃交界 |
+| `dachi` | **大吃** | 神農路主軸與左右巷弄多街道區塊（大學路一段南側至三興路、公園路至神農一街，含食凡） | `[120.47172, 23.55605]` / `16.0` | `[120.47175, 23.55615]` | 東界富農路沿線店家；南界三興路對側與神農三街 |
 
 > [!NOTE]
-> 上述 `referenceLandmarks` 皆以 `purpose: "location_anchor_only_not_listed_as_restaurant"` 明確標示，**僅作地理定位參考，不構成正式收錄之餐廳清單、菜單或評價資料**。地圖僅顯示統一風格的低對比純文字區域標籤，不疊加大面積色塊。
+> 1. 正式首頁地圖僅顯示統一風格的低對比純文字區域標籤，**絕不渲染彩色邊界色塊**。
+> 2. 餐廳歸屬由 `src/features/restaurants/domain/zoneClassification.ts` 依「人工覆寫 → 已查證在地資訊 → 幾何多邊形包含 → 校內判定 → 距離受限道路輔助 → 延伸生活圈／待審查」判定，絕不採盲目最近中心點。
 
 ---
 

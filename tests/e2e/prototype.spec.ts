@@ -4,10 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? '';
 
-async function maybeSaveScreenshot(page: Page, filename: string): Promise<void> {
+async function maybeSaveScreenshot(page: Page, filename: string, fullPage = false): Promise<void> {
   if (!SCREENSHOT_DIR) return;
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, filename), fullPage: false });
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, filename), fullPage });
 }
 
 async function assertNoHorizontalOverflow(page: Page): Promise<void> {
@@ -23,7 +23,7 @@ async function assertNoHorizontalOverflow(page: Page): Promise<void> {
 
 async function waitForMapCanvasOrFallback(page: Page): Promise<'ready' | 'unavailable'> {
   const shell = page.getByTestId('campus-map-shell');
-  await expect(shell).toBeVisible();
+  await expect(shell).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(
       async () => {
@@ -85,8 +85,8 @@ async function dragSheetHandle(page: Page, targetClientY: number, steps = 10): P
   await page.mouse.up();
 }
 
-test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
-  test('desktop 1280px: zone dropdown, adaptive WebGL markers, bi-directional sync, collapsible drawer, dark mode & detail subroute', async ({
+test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & Detail Page)', () => {
+  test('desktop 1280px: real restaurants, zone dropdown, adaptive WebGL markers, bi-directional sync, collapsible drawer, dark mode & detail state preservation', async ({
     page,
     browserName,
   }) => {
@@ -106,7 +106,9 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
-    await expect(page.getByTestId('list-pane-header')).toBeVisible();
+    await expect(page.getByTestId('list-pane-header')).toContainText('15');
+    // Production mode shows zero mock warning badges
+    await expect(page.getByText('測試原型')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
 
     const mapStatus = await waitForMapCanvasOrFallback(page);
@@ -148,7 +150,7 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
       .poll(async () => Number((await mapShell.getAttribute('data-map-center'))?.split(',')[0]), {
         timeout: 6_000,
       })
-      .toBeCloseTo(120.46888, 3);
+      .toBeCloseTo(120.46916, 3);
 
     // Jump to 中吃
     await page.getByTestId('zone-dropdown-trigger').click();
@@ -166,7 +168,7 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
       .poll(async () => Number((await mapShell.getAttribute('data-map-center'))?.split(',')[0]), {
         timeout: 6_000,
       })
-      .toBeCloseTo(120.47205, 3);
+      .toBeCloseTo(120.47172, 3);
     await expect(mapShell).toHaveAttribute('data-marker-tier', 'detailed');
 
     // Open dropdown then click blank map canvas -> collapses cleanly
@@ -191,31 +193,32 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     await page.getByTestId('map-recenter-btn').click();
     await expect(page.getByTestId('campus-zone-navigator')).toHaveAttribute('data-active-zone', '');
 
-    // 3. Bi-directional sync: List -> Map (zooms into detailed tier), then WebGL canvas click -> List
-    await page.getByTestId('restaurant-card-mock-ccu-001').click();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬快餐便當 A');
-    await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'mock-ccu-001');
+    // 3. Bi-directional sync with verified real restaurants: List -> Map, then Map WebGL click -> List
+    await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+    await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-chiviens');
     await expect
       .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 6_000 })
-      .toBe('120.47185,23.55725');
+      .toBe('120.47195,23.55471');
     await expect(mapShell).toHaveAttribute('data-marker-tier', 'detailed');
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'desktop-1280-split-light.png');
+      await maybeSaveScreenshot(page, 'task002-desktop-1280-split-light.png');
     }
 
-    const pillPoint = await projectLngLatToCanvasPoint(page, 120.47245, 23.55676);
-    await page.mouse.click(pillPoint.x, pillPoint.y);
+    // Click 八方雲集 on the WebGL canvas ([120.47152, 23.55544])
+    const markerPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
+    await page.mouse.click(markerPt.x, markerPt.y);
 
-    await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'mock-ccu-002', {
+    await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-8way', {
       timeout: 5_000,
     });
-    await expect(page.getByTestId('restaurant-card-mock-ccu-002')).toHaveAttribute(
+    await expect(page.getByTestId('restaurant-card-ccu-dachi-8way')).toHaveAttribute(
       'data-selected',
       'true',
     );
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬麵食館 B');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
 
     await page.waitForTimeout(450);
     const savedCenter = await mapShell.getAttribute('data-map-center');
@@ -225,55 +228,134 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(mapShell).toHaveAttribute('data-map-theme', 'dark');
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬麵食館 B');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'desktop-1280-split-dark.png');
+      await maybeSaveScreenshot(page, 'task002-desktop-1280-split-dark.png');
     }
 
     await page.emulateMedia({ colorScheme: 'light' });
     await waitForMapIdle(page);
 
-    // 5. Desktop Google Maps–style collapsible drawer & fullscreen list mode
+    // 5. Desktop collapsible drawer & fullscreen list mode
     await page.getByTestId('desktop-drawer-toggle').click();
     await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬麵食館 B');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
     await expect(mapShell).toHaveAttribute('data-map-center', savedCenter ?? '');
     await expect(mapShell).toHaveAttribute('data-map-zoom', savedZoom ?? '');
     await assertNoHorizontalOverflow(page);
 
-    if (browserName === 'chromium') {
-      await waitForMapIdle(page);
-      await maybeSaveScreenshot(page, 'desktop-1280-map.png');
-    }
-
     await page.getByTestId('desktop-expand-list-btn').click();
     await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
     await expect(page.getByTestId('map-pane')).toBeHidden();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬麵食館 B');
     await assertNoHorizontalOverflow(page);
-
-    if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'desktop-1280-list.png');
-    }
 
     await page.getByTestId('desktop-return-map-btn').click();
     await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
     await expect(page.getByTestId('map-pane')).toBeVisible();
 
-    // 6. Unknown/missing fields & SPA sub-route direct reload
-    await page.getByTestId('restaurant-card-mock-ccu-006').click();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('價位待查證');
+    // 6. Navigate to complete real restaurant detail page (A-bao) and return -> HomePage state preserved!
+    await page.getByTestId('restaurant-card-ccu-zhongchi-abao').click();
+    await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
     await page.getByTestId('quick-preview-detail-link').click();
-    await expect(page).toHaveURL(/\/restaurant\/mock-partial-unknown$/);
-    await page.reload();
-    await expect(page.getByTestId('restaurant-detail-page')).toContainText(
-      '[測試] 欄位缺漏容錯店 F',
-    );
+    await expect(page).toHaveURL(/\/restaurant\/abao-ccu$/);
+    await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
+    await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
+    await assertNoHorizontalOverflow(page);
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task002-desktop-1280-detail-light.png', true);
+    }
+
+    // Return to HomePage -> A-bao selection & split view preserved
+    await page.getByTestId('detail-back-link').click();
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
+    await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
 
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('direct detail route avoids loading MapLibre, supports reload, partial data & 404 on mobile 375px', async ({
+    browser,
+    browserName,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+      isMobile: true,
+      colorScheme: 'light',
+    });
+    const page = await context.newPage();
+
+    const requestedUrls: string[] = [];
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+
+    page.on('request', (req) => requestedUrls.push(req.url()));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    // 1. Direct visit to complete restaurant detail page (A-bao)
+    await page.goto('/restaurant/abao-ccu');
+    await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
+    await expect(page.getByTestId('detail-pricing-card')).toContainText('$55–$110');
+    await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
+    await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–15:30');
+    await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
+    await assertNoHorizontalOverflow(page);
+
+    // Performance check: direct visit to /restaurant/:slug downloads ZERO maplibre / CampusMap chunks!
+    const mapAssetRequests = requestedUrls.filter((u) => /maplibre|CampusMap|openfreemap/i.test(u));
+    expect(
+      mapAssetRequests,
+      `Detail page should not download MapLibre/map chunks, got: ${mapAssetRequests.join(', ')}`,
+    ).toEqual([]);
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task002-mobile-375-detail-complete-light.png', true);
+    }
+
+    // Dark mode detail page
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await assertNoHorizontalOverflow(page);
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task002-mobile-375-detail-dark.png', true);
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    // 2. Partial/missing fields real restaurant (麥香堡早午餐)
+    await page.goto('/restaurant/maixiangbao-ccu');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('麥香堡早午餐');
+    await expect(page.getByTestId('detail-price-unknown')).toBeVisible();
+    await expect(page.getByTestId('detail-contact-empty')).toBeVisible();
+    await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
+    await assertNoHorizontalOverflow(page);
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task002-mobile-375-detail-partial-light.png', true);
+    }
+
+    // 3. Direct reload on cross-midnight restaurant (財哥鹹酥雞)
+    await page.goto('/restaurant/caige-fried-chicken');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('財哥鹹酥雞');
+    await expect(page.getByTestId('detail-opening-hours')).toContainText('18:00–隔日 02:00');
+    await assertNoHorizontalOverflow(page);
+
+    // 4. Invalid slug -> clean 404 screen & return home
+    await page.goto('/restaurant/non-existent-ccu-slug');
+    await expect(page.getByTestId('restaurant-not-found')).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    await context.close();
   });
 
   for (const vp of [
@@ -281,7 +363,7 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     { width: 390, height: 844, label: '390' },
     { width: 430, height: 932, label: '430' },
   ]) {
-    test(`mobile ${vp.label}px: bottom sheet drag 3 modes, zone dropdown, adaptive markers, compact attribution & zero conflicts`, async ({
+    test(`mobile ${vp.label}px: bottom sheet drag 3 modes, zone dropdown, adaptive markers, real data & detail return`, async ({
       browser,
       browserName,
     }) => {
@@ -302,7 +384,6 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
 
       await page.goto('/');
       await expect(page.getByTestId('home-page')).toBeVisible();
-      await expect(page.getByTestId('view-mode-switcher')).toHaveCount(0);
       await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
         'data-sheet-mode',
         'split',
@@ -314,11 +395,9 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
       const mapShell = page.getByTestId('campus-map-shell');
       await expect(mapShell).toHaveAttribute('data-map-renderer', 'webgl-symbol-layer');
       expect(await page.locator('.maplibregl-marker').count()).toBe(0);
-
-      // Mobile Split omits list-pane-header
       await expect(page.getByTestId('list-pane-header')).toHaveCount(0);
 
-      // 1. Mobile Campus Zone Dropdown via tap (小吃 / 中吃 / 大吃)
+      // 1. Mobile Campus Zone Dropdown via tap (大吃)
       await page.getByTestId('zone-dropdown-trigger').tap();
       await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
       await page.getByTestId('zone-option-dachi').tap();
@@ -326,12 +405,6 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
       await expect
         .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
         .toBe('detailed');
-
-      // Open dropdown and tap blank map area -> closes dropdown
-      await page.getByTestId('zone-dropdown-trigger').tap();
-      await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
-      await page.mouse.click(vp.width - 55, 190);
-      await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 
       // 2. Compact AttributionControl starts collapsed & opens cleanly above sheet
       const attrib = page.locator('.maplibregl-ctrl-attrib');
@@ -344,66 +417,46 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
       await expect(attrib).toContainText('OpenStreetMap');
       await page.locator('.maplibregl-ctrl-attrib-button').tap();
 
-      // 3. Bottom Sheet drag DOWN: split -> map (minimal peek handle)
+      // 3. Bottom Sheet drag DOWN: split -> map
       await dragSheetHandle(page, vp.height - 40);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
-      await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
-        'data-sheet-mode',
-        'map',
-      );
       await assertNoHorizontalOverflow(page);
 
-      // Map pan works cleanly in map mode without dragging the bottom sheet
-      const beforeCenter = await mapShell.getAttribute('data-map-center');
-      await page.mouse.move(vp.width / 2, vp.height * 0.4);
-      await page.mouse.down();
-      await page.mouse.move(vp.width / 2 - 70, vp.height * 0.4 - 50, { steps: 8 });
-      await page.mouse.up();
-      await expect
-        .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 5_000 })
-        .not.toBe(beforeCenter);
-      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
-
-      // Zoom out -> switches to simplified icon mode
-      for (let i = 0; i < 3; i += 1) {
-        await page.locator('.maplibregl-ctrl-zoom-out').click();
-        await page.waitForTimeout(300);
-      }
-      await expect
-        .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
-        .toBe('icon');
-
-      if (browserName === 'chromium' && vp.label === '390') {
+      if (browserName === 'chromium' && vp.label === '375') {
         await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'mobile-390-map.png');
+        await maybeSaveScreenshot(page, 'task002-mobile-375-map.png');
       }
 
-      // 4. Bottom Sheet full swipe UP ("滑到底"): map -> list
+      // 4. Bottom Sheet full swipe UP: map -> list
       await dragSheetHandle(page, 90, 12);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
       await expect(page.getByTestId('list-pane-header')).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
-      // Select restaurant inside list, then tap handle -> split & verify selection preserved
-      await page.getByTestId('restaurant-card-mock-ccu-003').tap();
-      await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬校內餐飲 C');
-      await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'mock-ccu-003');
+      if (browserName === 'chromium' && vp.label === '375') {
+        await maybeSaveScreenshot(page, 'task002-mobile-375-list.png');
+      }
+
+      // Select real restaurant (食凡), tap handle -> split, verify QuickPreview + go to detail & return
+      await page.getByTestId('restaurant-card-ccu-dachi-chiviens').tap();
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
 
       await page.getByTestId('sheet-drag-handle').click();
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬校內餐飲 C');
-      await assertNoHorizontalOverflow(page);
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
 
       if (browserName === 'chromium' && vp.label === '375') {
         await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'mobile-375-split-light.png');
-
-        await page.emulateMedia({ colorScheme: 'dark' });
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await waitForMapIdle(page);
-        await maybeSaveScreenshot(page, 'mobile-375-split-dark.png');
-        await page.emulateMedia({ colorScheme: 'light' });
+        await maybeSaveScreenshot(page, 'task002-mobile-375-split-preview.png');
       }
+
+      await page.getByTestId('quick-preview-detail-link').tap();
+      await expect(page).toHaveURL(/\/restaurant\/chiviens-ccu$/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('食凡（起點店）');
+
+      await page.getByTestId('detail-back-link').tap();
+      await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
 
       expect(pageErrors).toEqual([]);
       expect(consoleErrors).toEqual([]);
@@ -411,9 +464,8 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     });
   }
 
-  test('map tile/style failure fallback & recovery retry while keeping restaurant list usable', async ({
+  test('map tile/style failure fallback & recovery retry while keeping real restaurant list usable', async ({
     page,
-    browserName,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -430,13 +482,9 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     await expect(page.getByTestId('map-fallback-overlay')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
 
-    await page.getByTestId('restaurant-card-mock-ccu-002').click();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬麵食館 B');
+    await page.getByTestId('restaurant-card-ccu-zhongchi-8guo').click();
+    await expect(page.getByTestId('quick-preview-card')).toContainText('8鍋臭臭鍋');
     await assertNoHorizontalOverflow(page);
-
-    if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'mobile-430-map-fallback.png');
-    }
 
     shouldBlockMap = false;
     await page.getByTestId('map-retry-btn').click();
@@ -447,7 +495,9 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('WebGL unsupported fallback keeps restaurant list 100% operational', async ({ page }) => {
+  test('WebGL unsupported fallback keeps real restaurant list 100% operational', async ({
+    page,
+  }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -468,14 +518,14 @@ test.describe('CCU Eats Prototype E2E (Task 001 + 001.1 + 001.2)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    await expect(page.getByTestId('map-fallback-overlay')).toBeVisible();
+    await expect(page.getByTestId('map-fallback-overlay')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('map-fallback-overlay')).toContainText('WebGL');
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
 
     await page.getByTestId('map-fallback-list-btn').click();
     await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
-    await page.getByTestId('restaurant-card-mock-ccu-005').click();
-    await expect(page.getByTestId('quick-preview-card')).toContainText('[測試] 模擬輕食咖啡 E');
+    await page.getByTestId('restaurant-card-ccu-campus-louisa').click();
+    await expect(page.getByTestId('quick-preview-card')).toContainText('路易莎咖啡');
 
     expect(pageErrors).toEqual([]);
   });

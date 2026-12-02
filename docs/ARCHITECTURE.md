@@ -136,19 +136,25 @@ OpenFreeMap 不提供路線規劃（Routing）API，且商業 Routing API 有計
 
 ```text
 ccu_eat/
-├── docs/                         # 產品與技術規格文件
+├── docs/                         # 產品與技術規格文件（含 DATA_COLLECTION_GUIDE.md）
+├── scripts/                      # Node 22 原生 CLI 工具（validate-data.ts、import-restaurants.ts）
 ├── data/
-│   ├── fixtures/                 # 明確標示之原型測試資料（不可混入正式資料）
-│   ├── dining-zones.json         # 小吃／中吃／大吃結構化區域座標與範圍定義
+│   ├── candidates/               # 待實地查證、衝突或邊界待確認候選餐廳（不進正式首頁）
+│   ├── fixtures/                 # 自動化測試與原型降級用模擬資料（不進 dist/）
+│   ├── templates/                # CSV / JSON 餐廳與菜單維護範本
+│   ├── dining-zones.json         # 小吃／中吃／大吃三層地理定義（Camera / Geometry / Label）
 │   ├── landmarks.json            # 中正大學必要參考地標
-│   └── restaurants.json          # 正式餐廳資料（第 2 週起由產品負責人查證填入）
+│   └── restaurants.json          # 正式已查證餐廳資料（SSOT）
 ├── public/                       # 靜態公開檔案（favicon 等）
 ├── src/
 │   ├── app/                      # 應用程式進入點、Router、Theme Provider
 │   ├── features/
-│   │   ├── map/                  # MapLibre 封裝、極簡樣式、WebGL 精靈圖示、降級 UI
-│   │   ├── restaurants/          # 清單、卡片、快速預覽、詳情頁、資料驗證與 Repository
-│   │   └── preferences/          # 本機偏好、收藏、同意紀錄與 LocalStorage 管理（後續）
+│   │   ├── map/                  # 懶載入 MapLibre 封裝、極簡樣式、WebGL 精靈、homeViewState
+│   │   ├── restaurants/
+│   │   │   ├── components/       # 清單、快速預覽與詳情頁模組（detail/*含 Lightbox）
+│   │   │   ├── data/             # Zod 正式 Schema、tagDictionary、單例快取 Repository
+│   │   │   └── domain/           # 純函式引擎（生活圈分類、跨午夜營業、90天新鮮度、驗證與匯入）
+│   │   └── preferences/          # 本機偏好、收藏與同意紀錄（Week 5）
 │   ├── shared/
 │   │   ├── components/ui/        # shadcn/ui 基礎元件
 │   │   ├── hooks/                # 系統主題、MediaQuery 等共用語意 Hooks
@@ -156,8 +162,8 @@ ccu_eat/
 │   └── styles/
 │       └── globals.css           # Tailwind v4、Apple/Airbnb Design Tokens、深淺色變數
 ├── tests/
-│   ├── e2e/                      # Playwright 跨尺寸、主題、連動與錯誤降級測試
-│   └── perf/                     # 獨立隔離之 30/50/100 點位效能壓測腳本（不進入 dist/）
+│   ├── e2e/                      # Playwright 跨尺寸、主題、連動、詳情頁與錯誤降級測試
+│   └── perf/                     # 隔離之 30/50/100 壓測與開發專用生活圈邊界對照頁（不進入 dist/）
 ├── AGENTS.md
 └── README.md
 ```

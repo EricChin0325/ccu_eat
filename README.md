@@ -3,14 +3,16 @@
 專為**國立中正大學（National Chung Cheng University）**學生打造的校園及延伸生活圈美食探索網站。
 
 > [!NOTE]
-> **目前階段**：已完成 **Task 001（Phase A 規格文件、Phase B 專案基礎、Phase C 最小可行互動原型、Phase D 跨瀏覽器自動化驗證）**，等待產品負責人成果驗收後進入 Week 2 正式資料與詳情頁開發。
+> **目前階段**：
+> - **Task 001 / 001.1 / 001.2**：已於 `main` 完成並通過產品負責人實體手機 **17/17 項全部驗收結案**（線上預覽：`https://ccu-eat.pages.dev/`）。
+> - **Task 002 Rev.2**（分支 `feat/task-002-restaurant-data`）：已完成三大生活圈手繪幾何定義與分類引擎、正式餐廳與菜單 Schema、受控標籤字典、`Asia/Taipei` 跨午夜營業推算引擎、`pnpm validate:data` 與匯入工具、首批 15 筆查證之真實中正周邊餐廳、正式餐廳詳細頁與 `CampusMap` 懶載入效能優化，待產品負責人審查實測預覽後決定合併。
 
 ---
 
 ## 核心目標（已確認）
 
 - 探索中正大學校內及延伸校園生活圈的餐廳（民雄市區暫不納入首版）。
-- 提供比一般地圖更貼近學生真實需求的餐廳資訊（價格區間、宵夜、多人聚餐、步行／電動腳踏車／機車交通時間與便利性、資料來源與查證日期）。
+- 提供比一般地圖更貼近學生真實需求的餐廳資訊（價格區間、宵夜與跨午夜時段、多人聚餐、步行／電動腳踏車／機車交通備註、資料來源與查證日期）。
 - 結合極簡互動地圖與清單雙向連動，搭配免登入本機個人化推薦，協助學生快速決定吃什麼。
 - 維持零營運成本、開源免費技術優先、Mobile First 且支援淺色／深色自動切換。
 
@@ -22,10 +24,11 @@
 | :--- | :--- |
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準與模組規劃 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收條件 |
-| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 餐廳 JSON / GeoJSON 資料結構、來源查證與 LocalStorage 規範 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-008）與方案取捨 |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度 |
+| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、受控標籤與查證規範 |
+| [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-010）與方案取捨 |
 
 ---
 
@@ -33,10 +36,10 @@
 
 - **前端框架與建置**：React 19 + TypeScript（strict）+ Vite + React Router v7（Declarative Mode）
 - **樣式與元件**：Tailwind CSS v4（最低瀏覽器基準：Safari 16.4+ / iOS Safari 16.4+、Chrome 111+、Firefox 128+）+ shadcn/ui + Lucide React
-- **地圖與圖資**：MapLibre GL JS + OpenFreeMap（版本控管極簡淺／深色樣式、獨立餐廳與地標圖層、分級異常降級）
-- **資料與本機個人化**：靜態 JSON / GeoJSON + Zod 結構驗證（允許缺漏未知值）+ LocalStorage
+- **地圖與圖資**：MapLibre GL JS（首頁以 `React.lazy` 動態載入，詳情頁零地圖下載）+ OpenFreeMap（版本控管極簡淺／深色樣式、三層級自適應 WebGL 標記、分級異常降級）
+- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data`
 - **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright（Chromium + WebKit）
-- **靜態部署**：開發期維持純靜態 `dist/` 平台中立（正式部署前拍板 Cloudflare Pages 或 Workers Static Assets）
+- **靜態部署**：純靜態 `dist/` 平台中立；目前透過 GitHub 私人儲存庫連動 Cloudflare Pages 免費方案提供測試預覽（含 `noindex, nofollow`）
 
 詳細選型理由、授權條款與瀏覽器相容性請參閱 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) 與 [docs/DECISIONS.md](./docs/DECISIONS.md)。
 
@@ -52,6 +55,12 @@ pnpm install
 
 # 啟動本機開發伺服器
 pnpm dev
+
+# 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
+pnpm validate:data
+
+# 匯入或更新餐廳資料（建議先加 --dry-run 檢視差異與人工查證保護衝突）
+pnpm import:data --input data/templates/restaurants-template.csv --dry-run
 
 # 程式碼風格檢查（ESLint）與排版檢查（Prettier）
 pnpm lint
@@ -77,7 +86,7 @@ pnpm test:e2e
 
 ## 地圖資料來源與授權署名
 
-本專案規劃使用開源地圖工具與開放地理資料，所有包含地圖的頁面皆須保留必要署名：
+所有包含地圖的頁面皆須保留必要署名（行動版採預設摺疊之精簡 `ⓘ` 按鈕，點擊展開完整連結）：
 
 - 地圖資料：`© OpenStreetMap contributors`（[ODbL](https://opendatacommons.org/licenses/odbl/)）
 - 向量圖磚架構：`OpenMapTiles`（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / BSD-3-Clause）
@@ -88,6 +97,6 @@ pnpm test:e2e
 
 ## 資料真實性原則
 
-- 嚴禁捏造任何真實餐廳資訊、餐點價格、營業時間、資料來源或學生評價。
-- 開發與技術驗證階段使用之模擬資料，必須存放於獨立測試目錄並於介面明確標示「測試資料」。
-- 正式上線餐廳資料皆須附帶資料來源與產品負責人最後查證日期。
+- 嚴禁捏造任何真實餐廳資訊、餐點價格、營業時間、交通分鐘數、資料來源、照片或學生評價。
+- 正式餐廳（`data/restaurants.json`）、待查證／衝突候選（`data/candidates/pending-restaurants.json`）與自動化測試模擬資料（`data/fixtures/mock-restaurants.json`）嚴格隔離，且 `dist/` 不打包任何模擬資料、壓測或除錯圖層。
+- 所有正式上線餐廳皆須附帶可追溯資料來源與最後查證日期，並由 90 天新鮮度檢查機制提醒覆查。

@@ -89,4 +89,23 @@
 
 ## ADR-008：零付費 API 的距離與交通時間估算
 - **狀態**：`[暫定方案]`（Week 3 實作前確認細節）
-- **決策方向**：首版不串接任何計費 Routing API；改以「Haversine 直線距離 × 道路曲折係數 + 交通方式速率模型」估算，並允許每家餐廳在 JSON 內填寫實地查證之覆寫時間與便利性備註；導航需求導向外部地圖連結，不儲存使用者精確 GPS 軌跡。
+- **決策方向**：首版不串接任何計費 Routing API；改以「Haversine 直線距離 × 道路曲折係數 + 交通方式速率模型」估算，並允許每家餐廳在 JSON 內填寫實地查證之覆寫時間與便利性備註；導航需求導向外部地圖連結，不儲存使用者精確 GPS 軌跡。在 Week 3 估算引擎未上線前，詳情頁嚴禁捏造距離與分鐘數，僅展示實地查證之交通便利性備註。
+
+---
+
+## ADR-009：生活圈三層地理模型分離（Camera Bounds / Zone Geometry / Label Anchor）與規則式分類引擎
+- **狀態**：`[已確認]`（Task 002-A 實作）
+- **決策**：
+  1. `data/dining-zones.json` 嚴格分離三組地理用途：`center / zoom / bounds`（僅供下拉導覽鏡頭跳轉）、`geometry` / `corridorLine`（GeoJSON `Polygon` / `LineString`，對齊產品負責人手繪標註圖與 OpenStreetMap 路網，僅供自動分類與開發期驗收對照）、`labelCoordinates`（僅供地圖低對比純文字標示）。
+  2. **正式首頁絕不渲染彩色生活圈多邊形色塊**；開發期邊界對照圖隔離於 `tests/perf/zone-preview.html`，不納入 `dist/` 建置。
+  3. 餐廳生活圈歸屬（`src/features/restaurants/domain/zoneClassification.ts`）依固定優先序判定：`manual_override` → `verified_local_info` → `geometry_match`（距邊界 `< 10m` 標註 `boundary_review`）→ `on_campus` → 距離受限之 `road_address_match` → `extended_area` / `needs_review`，絕不以盲目最近中心點強行指派。
+
+---
+
+## ADR-010：詳情頁零地圖下載拆包（React.lazy）與單例快取資料讀取層
+- **狀態**：`[已確認]`（Task 002-F / 002-G 實作）
+- **決策**：
+  1. 將 `CampusMap`（含 `maplibre-gl` 與 `maplibre-gl.css`）改以 `React.lazy` 動態載入，確保使用者直接透過分享網址開啟 `/restaurant/:slug` 時完全不下載 ~1 MB 地圖引擎 JS 與 ~70 KB 地圖 CSS。
+  2. 將 `loadProductionRestaurants()`（`data/restaurants.json`）與 `loadPrototypeRestaurants()`（`data/fixtures/mock-restaurants.json`）分離為獨立模組，使正式建置產物 `dist/` 零模擬資料殘留；並以模組單例快取 Zod 解析結果，消除跨頁切換重複驗證成本。
+  3. 透過輕量記憶體狀態層（`src/features/map/homeViewState.ts`）保留首頁地圖中心、縮放、選取餐廳、Bottom Sheet 模式、啟用生活圈與清單捲動位置，達成「首頁 ↔ 詳細頁」無縫往返體驗。
+
