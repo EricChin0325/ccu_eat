@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CuisineTagIdSchema, DiningOccasionIdSchema, FlavorTagIdSchema } from './tagDictionary';
+import { CuisineTagIdSchema, DiningOccasionIdSchema, FlavorTagIdSchema } from './tagDictionary.ts';
 
 export const CampusZoneSchema = z.enum([
   'on_campus',

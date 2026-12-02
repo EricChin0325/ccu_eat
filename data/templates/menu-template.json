@@ -1,0 +1,33 @@
+{
+  "restaurantId": "ccu-dachi-example",
+  "lastVerifiedAt": "2026-12-01",
+  "sourceNote": "現場紙本菜單翻拍與逐項核對",
+  "menuPhotos": [
+    {
+      "id": "example-menu-photo-1",
+      "url": "/images/menus/example-menu-1.webp",
+      "type": "menu",
+      "alt": "範例店家完整紙本菜單",
+      "source": "團隊自拍",
+      "licenseStatus": "self_captured",
+      "capturedAt": "2026-12-01"
+    }
+  ],
+  "items": [
+    {
+      "id": "example-item-01",
+      "name": "招牌乾麵",
+      "category": "麵類",
+      "description": null,
+      "price": 65,
+      "options": [{ "name": "加麵", "priceDelta": 15 }],
+      "comboNote": null,
+      "photo": null,
+      "isSignature": true,
+      "isRecommended": false,
+      "recommendationReason": null,
+      "source": "現場菜單",
+      "lastVerifiedAt": "2026-12-01"
+    }
+  ]
+}

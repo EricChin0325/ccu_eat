@@ -1,4 +1,4 @@
-import type { Restaurant } from '../data/schema';
+import type { Restaurant } from '../data/schema.ts';
 
 /**
  * Centralized freshness threshold (tentative 90 days per Task 002 Rev.2 Section 5.4).

@@ -4,7 +4,7 @@ import type {
   DiningZone,
   GeoJsonPolygon,
   ZoneAssignment,
-} from '../data/schema';
+} from '../data/schema.ts';
 
 /**
  * Threshold in meters for flagging points sitting right on/near a hand-annotated

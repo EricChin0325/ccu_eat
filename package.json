@@ -18,7 +18,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "validate:data": "node scripts/validate-data.ts",
+    "import:data": "node scripts/import-restaurants.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
