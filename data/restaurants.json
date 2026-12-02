@@ -106,8 +106,102 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "來源有差異：iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00；官方部落格另列平日分段時段，待實地確認。"
     },
-    "signatureDishes": [],
-    "menu": null,
+    "signatureDishes": [
+      "碗裝餐盒（Bowl）",
+      "墨西哥捲餅（Burrito）",
+      "沙拉盒（Salad）",
+      "蜂蜜檸檬氣泡飲",
+      "鮮奶油蛋塔"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "chiviens-bowl",
+          "name": "碗裝餐盒（Bowl）",
+          "category": "套餐組合",
+          "description": "依自選主食與配料加購計價（外送平台人氣第 1 名）",
+          "price": null,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（2026-12-01）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "chiviens-burrito",
+          "name": "墨西哥捲餅（Burrito）",
+          "category": "套餐組合",
+          "description": "依自選主食與配料加購計價",
+          "price": null,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（2026-12-01）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "chiviens-honey-lemon",
+          "name": "蜂蜜檸檬氣泡飲（中）",
+          "category": "飲品（外送參考）",
+          "description": "外送平台公開參考價",
+          "price": 55,
+          "options": [
+            {
+              "name": "大杯",
+              "priceDelta": 15
+            }
+          ],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "chiviens-thai-tea",
+          "name": "泰式奶茶（中）",
+          "category": "飲品（外送參考）",
+          "description": "外送平台公開參考價",
+          "price": 60,
+          "options": [
+            {
+              "name": "大杯",
+              "priceDelta": 10
+            }
+          ],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "chiviens-tart",
+          "name": "鮮奶油蛋塔",
+          "category": "點心（外送參考）",
+          "description": "外送平台公開參考價",
+          "price": 55,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "chiviens-mochi-tart",
+          "name": "麻糬蛋塔",
+          "category": "點心（外送參考）",
+          "description": "外送平台公開參考價",
+          "price": 60,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "主餐碗裝餐盒與捲餅為客製配料計價，未推估固定單價；飲品與點心為外送平台參考價（非店內實價）。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -147,6 +241,13 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "Uber Eats 食凡起點店公開頁面",
+          "url": "https://www.ubereats.com/tw/store/%E9%A3%9F%E5%87%A1-%E8%B5%B7%E9%BB%9E%E5%BA%97/FdKM38RGVomS8wyOJqOE3w",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "僅查證品項與外送參考價，主餐依選項計價，店內實價待實地確認。"
         }
       ],
       "fieldSources": {
@@ -227,21 +328,181 @@
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
-    "hoursSummary": null,
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 20,
+      "typicalMealRange": {
+        "min": 95,
+        "max": 145,
+        "isEstimated": true,
+        "priceSource": "delivery_reference",
+        "basis": "依 Foodpanda／Uber Eats 外送參考價（10 顆鍋貼／水餃 $95 + 湯品 $50）估算，店內實價通常較低，待實地核對。",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "目前標示為外送平台參考價（非店內門市實價），實際價格以嘉義中大店現場為準。"
+    },
+    "hoursSummary": "週一至週四 11:30–13:30、16:30–19:00；週五 11:30–13:30；週末公休（跨平台時段有差異待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "unknown",
-      "regular": null,
-      "closedDaysLabel": null,
+      "status": "conflict",
+      "regular": {
+        "0": null,
+        "1": [
+          {
+            "open": "11:30",
+            "close": "13:30"
+          },
+          {
+            "open": "16:30",
+            "close": "19:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "11:30",
+            "close": "13:30"
+          },
+          {
+            "open": "16:30",
+            "close": "19:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "11:30",
+            "close": "13:30"
+          },
+          {
+            "open": "16:30",
+            "close": "19:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "11:30",
+            "close": "13:30"
+          },
+          {
+            "open": "16:30",
+            "close": "19:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "11:30",
+            "close": "13:30"
+          }
+        ],
+        "6": null
+      },
+      "closedDaysLabel": "週六、週日公休（待實地確認）",
       "specialDates": [],
-      "temporaryClosure": null,
-      "seasonalNote": null,
-      "verifiedAt": null,
-      "sourceNote": "尚未取得本門市最新公開營業時間，待實地確認"
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "Google 商家資訊標示週一至週四 11:30–13:30、16:30–19:00、週五 11:30–13:30；Uber Eats 曾顯示週一與週三 11:30–19:30，時段待實地核對。"
     },
-    "signatureDishes": [],
-    "menu": null,
+    "signatureDishes": [
+      "招牌鍋貼",
+      "招牌水餃",
+      "韓式辣味鍋貼",
+      "紅油珍珠抄手",
+      "酸辣湯"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "8way-potsticker-sig",
+          "name": "招牌鍋貼（10 顆）",
+          "category": "鍋貼（外送參考）",
+          "price": 95,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-potsticker-spicy",
+          "name": "韓式辣味鍋貼（10 顆）",
+          "category": "鍋貼（外送參考）",
+          "price": 95,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-potsticker-veg",
+          "name": "新蔬食鍋貼（10 顆）",
+          "category": "鍋貼（外送參考）",
+          "description": "植物肉與高麗菜內餡",
+          "price": 100,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-dumpling-sig",
+          "name": "招牌水餃（10 顆）",
+          "category": "水餃（外送參考）",
+          "price": 95,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-wonton-chili",
+          "name": "紅油珍珠抄手（8 顆）",
+          "category": "抄手（外送參考）",
+          "price": 83,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-soup-hot-sour",
+          "name": "酸辣湯",
+          "category": "湯品（外送參考）",
+          "price": 50,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda／Uber Eats（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-kimchi",
+          "name": "黃金泡菜",
+          "category": "小菜（外送參考）",
+          "price": 40,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda／Uber Eats（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8way-soymilk",
+          "name": "香濃豆漿（有糖／無糖）",
+          "category": "飲品（外送參考）",
+          "price": 30,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda／Uber Eats（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "菜單品項與價格來自 Foodpanda 與 Uber Eats 外送平台公開頁（外送參考價，非店內實價）。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -273,6 +534,20 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "Foodpanda 八方雲集（嘉義中大店）",
+          "url": "https://www.foodpanda.com.tw/restaurant/en88/ba-fang-yun-ji-jia-yi-zhong-da-dian",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "查證外送參考價目與品項，非店內實價。"
+        },
+        {
+          "label": "Uber Eats 八方雲集（嘉義中大店）",
+          "url": "https://www.ubereats.com/tw/store/%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86-%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97s/8p8xSsNwVeeiK808gEMXZA",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "交叉查證抄手、湯品、飲品外送參考價與營業時段。"
         }
       ],
       "fieldSources": {
@@ -283,14 +558,16 @@
           "note": "現行公開平台為神農路89號，早期網頁曾標81號，待實地確認門牌"
         },
         "openingHours": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認門市營業時間"
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Google 商家資訊 / Uber Eats / Foodpanda",
+          "note": "Google 與 Uber Eats 營業時段有差異，標示時段待核對。"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認門市菜單價位"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Foodpanda / Uber Eats 外送參考價",
+          "note": "外送平台參考價，店內實價待實地補完。"
         },
         "contact": {
           "verificationStatus": "web_verified",
@@ -350,21 +627,174 @@
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
-    "hoursSummary": null,
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 30,
+      "typicalMealRange": {
+        "min": 60,
+        "max": 135,
+        "isEstimated": true,
+        "priceSource": "delivery_reference",
+        "basis": "依 Uber Eats 公開外送參考價（吐司／堡類 $60–$110、炒泡麵／鍋燒麵 $120–$135）估算，非店內實價。",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "外送平台參考價（非店內門市實價），實際價格以神農路門市菜單為準。"
+    },
+    "hoursSummary": "每日約 06:30–14:30（外送平台標示 07:00–14:00，開打烊待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "unknown",
-      "regular": null,
-      "closedDaysLabel": null,
+      "status": "conflict",
+      "regular": {
+        "0": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ]
+      },
+      "closedDaysLabel": "無固定公休日（依現場公告）",
       "specialDates": [],
-      "temporaryClosure": null,
-      "seasonalNote": null,
-      "verifiedAt": null,
-      "sourceNote": "門市實際營業時間待實地確認"
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "Google 商家資訊標示每日 06:30–14:30；Uber Eats 外送接單時段為週日至週五 07:00–14:00、週六 07:30–14:00，現場時段待核對。"
     },
-    "signatureDishes": [],
-    "menu": null,
+    "signatureDishes": [
+      "和風烤雞腿米香堡",
+      "鄉村雞柳拼盤",
+      "台式炒泡麵",
+      "鍋燒意麵",
+      "茄汁肉醬麵"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "lamorning-riceburger",
+          "name": "和風烤雞腿米香堡",
+          "category": "米香堡類（外送參考）",
+          "price": 105,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-porkburger",
+          "name": "里肌燒肉堡",
+          "category": "陽光堡（外送參考）",
+          "price": 90,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-chickenplatter",
+          "name": "鄉村雞柳拼盤",
+          "category": "輕食拼盤（外送參考）",
+          "price": 160,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-stirnoodle",
+          "name": "台式炒泡麵",
+          "category": "麵類（外送參考）",
+          "price": 130,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-potnoodle",
+          "name": "鍋燒意麵",
+          "category": "鍋燒麵類（外送參考）",
+          "price": 120,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-pasta",
+          "name": "茄汁肉醬麵",
+          "category": "義大利麵（外送參考）",
+          "price": 125,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-hashbrown-toast",
+          "name": "薯餅吐司",
+          "category": "吐司類（外送參考）",
+          "price": 70,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "lamorning-peanut-thick",
+          "name": "花生厚片",
+          "category": "厚片（外送參考）",
+          "price": 45,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "菜單品項與價格來自 Uber Eats 晨間廚房中正大學店公開頁（外送參考價，非店內實價）。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -396,6 +826,13 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "Uber Eats 晨間廚房中正大學店",
+          "url": "https://www.ubereats.com/tw/store/%E6%99%A8%E9%96%93%E5%BB%9A%E6%88%BF-%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97/A8dPIzHCX_a2R79_SRlc_g",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "查證外送參考品項與價格（非店內實價）及營業時段。"
         }
       ],
       "fieldSources": {
@@ -405,14 +842,16 @@
           "sourceLabel": "台灣Pay名冊 + OSM"
         },
         "openingHours": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認門市營業時間"
+          "verificationStatus": "conflict",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Google 商家資訊 / Uber Eats",
+          "note": "現場與外送時段差 30 分鐘，待實地確認。"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認門市菜單價位"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Uber Eats 外送參考價",
+          "note": "外送參考價，店內實價待補。"
         },
         "contact": {
           "verificationStatus": "web_verified",
@@ -420,7 +859,9 @@
           "sourceLabel": "公開目錄"
         }
       },
-      "conflictNotes": []
+      "conflictNotes": [
+        "Google 商家標示每日 06:30–14:30，Uber Eats 外送時段為 07:00–14:00（週六 07:30 起），且店內實價待實地確認。"
+      ]
     }
   },
   {
@@ -470,17 +911,58 @@
     },
     "typicalMealPrice": null,
     "pricing": null,
-    "hoursSummary": null,
+    "hoursSummary": "每日 07:00–14:30",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "unknown",
-      "regular": null,
-      "closedDaysLabel": null,
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "07:00",
+            "close": "14:30"
+          }
+        ]
+      },
+      "closedDaysLabel": "無固定公休日（依門市公告）",
       "specialDates": [],
-      "temporaryClosure": null,
-      "seasonalNote": null,
-      "verifiedAt": null,
-      "sourceNote": "門市實際營業時間與公休日待實地確認"
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "依 Google 公開商家資訊（早安山丘 中正大學店，神農路135號）。"
     },
     "signatureDishes": [],
     "menu": null,
@@ -524,9 +1006,10 @@
           "sourceLabel": "官方公告 + OSM"
         },
         "openingHours": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認門市營業時間與公休日"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-01",
+          "sourceLabel": "Google 公開商家資訊",
+          "note": "每日 07:00–14:30。"
         },
         "pricing": {
           "verificationStatus": "unverified",
@@ -589,7 +1072,19 @@
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 55,
+      "typicalMealRange": {
+        "min": 55,
+        "max": 90,
+        "isEstimated": true,
+        "priceSource": "delivery_reference",
+        "basis": "依 Foodpanda 公開外送參考價（特等茶 $55、奶霜系列 $65–$85、新品歐蕾 $80–$90）估算，非店內實價。",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "外送平台參考價（非店內實價）；另查你訂線上點餐頁標示自取買 5 送 1 活動（以門市公告為準）。"
+    },
     "hoursSummary": "參考時段約 11:00–21:00（開店時間待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -645,8 +1140,75 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "來源有差異：你訂 Nidin 門市頁標示 11:00–21:00，部分公開商家資訊標示 10:30–21:00，待實地確認。"
     },
-    "signatureDishes": [],
-    "menu": null,
+    "signatureDishes": [
+      "阿里山里佳甘露",
+      "日月潭紅玉",
+      "英倫奶霜",
+      "桃韻烏龍奶霜",
+      "經典伯爵可可歐蕾"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "presotea-alishan",
+          "name": "阿里山里佳甘露（L）",
+          "category": "特等茶（外送參考）",
+          "price": 55,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "presotea-ruby",
+          "name": "日月潭紅玉（L）",
+          "category": "特等茶（外送參考）",
+          "price": 55,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "presotea-cream-earl",
+          "name": "英倫奶霜（L）",
+          "category": "奶霜系列（外送參考）",
+          "price": 65,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "presotea-cream-oolong",
+          "name": "桃韻烏龍奶霜（L）",
+          "category": "奶霜系列（外送參考）",
+          "price": 65,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "presotea-cocoa-latte",
+          "name": "經典伯爵可可歐蕾（L）",
+          "category": "新品上市（外送參考）",
+          "price": 90,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Foodpanda 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "品項與價格來自 Foodpanda 鮮茶道中正大學店公開頁（外送參考價，非店內實價）。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -678,6 +1240,13 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "Foodpanda 鮮茶道（中正大學店）",
+          "url": "https://www.foodpanda.com.tw/restaurant/zol9/xian-cha-dao-zhong-zheng-da-xue-dian",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "查證外送參考價目、茶飲品項與食品業者登錄字號（Q-128408922-00061-6）。"
         }
       ],
       "fieldSources": {
@@ -1659,7 +2228,8 @@
       "occasions": [
         "lunch",
         "dinner",
-        "afternoon_tea"
+        "afternoon_tea",
+        "group_dining"
       ]
     },
     "typicalMealPrice": null,
@@ -1709,13 +2279,19 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": [],
+    "signatureDishes": [
+      "經典義大利麵",
+      "義式燉飯",
+      "法式歐姆飯",
+      "義式海鮮巧達鍋",
+      "蜜糖吐司"
+    ],
     "menu": null,
-    "groupDiningSuitable": null,
+    "groupDiningSuitable": true,
     "groupDining": {
-      "status": "unknown",
-      "hint": null,
-      "source": null
+      "status": "suitable",
+      "hint": "店內備有沙發座位、室內桌與戶外區，空間寬敞，適合同學聚餐與討論報告。",
+      "source": "518 公司簡介與公開食記（2026-12-01 查證）"
     },
     "servesLateNight": false,
     "travelSummary": null,
@@ -1816,7 +2392,19 @@
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 20,
+      "typicalMealRange": {
+        "min": 80,
+        "max": 160,
+        "isEstimated": true,
+        "priceSource": "delivery_reference",
+        "basis": "依 Uber Eats 外送參考價（鹹酥雞 $80、雞排 $90、配料單點 $20–$50）估算，現場夾取單價待實地確認。",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "目前為外送平台參考價（非攤位現場實價），現場夾取價格以升學一街攤位為準。"
+    },
     "hoursSummary": "週二至週日 18:00–隔日 02:00（週一公休）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -1867,8 +2455,109 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "跨午夜營業至凌晨 02:00；實際最後點餐時間待實地確認"
     },
-    "signatureDishes": [],
-    "menu": null,
+    "signatureDishes": [
+      "鹹酥雞",
+      "雞排",
+      "魷魚",
+      "雞軟骨",
+      "甜不辣",
+      "炸地瓜"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "caige-chicken",
+          "name": "鹹酥雞",
+          "category": "人氣精選（外送參考）",
+          "price": 80,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-chop",
+          "name": "雞排",
+          "category": "人氣精選（外送參考）",
+          "price": 90,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-squid",
+          "name": "魷魚",
+          "category": "人氣精選（外送參考）",
+          "price": 80,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-cartilage",
+          "name": "雞軟骨",
+          "category": "人氣精選（外送參考）",
+          "price": 80,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-tempura",
+          "name": "甜不辣",
+          "category": "精選炸物（外送參考）",
+          "price": 50,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-sweetpotato",
+          "name": "地瓜",
+          "category": "精選炸物（外送參考）",
+          "price": 50,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-greenbean",
+          "name": "四季豆",
+          "category": "精選炸物（外送參考）",
+          "price": 35,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "caige-tofu",
+          "name": "豆干",
+          "category": "單點（外送參考）",
+          "price": 20,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "Uber Eats 公開頁（外送參考價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "菜單品項與價格來自 Uber Eats 財哥鹹酥雞公開頁（外送參考價，非現場攤位實價）；另 Uber Eats 接單至 01:00，現場營業至 02:00。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -1900,6 +2589,13 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "交叉比對轉角位置與跨午夜營業時段"
+        },
+        {
+          "label": "Uber Eats 財哥鹹酥雞公開頁面",
+          "url": "https://www.ubereats.com/tw/store/%E8%B2%A1%E5%93%A5%E9%B9%B9%E9%85%A5%E9%9B%9E/nESTSrvbW1WpdpiZ0XgPhw",
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01",
+          "usageNote": "查證外送參考品項與價格（非現場實價），並確認 Google 商家名稱標註「未提供電話.線上點餐」。"
         }
       ],
       "fieldSources": {
@@ -2029,7 +2725,10 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": [],
+    "signatureDishes": [
+      "脆皮煎餃",
+      "各式炒麵"
+    ],
     "menu": null,
     "groupDiningSuitable": null,
     "groupDining": {
@@ -2062,6 +2761,14 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "GOMAJI 民雄早午餐介紹（123活力早餐屋）",
+          "url": "https://www.gomaji.com/blog/%E6%B0%91%E9%9B%84%E6%97%A9%E5%8D%88%E9%A4%90top7/",
+          "type": "public_directory",
+          "publishedAt": "2023-07-24",
+          "checkedAt": "2026-12-01",
+          "usageNote": "佐證熱門品項（煎餃、炒麵）與週二至週日 06:30–14:30 營業時段。"
         }
       ],
       "fieldSources": {
@@ -2434,11 +3141,24 @@
       ],
       "occasions": [
         "lunch",
-        "dinner"
+        "dinner",
+        "group_dining"
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 69,
+      "typicalMealRange": {
+        "min": 140,
+        "max": 280,
+        "isEstimated": true,
+        "priceSource": "estimated",
+        "basis": "依 2024 年 1 月與 7 月公開食記參考（主餐麵類約 $140–$280，2024-07 曾調漲 $20–$30），最新門市實價待實地確認。",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "參考 2024 年公開食記之店內消費區間（內用可免費加湯續麵、免費泡菜與珍珠奶茶自助）；最新菜單價格以門市現場為準。"
+    },
     "hoursSummary": "每日 11:00–14:00、17:00–19:00",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -2522,13 +3242,71 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊，晚餐打烊時間（19:00）建議實地確認"
     },
-    "signatureDishes": [],
-    "menu": null,
-    "groupDiningSuitable": null,
+    "signatureDishes": [
+      "大四喜牛肉麵",
+      "正宗牛肉麵",
+      "厚切豬排拉麵",
+      "奶黃流沙包"
+    ],
+    "menu": {
+      "items": [
+        {
+          "id": "dasixi-signature",
+          "name": "大四喜牛肉麵",
+          "category": "牛肉麵（2024 食記參考）",
+          "description": "含牛腩、牛腱、牛筋、牛肚；2024-01 原 $250、2024-07 食記提及調漲至 $280（最新實價待確認）",
+          "price": 280,
+          "options": [],
+          "comboNote": "內用免費加湯續麵、免費泡菜與珍奶自助",
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "2024-07 公開食記參考",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "dasixi-porkchop-ramen",
+          "name": "厚切豬排拉麵",
+          "category": "拉麵（2024 食記參考）",
+          "description": "附生菜沙拉（2024-01 食記參考價，可能隨調價異動）",
+          "price": 190,
+          "options": [],
+          "isSignature": true,
+          "isRecommended": false,
+          "source": "2024-01 公開食記參考",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "dasixi-custard-bun",
+          "name": "香菇造型奶黃流沙包",
+          "category": "點心（2024 食記參考）",
+          "price": 69,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "2024-01 公開食記參考",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "dasixi-springroll",
+          "name": "炸春捲",
+          "category": "炸物小菜（2024 食記參考）",
+          "price": 89,
+          "options": [],
+          "isSignature": false,
+          "isRecommended": false,
+          "source": "2024-01 公開食記參考",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "菜單價格來自 2024 年 1 月與 7 月公開食記，因店家曾調整價格，最新金額以現場菜單為準。"
+    },
+    "groupDiningSuitable": true,
     "groupDining": {
-      "status": "unknown",
-      "hint": null,
-      "source": null
+      "status": "suitable",
+      "hint": "具備 1 樓與 2 樓寬敞座位區，附門前路邊停車，適合多人與家庭聚餐（尖峰時段需白板登記候位）。",
+      "source": "2024 公開食記查證"
     },
     "servesLateNight": false,
     "travelSummary": null,
@@ -2555,6 +3333,22 @@
           "publishedAt": "2024",
           "checkedAt": "2026-12-01",
           "usageNote": "僅摘錄公開基本營業事實（地址、電話、營業時間）"
+        },
+        {
+          "label": "BrianViews 2024 旗艦店食記",
+          "url": "https://brianviews.com/chiayi_fourbeefnoodle/",
+          "type": "public_directory",
+          "publishedAt": "2024-01-15",
+          "checkedAt": "2026-12-01",
+          "usageNote": "參考餐點品項、內用自助特色與停車／座位資訊。"
+        },
+        {
+          "label": "cmeyy 2024-07 旗艦店食記",
+          "url": "https://cmeyy.tw/blog/post/20240703",
+          "type": "public_directory",
+          "publishedAt": "2024-07-03",
+          "checkedAt": "2026-12-01",
+          "usageNote": "確認 2024 年中曾調漲 $20–$30，標記需實地核對最新價目。"
         }
       ],
       "fieldSources": {

@@ -1,7 +1,8 @@
 {
   "metadata": {
     "purpose": "待實地查證、資料缺漏、來源衝突或位於生活圈邊界之候選餐廳清單（嚴格隔離，不發布至正式首頁地圖與清單）",
-    "updatedAt": "2026-12-01"
+    "updatedAt": "2026-12-01",
+    "secondRoundNote": "第二輪公開資料蒐集（Task 002.1-D）擴充大吃神農路／巷弄、中吃裕農路與周邊真實候選至 33 家，並複查 5 家永久歇業店家。"
   },
   "candidates": [
     {
@@ -11,9 +12,10 @@
       "knownInfo": {
         "addressHint": "神農路一帶（缺確實門牌號碼）",
         "phone": "0932-886-024",
-        "hoursHint": "17:00–01:30 或 17:00–02:00（跨來源有 30 分鐘差異）"
+        "hoursHint": "17:00–01:30 或 17:00–02:00（跨來源有 30 分鐘差異）",
+        "sourceHint": "第一輪公開名錄交叉比對"
       },
-      "reasonNotPublished": "缺乏確實門牌號碼與 OSM 精確座標，且跨來源打烊時間有差異，需實地定位並確認公休日。"
+      "reasonNotPublished": "缺乏確實門牌號碼與精確座標，且跨來源打烊時間有差異，需實地定位並確認公休日。"
     },
     {
       "name": "果真現打真果汁（中正大學店）",
@@ -22,7 +24,8 @@
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉神農一街5號",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "外送平台公開頁面"
       },
       "reasonNotPublished": "外送平台公開頁面曾顯示 2026-07-01 停業資訊，無法僅靠網路確認目前是否仍在營業，需實地確認。"
     },
@@ -33,20 +36,22 @@
       "knownInfo": {
         "addressHint": "大吃周邊（網路僅見 2016 年舊食記，無門牌與 OSM 點位）",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "歷史食記"
       },
       "reasonNotPublished": "缺乏近期營運證據、地址與座標，需實地確認是否仍存在與最新門牌。"
     },
     {
       "name": "隱客廳（Ink Hall）",
-      "candidateZone": "unclassified",
+      "candidateZone": "dachi",
       "status": "conflict",
       "knownInfo": {
-        "addressHint": "OSM 點位於裕農路 [120.46974, 23.55755]（中吃），但較新公開清單標示神農一街20號（大吃）",
-        "phone": null,
-        "hoursHint": null
+        "addressHint": "嘉義縣民雄鄉神農一街20號（第二輪食記與咖啡廳名錄皆標示神農一街20號，但 OSM 舊點位於裕農路 [120.46974, 23.55755]）",
+        "phone": "0915-156-830",
+        "hoursHint": "11:00–00:00（2023 食記參考，低消一杯飲料）",
+        "sourceHint": "yingoyingo 食記（2023-08-22）與 kakapengpeng 咖啡廳名錄"
       },
-      "reasonNotPublished": "位置來源明顯衝突（中吃裕農路 vs. 大吃神農一街），需實地確認是否搬遷或分店。"
+      "reasonNotPublished": "位置來源與 OSM 座標仍有衝突（神農一街20號 vs. 裕農路），需實地確認精確位置與現行營業時間。"
     },
     {
       "name": "豪記滷味",
@@ -55,7 +60,8 @@
       "knownInfo": {
         "addressHint": "OSM 節點位於升學路 [120.46872, 23.55888]（小吃），另有網頁標示神農一街5號（大吃），統編 21943483 保生街登記標示非營業中",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "OSM / 經濟部商工登記"
       },
       "reasonNotPublished": "地址與營業狀態跨來源衝突，需實地確認目前實際攤位位置與營業狀態。"
     },
@@ -66,7 +72,8 @@
       "knownInfo": {
         "addressHint": "大學路一段南側（OSM 座標 [120.46932, 23.55882]，位於小吃藍線廊帶內）",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "OSM / Foodpanda（https://www.foodpanda.com.tw/restaurant/f3yu/cheng-shi-huo-guo）"
       },
       "reasonNotPublished": "尚缺確實門牌號碼、電話與營業時間，需實地補完。"
     },
@@ -77,7 +84,8 @@
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉三興村大學路一段427號（OSM [120.46947, 23.55874]）",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "OSM"
       },
       "reasonNotPublished": "尚缺近期營業狀態、電話與營業時間確認。"
     },
@@ -88,9 +96,10 @@
       "knownInfo": {
         "addressHint": "神農二街巷弄（OSM [120.47088, 23.55664]）",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "woowa 寵物友善地圖（2026-07 仍有近期公開評論，招牌提及抹茶巴斯克）"
       },
-      "reasonNotPublished": "已有近期公開評論但尚缺確實門牌、電話與完整營業時間。"
+      "reasonNotPublished": "已確認 2026 年仍活躍營業，但尚缺確實門牌、電話與完整營業時間。"
     },
     {
       "name": "中正大學湖畔咖啡（Poco A Poco）",
@@ -99,9 +108,10 @@
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉大學路一段168號（中正大學校內，OSM [120.47150, 23.56115]）",
         "phone": "05-272-1676",
-        "hoursHint": "週一至週四 11:00–14:00、17:00–20:00；週五 11:00–14:10、17:00–20:00；週末公休"
+        "hoursHint": "週一至週四 11:00–14:00、17:00–20:00；週五 11:00–14:10、17:00–20:00；週末公休",
+        "sourceHint": "統編 99943278 / Google 公開商家資訊 / GOMAJI"
       },
-      "reasonNotPublished": "已初步查證（統編 99943278），保留為第二批校內優先上架候補，待確認 2026 學期最新菜單與營業時段。"
+      "reasonNotPublished": "已初步查證，保留為第二批校內優先上架候補，待確認 2026 學期最新菜單與營業時段。"
     },
     {
       "name": "21金小火鍋（民雄中正店）",
@@ -110,34 +120,323 @@
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉三興路103號（位於大吃南界三興路對側邊緣）",
         "phone": null,
-        "hoursHint": null
+        "hoursHint": null,
+        "sourceHint": "公開商家名錄"
       },
       "reasonNotPublished": "位於手繪大吃橘框南界（三興路）邊緣，待產品負責人確認歸屬大吃或延伸生活圈並補齊營業資訊。"
     },
     {
-      "name": "阿基鍋燒麵",
+      "name": "阿基鍋燒麵（中正大學店）",
       "candidateZone": "dachi_boundary_review",
       "status": "boundary_review",
       "knownInfo": {
-        "addressHint": "嘉義縣民雄鄉富農路117附2號（位於大吃東界富農路邊緣）",
-        "phone": null,
-        "hoursHint": null
+        "addressHint": "嘉義縣民雄鄉三興村富農路117附2號（位於大吃東界富農路邊緣）",
+        "phone": "05-272-2520",
+        "hoursHint": "週日至週四 11:00–14:00、17:00–20:30；週五 11:00–14:00、17:00–20:00；週六公休（Uber Eats 顯示週六亦有接單，待核對）",
+        "sourceHint": "Uber Eats（外送參考價鍋燒意麵/烏龍麵 $100–$130）"
       },
-      "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並補齊營業資訊。"
+      "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並核對週六是否營業。"
+    },
+    {
+      "name": "蔬芙 Sufood Salad（中正店）",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路83號1樓",
+        "phone": "0919-217-841",
+        "hoursHint": "週一至週五 11:30–13:30、17:30–19:30；週末公休",
+        "orderingUrl": "https://shop.ichefpos.com/store/aB8es9kZ/information",
+        "sourceHint": "經濟部商工登記（統編 88957485 核准設立）與 iCHEF 雲端餐廳"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃健康輕食候選，待實地確認精確座標與最新現場菜單價位後納入第二批上架。"
+    },
+    {
+      "name": "早叄早午餐",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路91號",
+        "phone": "05-272-0155",
+        "hoursHint": "週一至週日 08:00–14:30（公休日請參考官方 IG）",
+        "orderingUrl": "https://shop.ichefpos.com/store/rxtPdi0w/information",
+        "sourceHint": "iCHEF 雲端餐廳與 Google 公開商家資訊"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃早午餐候選，待實地定位精確座標、確認公休日與菜單價格。"
+    },
+    {
+      "name": "薩克廚房",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路93號",
+        "phone": "05-272-0886",
+        "hoursHint": "週一／四／日 11:30–14:00、17:30–20:00；週二 17:30–20:00；週三 12:00–14:00、17:30–20:00；週五六公休",
+        "orderingUrl": "https://shop.ichefpos.com/store/6GqrZskn/information",
+        "sourceHint": "iCHEF 雲端餐廳與 Google 公開商家資訊"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃簡餐／異國料理候選，待實地確認座標與最新價目表。"
+    },
+    {
+      "name": "ㄎㄎ韓食（ㅋㅋ한식）",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路71號",
+        "phone": "05-272-2729",
+        "hoursHint": "週一至週四、週日 11:00–14:00、17:00–20:00；週五六公休",
+        "sourceHint": "Google 公開商家資訊與 Uber Eats 歷史頁（外送已下架但門市仍標示營業）"
+      },
+      "reasonNotPublished": "Uber Eats 頁面顯示已停止外送接單，需實地確認神農路71號門市現況、精確座標與菜單價格。"
+    },
+    {
+      "name": "丼飽處 × 味自慢",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路148-1號",
+        "phone": "05-272-3085",
+        "hoursHint": "週一至週六 11:30–13:30、17:00–20:30；週日公休",
+        "sourceHint": "Google 公開商家資訊與公開食記（丼飯、咖哩飯、免費湯品飲料）"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃高人氣丼飯候選，待實地確認精確座標與菜單價格。"
+    },
+    {
+      "name": "ChillBowl 笑杯",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路148-3號",
+        "phone": "05-272-1515",
+        "hoursHint": "週一至週五 11:30–20:00；週日 17:00–20:00；週六公休",
+        "orderingUrl": "https://shop.ichefpos.com/store/d37e8yOC/information",
+        "sourceHint": "iCHEF 雲端餐廳與 Google 公開商家資訊"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃輕食碗裝餐盒候選，待實地確認座標與菜單價格。"
+    },
+    {
+      "name": "六妹的店（炒飯炒麵專賣）",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路135號",
+        "phone": "0933-277-542",
+        "hoursHint": "11:00–14:00、17:00–20:00（Uber Eats 顯示週日休，Google 顯示每日營業，待核對）",
+        "sourceHint": "Uber Eats 與公開食記"
+      },
+      "reasonNotPublished": "與早安山丘、中正鹹水雞同址神農路135號（不同時段或相鄰攤位），需實地確認確切店面位置與週日是否營業。"
+    },
+    {
+      "name": "不吃不可鹹水雞（民雄中正店）",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農路147號",
+        "phone": null,
+        "hoursHint": "每日 17:00–01:30（宵夜）",
+        "sourceHint": "Uber Eats 公開頁（套餐外送參考價 $180–$250、單點配菜 $25）"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃宵夜鹹水雞候選，待實地確認攤位座標、聯絡方式與現場單價。"
+    },
+    {
+      "name": "中正鹹水雞",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路135號",
+        "phone": "0906-646-998",
+        "hoursHint": "每日 17:30–00:00",
+        "sourceHint": "Google 公開商家資訊"
+      },
+      "reasonNotPublished": "與神農路135號日間店家共用門牌，需實地確認夜間攤位位置與菜單價格。"
+    },
+    {
+      "name": "a咖美食平價牛排",
+      "candidateZone": "dachi",
+      "status": "pending_coordinates",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農路（自由時報 2026-11-17 報導，缺確實門牌號碼）",
+        "phone": "05-272-0125",
+        "hoursHint": "週日至週五 16:30–22:00；週六公休",
+        "sourceHint": "自由時報 2026-11-17 報導與 Google 公開商家資訊（套餐約 $130 起，免費加麵與玉米濃湯飲料自助）"
+      },
+      "reasonNotPublished": "近期媒體報導確認仍在營業，但缺乏確實神農路門牌與精確座標，待實地補齊。"
+    },
+    {
+      "name": "地中海美食",
+      "candidateZone": "dachi",
+      "status": "pending_coordinates",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農路（大吃市，缺確實門牌號碼）",
+        "phone": "0911-196-137",
+        "hoursHint": "週一至週五 11:00–13:30、17:00–19:30；週末公休",
+        "sourceHint": "Google 公開商家資訊與學生食記（炒麵可加麵、無刺虱目魚簡餐）"
+      },
+      "reasonNotPublished": "缺乏確實門牌號碼與精確座標，需實地定位並確認最新菜單價位。"
+    },
+    {
+      "name": "洪媽媽泰式簡餐（棋食饗樂）",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農路186巷2之8號",
+        "phone": "0900-086-791",
+        "hoursHint": "週一至週四 11:00–14:00、17:00–20:00；週五 11:00–14:00；週末公休",
+        "sourceHint": "Google 公開商家資訊與 yingoyingo 食記"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃 186 巷泰式簡餐候選，待實地確認精確座標與現行價目。"
+    },
+    {
+      "name": "姊妹風味小火鍋",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農路186巷2-7號",
+        "phone": "05-272-2525",
+        "hoursHint": null,
+        "sourceHint": "數位福袋商圈資訊與在地美食名錄"
+      },
+      "reasonNotPublished": "尚缺近期營業時間、精確座標與最新營業狀態確認。"
+    },
+    {
+      "name": "港飲港食",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農一街10號附5號",
+        "phone": "0912-553-199",
+        "hoursHint": "每日 17:30–01:00（宵夜）",
+        "sourceHint": "Uber Eats 公開頁（冰火菠蘿油 $68、咖哩魚蛋 $95、叉燒炒麵 $160 外送參考價）"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃神農一街港式宵夜候選，待實地確認精確座標與現場價位。"
+    },
+    {
+      "name": "傻師傅湯包（神農店）",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農一街9號1樓",
+        "phone": "05-272-2819",
+        "hoursHint": null,
+        "sourceHint": "FooTinder 與公開食記"
+      },
+      "reasonNotPublished": "食記年代較早，需實地確認目前是否仍在神農一街9號營業、最新營業時間與價格。"
+    },
+    {
+      "name": "嘉農小館",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村神農一街13號",
+        "phone": null,
+        "hoursHint": null,
+        "sourceHint": "FooTinder 公開名錄"
+      },
+      "reasonNotPublished": "尚缺電話、營業時間、座標與近期營業狀態確認。"
+    },
+    {
+      "name": "白色山茶 Coffee & Tea",
+      "candidateZone": "dachi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農二街1-1號",
+        "phone": "0975-467-679",
+        "hoursHint": "週三至週五 13:00–21:00；週六 11:00–18:00；週日一二公休",
+        "orderingUrl": "https://shop.ichefpos.com/store/w2PiBvq1/information",
+        "sourceHint": "iCHEF 雲端餐廳與 Google 公開商家資訊"
+      },
+      "reasonNotPublished": "第二輪新發掘之大吃神農二街咖啡茶飲候選，待實地確認精確座標與菜單價格。"
+    },
+    {
+      "name": "CHEESE FUN",
+      "candidateZone": "zhongchi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村裕農路187號",
+        "phone": "05-272-3456",
+        "hoursHint": "週一 17:00–20:30；週二至週日 11:30–14:30、17:00–20:30",
+        "sourceHint": "Google 公開商家資訊（緊鄰 A-bao 189 號與 8 鍋 183 號）"
+      },
+      "reasonNotPublished": "第二輪新發掘之中吃裕農路餐廳候選，待實地確認精確座標與最新菜單價位。"
+    },
+    {
+      "name": "伊卓島",
+      "candidateZone": "zhongchi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村裕農一街3號",
+        "phone": "05-272-2889",
+        "hoursHint": "週一至週五 11:00–14:00、17:00–20:30；週末公休",
+        "sourceHint": "Google 公開商家資訊與 GOMAJI 中正周邊美食文章"
+      },
+      "reasonNotPublished": "第二輪新發掘之中吃裕農一街簡餐候選，待實地確認精確座標與最新菜單價位。"
+    },
+    {
+      "name": "Simple Fit 簡單瘦．健身餐",
+      "candidateZone": "zhongchi",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村裕農一街9號",
+        "phone": "0936-664-113",
+        "hoursHint": "週一至週五 11:00–13:30、17:00–19:00；週末公休",
+        "sourceHint": "Google 公開商家資訊與 1111 公司登記頁（佳人健身餐飲）"
+      },
+      "reasonNotPublished": "第二輪新發掘之中吃裕農一街健康餐盒候選，待實地確認精確座標與菜單價格。"
+    },
+    {
+      "name": "早餐好樂（中正大學店）",
+      "candidateZone": "dachi_boundary_review",
+      "status": "boundary_review",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村富農路89-3號",
+        "phone": "05-272-0273",
+        "hoursHint": "週二至週日 07:30–14:00；週一公休",
+        "sourceHint": "Google 公開商家資訊"
+      },
+      "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並補齊座標與菜單。"
+    },
+    {
+      "name": "凱樂家牛排火鍋（中正大學店）",
+      "candidateZone": "unclassified",
+      "status": "pending_coordinates",
+      "knownInfo": {
+        "addressHint": "中正大學周邊（Uber Eats 公開頁，缺確實門牌號碼）",
+        "phone": null,
+        "hoursHint": "每日 11:00–14:00、17:00–20:00（Uber Eats）",
+        "sourceHint": "Uber Eats 公開頁面（排餐、鐵板燒、火鍋）"
+      },
+      "reasonNotPublished": "缺乏確實門牌號碼、精確座標與店內實價，待實地定位確認生活圈歸屬。"
     }
   ],
   "excludedClosed": [
     {
       "name": "小羚火鍋",
-      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+      "addressHint": "嘉義縣民雄鄉三興村神農一街139號",
+      "checkedAt": "2026-12-01",
+      "reason": "第二輪複查 Google 公開商家資訊仍明確標示已永久歇業，持續排除不收錄。"
     },
     {
       "name": "鍋道一號",
-      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+      "addressHint": "嘉義縣民雄鄉大學路一段431號",
+      "checkedAt": "2026-12-01",
+      "reason": "第二輪複查 Google 公開商家資訊仍明確標示已永久歇業，持續排除不收錄。"
     },
     {
-      "name": "烤盤上",
-      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+      "name": "烤盤上異國風味餐盒（中正大學店）",
+      "addressHint": "中正大學周邊",
+      "checkedAt": "2026-12-01",
+      "reason": "第二輪複查 Google 公開商家資訊仍明確標示已永久歇業，持續排除不收錄。"
+    },
+    {
+      "name": "建康牛肉麵（Jiankang Beef Noodle Restaurant）",
+      "addressHint": "中正大學周邊",
+      "checkedAt": "2026-12-01",
+      "reason": "第二輪查證公開商家資訊標示已永久歇業，列入排除名單避免誤收。"
+    },
+    {
+      "name": "錢伯鹹水雞",
+      "addressHint": "神農路周邊",
+      "checkedAt": "2026-12-01",
+      "reason": "第二輪查證公開商家資訊標示已永久歇業，列入排除名單避免誤收。"
     }
   ]
 }
