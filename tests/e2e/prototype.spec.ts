@@ -204,12 +204,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002-desktop-1280-split-light.png');
+      await maybeSaveScreenshot(page, 'task002_1_desktop_1280_light.png');
     }
 
-    // Click 八方雲集 on the WebGL canvas ([120.47152, 23.55544])
+    // Click 八方雲集 bottom-anchored teardrop pin on the WebGL canvas ([120.47152, 23.55544])
     const markerPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-    await page.mouse.click(markerPt.x, markerPt.y);
+    await page.mouse.click(markerPt.x, markerPt.y - 12);
 
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-8way', {
       timeout: 5_000,
@@ -232,7 +232,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await waitForMapIdle(page);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002-desktop-1280-split-dark.png');
+      await maybeSaveScreenshot(page, 'task002_1_desktop_1280_dark.png');
     }
 
     await page.emulateMedia({ colorScheme: 'light' });
@@ -310,6 +310,18 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–15:30');
     await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
+
+    // Task 002.1-C: Official Google Maps Directions + Business Search links (zero raw lat,lng)
+    const abaoDirectionsHref = await page
+      .getByTestId('detail-directions-link')
+      .getAttribute('href');
+    const abaoPlaceHref = await page.getByTestId('detail-external-map-link').getAttribute('href');
+    expect(abaoDirectionsHref).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/,
+    );
+    expect(abaoDirectionsHref).not.toMatch(/destination=23\.\d+,120\.\d+/);
+    expect(abaoPlaceHref).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+    expect(abaoPlaceHref).not.toMatch(/query=23\.\d+,120\.\d+/);
     await assertNoHorizontalOverflow(page);
 
     // Performance check: direct visit to /restaurant/:slug downloads ZERO maplibre / CampusMap chunks!
@@ -320,7 +332,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     ).toEqual([]);
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task002-mobile-375-detail-complete-light.png', true);
+      await maybeSaveScreenshot(page, 'task002_1_detail_nav_mobile.png', true);
     }
 
     // Dark mode detail page
@@ -338,6 +350,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByTestId('detail-price-unknown')).toBeVisible();
     await expect(page.getByTestId('detail-contact-empty')).toBeVisible();
     await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
+    const mxbDirectionsHref = await page.getByTestId('detail-directions-link').getAttribute('href');
+    expect(mxbDirectionsHref).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/,
+    );
     await assertNoHorizontalOverflow(page);
 
     if (browserName === 'chromium') {
@@ -350,6 +366,13 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('財哥鹹酥雞');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('18:00–隔日 02:00');
     await expect(page.getByTestId('detail-address-conflict-badge')).toContainText('門牌待實地核對');
+    const caigeDirectionsHref = await page
+      .getByTestId('detail-directions-link')
+      .getAttribute('href');
+    expect(caigeDirectionsHref).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/,
+    );
+    expect(caigeDirectionsHref).not.toMatch(/destination=23\.\d+,120\.\d+/);
     await assertNoHorizontalOverflow(page);
 
     // 4. Invalid slug -> clean 404 screen & return home
@@ -419,7 +442,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       await page.getByTestId('zone-dropdown-trigger').tap();
       await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
-      await page.mouse.click(vp.width - 55, 190);
+      await page.mouse.click(vp.width - 24, 72);
       await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 
       // 2. Compact AttributionControl starts collapsed & opens cleanly above sheet
@@ -437,6 +460,53 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await dragSheetHandle(page, vp.height - 40);
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'map');
       await assertNoHorizontalOverflow(page);
+
+      // Task 002.1-B Regression: tapping WebGL markers in mobile map mode must NEVER scroll <main>
+      // or lift MobileBottomSheet leaving bottom whitespace!
+      await waitForMapIdle(page);
+      const assertCleanMapModeLayout = async (expectPreviewVisible: boolean) => {
+        const metrics = await page.evaluate(() => {
+          const main = document.querySelector('main');
+          const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+          const zone = document.querySelector('[data-testid="zone-dropdown-trigger"]');
+          const preview = document.querySelector('[data-testid="quick-preview-card"]');
+          return {
+            mainScrollTop: main?.scrollTop ?? -1,
+            docScrollTop: document.documentElement.scrollTop,
+            innerHeight: window.innerHeight,
+            sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
+            zoneTop: zone ? Math.round(zone.getBoundingClientRect().top) : -1,
+            previewBottom: preview ? Math.round(preview.getBoundingClientRect().bottom) : null,
+          };
+        });
+        expect(metrics.mainScrollTop, 'main.scrollTop must stay 0 in map mode').toBe(0);
+        expect(metrics.docScrollTop, 'document scrollTop must stay 0 in map mode').toBe(0);
+        expect(Math.abs(metrics.sheetTop - (metrics.innerHeight - 56))).toBeLessThanOrEqual(2);
+        expect(metrics.zoneTop).toBeGreaterThanOrEqual(48);
+        if (expectPreviewVisible) {
+          expect(metrics.previewBottom).not.toBeNull();
+          expect(metrics.previewBottom!).toBeLessThanOrEqual(metrics.sheetTop);
+        }
+      };
+
+      // Tap first pin (食凡 at [120.47195, 23.55471])
+      const chiviensPt = await projectLngLatToCanvasPoint(page, 120.47195, 23.55471);
+      await page.mouse.click(chiviensPt.x, chiviensPt.y - 12);
+      await expect(page.getByTestId('quick-preview-card')).toContainText('食凡（起點店）');
+      await waitForMapIdle(page);
+      await assertCleanMapModeLayout(true);
+
+      // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544])
+      const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
+      await page.mouse.click(bafangPt.x, bafangPt.y - 12);
+      await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集（嘉義中大店）');
+      await waitForMapIdle(page);
+      await assertCleanMapModeLayout(true);
+
+      // Close preview card cleanly -> sheet stays anchored at bottom peek
+      await page.getByTestId('quick-preview-close').click();
+      await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
+      await assertCleanMapModeLayout(false);
 
       // Task 001.2 regression: map pan works cleanly in map mode without dragging bottom sheet
       const beforeCenter = await mapShell.getAttribute('data-map-center');

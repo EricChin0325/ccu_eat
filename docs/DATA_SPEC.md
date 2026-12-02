@@ -159,7 +159,8 @@ export interface Restaurant {
 
 MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 - 座標順序固定為 `[lng, lat]`（注意：經度在前、緯度在後）。
-- 每個 Feature 的 `properties` 僅放入地圖渲染與連動所需之輕量欄位（`id`、`slug`、`name`、`zone`、`priceMin`、`priceMax`、`isOpenNow`、`isMockData`），保持圖層輕量高速。
+- 每個 Feature 的 `properties` 僅放入地圖渲染與連動所需之輕量欄位（`id`、`slug`、`name`、`shortName`、`displayName`、`zone`、`priceMin`、`priceMax`、`priceLabel`、`hasPrice`、`isMockData`），保持圖層輕量高速；無查證價位時 `hasPrice = false`、`priceLabel = ""`，地圖右側標籤自動省略第二行。
+- 外部導航與商家連結欄位（`contact.googlePlaceId`、`contact.googleMapsUrl`、`contact.googleMapsVerificationStatus`、`contact.googleMapsVerifiedAt`）採官方 Google Maps URL 規格（嚴禁捏造 Place ID），並可透過雙向 Excel 工具（詳見 [docs/EXCEL_MAINTENANCE_GUIDE.md](./EXCEL_MAINTENANCE_GUIDE.md)）批次查證與回寫。
 
 ---
 
