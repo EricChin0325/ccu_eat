@@ -317,9 +317,22 @@ export const RestaurantTransportSchema = z.object({
 
 export type RestaurantTransport = z.infer<typeof RestaurantTransportSchema>;
 
+export const GoogleMapsVerificationStatusSchema = z.enum([
+  'verified_place',
+  'query_fallback',
+  'coordinate_fallback',
+  'needs_review',
+]);
+
+export type GoogleMapsVerificationStatus = z.infer<typeof GoogleMapsVerificationStatusSchema>;
+
 export const RestaurantContactSchema = z.object({
   phone: z.string().min(1).nullable().optional(),
   externalMapUrl: z.string().url().nullable().optional(),
+  googlePlaceId: z.string().min(1).nullable().optional(),
+  googleMapsUrl: z.string().url().nullable().optional(),
+  googleMapsVerifiedAt: IsoDateSchema.nullable().optional(),
+  googleMapsVerificationStatus: GoogleMapsVerificationStatusSchema.nullable().optional(),
   officialUrl: z.string().url().nullable().optional(),
   orderingUrl: z.string().url().nullable().optional(),
 });

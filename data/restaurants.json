@@ -4,7 +4,10 @@
     "slug": "chiviens-ccu",
     "isMockData": false,
     "name": "食凡（起點店）",
-    "aliases": ["食凡中正大學店", "Chiviens"],
+    "aliases": [
+      "食凡中正大學店",
+      "Chiviens"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -21,16 +24,30 @@
     },
     "contact": {
       "phone": "05-272-2299",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55471,120.47195",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F",
       "officialUrl": "https://chiviens.blogspot.com/p/blog-page.html",
-      "orderingUrl": "https://shop.ichefpos.com/store/9eQK1SwI/information"
+      "orderingUrl": "https://shop.ichefpos.com/store/9eQK1SwI/information",
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["exotic", "healthy"],
+    "cuisineTypes": [
+      "exotic",
+      "healthy"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["exotic", "healthy"],
+      "cuisines": [
+        "exotic",
+        "healthy"
+      ],
       "flavors": [],
-      "occasions": ["lunch", "dinner", "off_peak"]
+      "occasions": [
+        "lunch",
+        "dinner",
+        "off_peak"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -39,13 +56,48 @@
       "timezone": "Asia/Taipei",
       "status": "conflict",
       "regular": {
-        "0": [{ "open": "11:30", "close": "20:00" }],
-        "1": [{ "open": "11:30", "close": "20:00" }],
-        "2": [{ "open": "11:30", "close": "20:00" }],
-        "3": [{ "open": "11:30", "close": "20:00" }],
-        "4": [{ "open": "11:30", "close": "20:00" }],
-        "5": [{ "open": "11:30", "close": "20:00" }],
-        "6": [{ "open": "11:30", "close": "20:00" }]
+        "0": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ]
       },
       "closedDaysLabel": null,
       "specialDates": [],
@@ -130,7 +182,9 @@
     "slug": "8way-ccu",
     "isMockData": false,
     "name": "八方雲集（嘉義中大店）",
-    "aliases": ["八方雲集 中正大學店"],
+    "aliases": [
+      "八方雲集 中正大學店"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -147,16 +201,30 @@
     },
     "contact": {
       "phone": "05-272-3386",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55544,120.47152",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F",
       "officialUrl": "https://www.8way.com.tw/store",
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["taiwanese_snacks", "noodles"],
+    "cuisineTypes": [
+      "taiwanese_snacks",
+      "noodles"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["taiwanese_snacks", "noodles"],
+      "cuisines": [
+        "taiwanese_snacks",
+        "noodles"
+      ],
       "flavors": [],
-      "occasions": ["lunch", "dinner", "quick_bite"]
+      "occasions": [
+        "lunch",
+        "dinner",
+        "quick_bite"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -240,7 +308,9 @@
     "slug": "lamorning-ccu",
     "isMockData": false,
     "name": "晨間廚房（民雄中正大學店）",
-    "aliases": ["晨間廚房 中正店"],
+    "aliases": [
+      "晨間廚房 中正店"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -257,16 +327,27 @@
     },
     "contact": {
       "phone": "05-272-0073",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55645,120.47146",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%99%A8%E9%96%93%E5%BB%9A%E6%88%BF%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-3%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%99%A8%E9%96%93%E5%BB%9A%E6%88%BF%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-3%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "occasions": [
+        "breakfast",
+        "lunch"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -347,7 +428,9 @@
     "slug": "morning-hill-ccu",
     "isMockData": false,
     "name": "早安山丘（嘉義中正大學店）",
-    "aliases": ["早安山丘 中正店"],
+    "aliases": [
+      "早安山丘 中正店"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -364,16 +447,26 @@
     },
     "contact": {
       "phone": "05-272-2392",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55695,120.47146",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F",
       "officialUrl": "http://www.morninghill.com.tw/news_view.php?id=614",
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast"]
+      "occasions": [
+        "breakfast"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -454,7 +547,9 @@
     "slug": "presotea-ccu",
     "isMockData": false,
     "name": "鮮茶道（中正大學店）",
-    "aliases": ["Presotea 中正店"],
+    "aliases": [
+      "Presotea 中正店"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -471,16 +566,27 @@
     },
     "contact": {
       "phone": "05-272-0970",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55655,120.47146",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E8%8C%B6%E9%81%93%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-1%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": "https://order.nidin.shop/menu/10042"
+      "orderingUrl": "https://order.nidin.shop/menu/10042",
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E8%8C%B6%E9%81%93%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-1%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["beverages"],
+    "cuisineTypes": [
+      "beverages"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["beverages"],
+      "cuisines": [
+        "beverages"
+      ],
       "flavors": [],
-      "occasions": ["afternoon_tea", "off_peak"]
+      "occasions": [
+        "afternoon_tea",
+        "off_peak"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -489,13 +595,48 @@
       "timezone": "Asia/Taipei",
       "status": "conflict",
       "regular": {
-        "0": [{ "open": "11:00", "close": "21:00" }],
-        "1": [{ "open": "11:00", "close": "21:00" }],
-        "2": [{ "open": "11:00", "close": "21:00" }],
-        "3": [{ "open": "11:00", "close": "21:00" }],
-        "4": [{ "open": "11:00", "close": "21:00" }],
-        "5": [{ "open": "11:00", "close": "21:00" }],
-        "6": [{ "open": "11:00", "close": "21:00" }]
+        "0": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "11:00",
+            "close": "21:00"
+          }
+        ]
       },
       "closedDaysLabel": null,
       "specialDates": [],
@@ -573,7 +714,10 @@
     "slug": "luchu-brunch",
     "isMockData": false,
     "name": "鹿初早午餐（Lu Chu Brunch）",
-    "aliases": ["鹿初早午餐", "Lu Chu Brunch"],
+    "aliases": [
+      "鹿初早午餐",
+      "Lu Chu Brunch"
+    ],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -590,16 +734,27 @@
     },
     "contact": {
       "phone": "05-272-2215",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55681,120.47263",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%B9%BF%E5%88%9D%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88Lu%20Chu%20Brunch%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9719%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%B9%BF%E5%88%9D%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88Lu%20Chu%20Brunch%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9719%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "occasions": [
+        "breakfast",
+        "lunch"
+      ]
     },
     "typicalMealPrice": {
       "min": 60,
@@ -624,12 +779,42 @@
       "timezone": "Asia/Taipei",
       "status": "conflict",
       "regular": {
-        "0": [{ "open": "07:00", "close": "14:00" }],
-        "1": [{ "open": "07:00", "close": "14:00" }],
-        "2": [{ "open": "07:00", "close": "14:00" }],
-        "3": [{ "open": "07:00", "close": "14:00" }],
-        "4": [{ "open": "07:00", "close": "14:00" }],
-        "5": [{ "open": "07:00", "close": "14:00" }],
+        "0": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "07:00",
+            "close": "14:00"
+          }
+        ],
         "6": []
       },
       "closedDaysLabel": "週六公休（週五待確認）",
@@ -815,16 +1000,27 @@
     },
     "contact": {
       "phone": "05-272-3636",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55664,120.47099",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["noodles"],
+    "cuisineTypes": [
+      "noodles"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["noodles"],
+      "cuisines": [
+        "noodles"
+      ],
       "flavors": [],
-      "occasions": ["lunch", "dinner"]
+      "occasions": [
+        "lunch",
+        "dinner"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -905,7 +1101,10 @@
     "slug": "abao-ccu",
     "isMockData": false,
     "name": "A-bao 阿寶早午餐（民雄中正大學店）",
-    "aliases": ["A-bao 中正店", "阿寶早餐"],
+    "aliases": [
+      "A-bao 中正店",
+      "阿寶早餐"
+    ],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -922,16 +1121,28 @@
     },
     "contact": {
       "phone": "05-272-0677",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55796,120.46975",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=A-bao%20%E9%98%BF%E5%AF%B6%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF189%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": "https://ordermorning.shop/login.php?shop_id=101"
+      "orderingUrl": "https://ordermorning.shop/login.php?shop_id=101",
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=A-bao%20%E9%98%BF%E5%AF%B6%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF189%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast", "lunch", "off_peak"]
+      "occasions": [
+        "breakfast",
+        "lunch",
+        "off_peak"
+      ]
     },
     "typicalMealPrice": {
       "min": 55,
@@ -956,13 +1167,48 @@
       "timezone": "Asia/Taipei",
       "status": "conflict",
       "regular": {
-        "0": [{ "open": "06:30", "close": "15:30" }],
-        "1": [{ "open": "06:30", "close": "15:30" }],
-        "2": [{ "open": "06:30", "close": "15:30" }],
-        "3": [{ "open": "06:30", "close": "15:30" }],
-        "4": [{ "open": "06:30", "close": "15:30" }],
-        "5": [{ "open": "06:30", "close": "15:30" }],
-        "6": [{ "open": "06:30", "close": "15:30" }]
+        "0": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "06:30",
+            "close": "15:30"
+          }
+        ]
       },
       "closedDaysLabel": null,
       "specialDates": [],
@@ -1114,7 +1360,9 @@
     "slug": "8guo-ccu",
     "isMockData": false,
     "name": "8鍋臭臭鍋（民雄中正店）",
-    "aliases": ["8鍋 中正店"],
+    "aliases": [
+      "8鍋 中正店"
+    ],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -1131,16 +1379,29 @@
     },
     "contact": {
       "phone": "05-272-0508",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55765,120.46975",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["hotpot"],
+    "cuisineTypes": [
+      "hotpot"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["hotpot"],
-      "flavors": ["warm_soup"],
-      "occasions": ["lunch", "dinner"]
+      "cuisines": [
+        "hotpot"
+      ],
+      "flavors": [
+        "warm_soup"
+      ],
+      "occasions": [
+        "lunch",
+        "dinner"
+      ]
     },
     "typicalMealPrice": {
       "min": 170,
@@ -1166,29 +1427,65 @@
       "status": "verified",
       "regular": {
         "0": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ],
         "1": [],
         "2": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ],
         "3": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ],
         "4": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ],
         "5": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ],
         "6": [
-          { "open": "11:00", "close": "14:30" },
-          { "open": "17:00", "close": "22:30" }
+          {
+            "open": "11:00",
+            "close": "14:30"
+          },
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
         ]
       },
       "closedDaysLabel": "週一公休",
@@ -1323,7 +1620,9 @@
     "slug": "samira-ccu",
     "isMockData": false,
     "name": "三米藍（Samira）",
-    "aliases": ["Samira"],
+    "aliases": [
+      "Samira"
+    ],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -1340,16 +1639,28 @@
     },
     "contact": {
       "phone": "05-272-1112",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55827,120.46977",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["exotic"],
+    "cuisineTypes": [
+      "exotic"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["exotic"],
+      "cuisines": [
+        "exotic"
+      ],
       "flavors": [],
-      "occasions": ["lunch", "dinner", "afternoon_tea"]
+      "occasions": [
+        "lunch",
+        "dinner",
+        "afternoon_tea"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1358,13 +1669,38 @@
       "timezone": "Asia/Taipei",
       "status": "verified",
       "regular": {
-        "0": [{ "open": "12:00", "close": "20:30" }],
-        "1": [{ "open": "12:00", "close": "20:30" }],
-        "2": [{ "open": "12:00", "close": "20:30" }],
+        "0": [
+          {
+            "open": "12:00",
+            "close": "20:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "12:00",
+            "close": "20:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "12:00",
+            "close": "20:30"
+          }
+        ],
         "3": [],
         "4": [],
-        "5": [{ "open": "12:00", "close": "20:30" }],
-        "6": [{ "open": "12:00", "close": "20:30" }]
+        "5": [
+          {
+            "open": "12:00",
+            "close": "20:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "12:00",
+            "close": "20:30"
+          }
+        ]
       },
       "closedDaysLabel": "週三、週四公休",
       "specialDates": [],
@@ -1438,7 +1774,9 @@
     "slug": "caige-fried-chicken",
     "isMockData": false,
     "name": "財哥鹹酥雞",
-    "aliases": ["中正財哥鹹酥雞"],
+    "aliases": [
+      "中正財哥鹹酥雞"
+    ],
     "operatingStatus": "open",
     "zone": "xiaochi",
     "zoneAssignment": {
@@ -1455,16 +1793,27 @@
     },
     "contact": {
       "phone": "0939-747-293",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55882,120.46869",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B2%A1%E5%93%A5%E9%B9%B9%E9%85%A5%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%8D%87%E5%AD%B8%E4%B8%80%E8%A1%9719%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B2%A1%E5%93%A5%E9%B9%B9%E9%85%A5%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%8D%87%E5%AD%B8%E4%B8%80%E8%A1%9719%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["fried_food"],
+    "cuisineTypes": [
+      "fried_food"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["fried_food"],
+      "cuisines": [
+        "fried_food"
+      ],
       "flavors": [],
-      "occasions": ["dinner", "late_night"]
+      "occasions": [
+        "dinner",
+        "late_night"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1473,13 +1822,43 @@
       "timezone": "Asia/Taipei",
       "status": "verified",
       "regular": {
-        "0": [{ "open": "18:00", "close": "02:00" }],
+        "0": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ],
         "1": [],
-        "2": [{ "open": "18:00", "close": "02:00" }],
-        "3": [{ "open": "18:00", "close": "02:00" }],
-        "4": [{ "open": "18:00", "close": "02:00" }],
-        "5": [{ "open": "18:00", "close": "02:00" }],
-        "6": [{ "open": "18:00", "close": "02:00" }]
+        "2": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "18:00",
+            "close": "02:00"
+          }
+        ]
       },
       "closedDaysLabel": "週一公休",
       "specialDates": [],
@@ -1557,7 +1936,9 @@
     "slug": "123-breakfast-ccu",
     "isMockData": false,
     "name": "123活力早餐屋",
-    "aliases": ["123早餐店"],
+    "aliases": [
+      "123早餐店"
+    ],
     "operatingStatus": "open",
     "zone": "xiaochi",
     "zoneAssignment": {
@@ -1574,16 +1955,27 @@
     },
     "contact": {
       "phone": "05-272-4567",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55894,120.46906",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=123%E6%B4%BB%E5%8A%9B%E6%97%A9%E9%A4%90%E5%B1%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5437%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=123%E6%B4%BB%E5%8A%9B%E6%97%A9%E9%A4%90%E5%B1%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5437%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "occasions": [
+        "breakfast",
+        "lunch"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1592,13 +1984,43 @@
       "timezone": "Asia/Taipei",
       "status": "verified",
       "regular": {
-        "0": [{ "open": "06:30", "close": "14:30" }],
+        "0": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
         "1": [],
-        "2": [{ "open": "06:30", "close": "14:30" }],
-        "3": [{ "open": "06:30", "close": "14:30" }],
-        "4": [{ "open": "06:30", "close": "14:30" }],
-        "5": [{ "open": "06:30", "close": "14:30" }],
-        "6": [{ "open": "06:30", "close": "14:30" }]
+        "2": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "06:30",
+            "close": "14:30"
+          }
+        ]
       },
       "closedDaysLabel": "週一公休",
       "specialDates": [],
@@ -1689,16 +2111,26 @@
     },
     "contact": {
       "phone": null,
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55866,120.46964",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BA%A5%E9%A6%99%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5423%E8%99%9F1%E6%A8%93",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BA%A5%E9%A6%99%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5423%E8%99%9F1%E6%A8%93",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": [
+      "breakfast"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": [
+        "breakfast"
+      ],
       "flavors": [],
-      "occasions": ["breakfast"]
+      "occasions": [
+        "breakfast"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1779,7 +2211,9 @@
     "slug": "louisa-coffee-ccu",
     "isMockData": false,
     "name": "路易莎咖啡（嘉義中正大學門市）",
-    "aliases": ["Louisa Coffee 中正大學店"],
+    "aliases": [
+      "Louisa Coffee 中正大學店"
+    ],
     "operatingStatus": "open",
     "zone": "on_campus",
     "zoneAssignment": {
@@ -1796,16 +2230,31 @@
     },
     "contact": {
       "phone": "05-272-2613",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.56074,120.47216",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F",
       "officialUrl": "https://www.louisacoffee.co/visit",
-      "orderingUrl": "https://order.nidin.shop/menu/27391"
+      "orderingUrl": "https://order.nidin.shop/menu/27391",
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["cafe", "beverages"],
+    "cuisineTypes": [
+      "cafe",
+      "beverages"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["cafe", "beverages"],
+      "cuisines": [
+        "cafe",
+        "beverages"
+      ],
       "flavors": [],
-      "occasions": ["breakfast", "lunch", "afternoon_tea", "off_peak"]
+      "occasions": [
+        "breakfast",
+        "lunch",
+        "afternoon_tea",
+        "off_peak"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1814,13 +2263,48 @@
       "timezone": "Asia/Taipei",
       "status": "verified",
       "regular": {
-        "0": [{ "open": "08:00", "close": "19:00" }],
-        "1": [{ "open": "07:00", "close": "21:00" }],
-        "2": [{ "open": "07:00", "close": "21:00" }],
-        "3": [{ "open": "07:00", "close": "21:00" }],
-        "4": [{ "open": "07:00", "close": "21:00" }],
-        "5": [{ "open": "07:00", "close": "21:00" }],
-        "6": [{ "open": "08:00", "close": "19:00" }]
+        "0": [
+          {
+            "open": "08:00",
+            "close": "19:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "07:00",
+            "close": "21:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "07:00",
+            "close": "21:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "07:00",
+            "close": "21:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "07:00",
+            "close": "21:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "07:00",
+            "close": "21:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "08:00",
+            "close": "19:00"
+          }
+        ]
       },
       "closedDaysLabel": null,
       "specialDates": [],
@@ -1910,7 +2394,9 @@
     "slug": "dasixi-beef-noodle",
     "isMockData": false,
     "name": "中正大四喜牛肉麵（旗艦店）",
-    "aliases": ["大四喜牛肉麵"],
+    "aliases": [
+      "大四喜牛肉麵"
+    ],
     "operatingStatus": "open",
     "zone": "extended_area",
     "zoneAssignment": {
@@ -1927,16 +2413,29 @@
     },
     "contact": {
       "phone": "05-272-2720",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55693,120.47525",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%9B%9B%E5%96%9C%E7%89%9B%E8%82%89%E9%BA%B5%EF%BC%88%E6%97%97%E8%89%A6%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E6%AD%A3%E7%BE%A9%E4%B8%80%E8%A1%9766%E8%99%9F",
       "officialUrl": null,
-      "orderingUrl": null
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%9B%9B%E5%96%9C%E7%89%9B%E8%82%89%E9%BA%B5%EF%BC%88%E6%97%97%E8%89%A6%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E6%AD%A3%E7%BE%A9%E4%B8%80%E8%A1%9766%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-01",
+      "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["noodles"],
+    "cuisineTypes": [
+      "noodles"
+    ],
     "featureTags": [],
     "tags": {
-      "cuisines": ["noodles"],
-      "flavors": ["warm_soup"],
-      "occasions": ["lunch", "dinner"]
+      "cuisines": [
+        "noodles"
+      ],
+      "flavors": [
+        "warm_soup"
+      ],
+      "occasions": [
+        "lunch",
+        "dinner"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1946,32 +2445,74 @@
       "status": "verified",
       "regular": {
         "0": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "1": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "2": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "3": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "4": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "5": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ],
         "6": [
-          { "open": "11:00", "close": "14:00" },
-          { "open": "17:00", "close": "19:00" }
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "19:00"
+          }
         ]
       },
       "closedDaysLabel": null,

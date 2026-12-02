@@ -37,6 +37,10 @@ import {
 import { getFlavorLabel, getOccasionLabel } from '@/features/restaurants/data/tagDictionary';
 import { evaluateDataFreshness } from '@/features/restaurants/domain/freshness';
 import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsPlaceUrl,
+} from '@/features/restaurants/domain/googleMapsLinks';
+import {
   evaluateOpeningStatus,
   getOpeningBadgeVariant,
 } from '@/features/restaurants/domain/openingHours';
@@ -66,12 +70,6 @@ function getGroupDiningText(restaurant: Restaurant): string {
   if (restaurant.groupDiningSuitable === true) return '適合多人聚餐';
   if (restaurant.groupDiningSuitable === false) return '偏向個人／小桌用餐';
   return '待實地確認座位配置';
-}
-
-function buildGoogleMapsFallbackUrl(restaurant: Restaurant): string {
-  if (restaurant.contact.externalMapUrl) return restaurant.contact.externalMapUrl;
-  const { lat, lng } = restaurant.coordinates;
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
 export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDetailPageProps) {
@@ -126,7 +124,8 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
   const freshnessReport = evaluateDataFreshness(restaurant, { now: evaluationTime });
 
-  const externalMapUrl = buildGoogleMapsFallbackUrl(restaurant);
+  const googleMapsPlace = buildGoogleMapsPlaceUrl(restaurant);
+  const googleMapsDirections = buildGoogleMapsDirectionsUrl(restaurant);
   const hasAnyTransportNote = Boolean(
     restaurant.transport?.walk?.note ||
     restaurant.transport?.ebike?.note ||
@@ -328,17 +327,45 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 )}
               <p className="mt-0.5 text-xs text-ink-muted">生活圈：{zoneLabel}</p>
 
-              <a
-                href={externalMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="detail-external-map-link"
-                className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
-              >
-                <Navigation className="h-3.5 w-3.5" />
-                <span>開啟外部地圖導航</span>
-                <ExternalLink className="h-3 w-3 opacity-85" />
-              </a>
+              <div className="mt-3.5 flex flex-col gap-2">
+                <a
+                  href={googleMapsDirections.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="detail-directions-link"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>
+                    {googleMapsDirections.isCoordinateFallback
+                      ? '以座標開啟 Google Maps 導航'
+                      : '開始 Google Maps 導航'}
+                  </span>
+                  <ExternalLink className="h-3 w-3 opacity-85" />
+                </a>
+
+                <a
+                  href={googleMapsPlace.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="detail-external-map-link"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-line bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-brand" />
+                  <span>
+                    {googleMapsPlace.isCoordinateFallback
+                      ? '以座標查看 Google Maps 位置（商家頁待確認）'
+                      : '在 Google Maps 查看商家'}
+                  </span>
+                  <ExternalLink className="h-3 w-3 text-ink-muted" />
+                </a>
+
+                {restaurant.contact.googleMapsVerificationStatus === 'needs_review' && (
+                  <p className="text-[11px] text-warning" data-testid="detail-maps-review-note">
+                    此店面 Google Maps 商家頁尚未完成實地核對，導航前建議確認店名與門牌。
+                  </p>
+                )}
+              </div>
 
               <div className="mt-4 border-t border-line-subtle pt-3.5">
                 <h3 className="text-xs font-semibold text-ink-muted">校園往返交通備註</h3>
