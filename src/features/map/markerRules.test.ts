@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   MARKER_ZOOM_THRESHOLDS,
-  buildRestaurantLabelSpriteId,
-  buildSharedIconSpriteId,
+  buildPinSpriteId,
   formatMapRestaurantName,
   getMarkerDisplayTier,
-  parseMarkerSpriteId,
+  parsePinSpriteId,
 } from './markerRules';
 
-describe('markerRules (zoom-adaptive restaurant markers)', () => {
+describe('markerRules (zoom-adaptive pin + right-side label markers)', () => {
   it('selects icon, compact, and detailed tiers strictly according to zoom thresholds', () => {
     expect(getMarkerDisplayTier(13.5)).toBe('icon');
     expect(getMarkerDisplayTier(MARKER_ZOOM_THRESHOLDS.COMPACT_NAME_MIN_ZOOM - 0.01)).toBe('icon');
@@ -26,24 +25,21 @@ describe('markerRules (zoom-adaptive restaurant markers)', () => {
     );
   });
 
-  it('encodes and decodes marker sprite IDs reliably', () => {
-    const iconId = buildSharedIconSpriteId('dark', true);
-    expect(parseMarkerSpriteId(iconId)).toEqual({
-      tier: 'icon',
+  it('encodes and decodes shared teardrop pin sprite IDs reliably', () => {
+    const darkSelected = buildPinSpriteId('dark', true);
+    expect(parsePinSpriteId(darkSelected)).toEqual({
       theme: 'dark',
       selected: true,
-      restaurantId: null,
     });
 
-    const detailedId = buildRestaurantLabelSpriteId('detailed', 'light', false, 'mock-ccu-001');
-    expect(parseMarkerSpriteId(detailedId)).toEqual({
-      tier: 'detailed',
+    const lightDefault = buildPinSpriteId('light', false);
+    expect(parsePinSpriteId(lightDefault)).toEqual({
       theme: 'light',
       selected: false,
-      restaurantId: 'mock-ccu-001',
     });
 
-    expect(parseMarkerSpriteId('unrelated-sprite')).toBeNull();
-    expect(parseMarkerSpriteId('ccu-m:unknown:light:def:id')).toBeNull();
+    expect(parsePinSpriteId('unrelated-sprite')).toBeNull();
+    expect(parsePinSpriteId('ccu-pin:blue:def')).toBeNull();
+    expect(parsePinSpriteId('ccu-pin:light:hover')).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import {
   type Restaurant,
   type RestaurantDatasetResult,
 } from './schema';
+import { formatMapRestaurantName } from '@/features/map/markerRules';
 import { getCuisineLabel } from './tagDictionary';
 
 export interface RestaurantGeoJsonFeature {
@@ -22,8 +23,11 @@ export interface RestaurantGeoJsonFeature {
     id: string;
     slug: string;
     name: string;
+    shortName: string;
+    displayName: string;
     zone: string;
     isMockData: boolean;
+    hasPrice: boolean;
     priceMin: number | null;
     priceMax: number | null;
     priceLabel: string;
@@ -239,6 +243,7 @@ export function toRestaurantsGeoJson(
     type: 'FeatureCollection',
     features: restaurants.map((restaurant) => {
       const range = getEffectiveMealRange(restaurant);
+      const hasPrice = Boolean(range);
       return {
         type: 'Feature',
         geometry: {
@@ -249,11 +254,15 @@ export function toRestaurantsGeoJson(
           id: restaurant.id,
           slug: restaurant.slug,
           name: restaurant.name,
+          shortName: formatMapRestaurantName(restaurant.name, 10),
+          displayName: formatMapRestaurantName(restaurant.name, 14),
           zone: restaurant.zone,
           isMockData: restaurant.isMockData,
+          hasPrice,
           priceMin: range?.min ?? null,
           priceMax: range?.max ?? null,
-          priceLabel: formatRestaurantPrice(restaurant, '待查證', { compact: true }),
+          // Omit second line cleanly on map markers when price is unknown; keep delivery-reference explicit when known
+          priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '', { compact: true }) : '',
           isSelected: restaurant.id === selectedRestaurantId,
         },
       };

@@ -97,9 +97,10 @@ describe('restaurantRepository', () => {
     expect(mixed.warnings).toHaveLength(3);
   });
 
-  it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], priceLabel and isSelected', () => {
+  it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and omits unknown priceLabel', () => {
     const { restaurants } = loadProductionRestaurants();
     const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
+    const maixiangbao = getRestaurantBySlug(restaurants, 'maixiangbao-ccu')!;
     const geojson = toRestaurantsGeoJson(restaurants, abao.id);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);
@@ -107,8 +108,16 @@ describe('restaurantRepository', () => {
     expect(abaoFeature?.geometry.type).toBe('Point');
     expect(abaoFeature?.geometry.coordinates[0]).toBeGreaterThan(120);
     expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
+    expect(abaoFeature?.properties.hasPrice).toBe(true);
     expect(abaoFeature?.properties.priceLabel).toBe('$55–$110 外送參考');
     expect(abaoFeature?.properties.isSelected).toBe(true);
+    expect(abaoFeature?.properties.shortName.length).toBeLessThanOrEqual(10);
+    expect(abaoFeature?.properties.displayName.length).toBeLessThanOrEqual(14);
+
+    // Unknown price restaurants emit hasPrice=false and empty priceLabel so map markers omit 2nd line cleanly
+    const unknownPriceFeature = geojson.features.find((f) => f.properties.id === maixiangbao.id);
+    expect(unknownPriceFeature?.properties.hasPrice).toBe(false);
+    expect(unknownPriceFeature?.properties.priceLabel).toBe('');
   });
 
   it('loads valid CCU campus anchor landmarks', () => {

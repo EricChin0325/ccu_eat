@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { AlertTriangle, List, RefreshCw, WifiOff } from 'lucide-react';
@@ -23,8 +23,8 @@ import {
   detectWebGLSupport,
   type MapHealthState,
 } from './mapHealth';
-import { ensureSharedIconSprites, registerMissingMarkerSprite } from './markerImages';
-import { MARKER_ZOOM_THRESHOLDS, getMarkerDisplayTier } from './markerRules';
+import { ensureSharedPinSprites, registerMissingPinSprite } from './markerImages';
+import { MARKER_ZOOM_THRESHOLDS, buildPinSpriteId, getMarkerDisplayTier } from './markerRules';
 import { buildMinimalMapStyle } from './styleBuilder';
 import { CCU_DEFAULT_VIEWPORT, CCU_MAP_BOUNDS, DEFAULT_TILE_SOURCE } from './tileSource';
 
@@ -57,16 +57,18 @@ const LANDMARKS_SOURCE_ID = 'ccu-landmarks-source';
 const DINING_ZONES_SOURCE_ID = 'ccu-dining-zones-source';
 const RESTAURANTS_SOURCE_ID = 'ccu-restaurants-source';
 
-export const RESTAURANTS_ICON_LAYER_ID = 'ccu-restaurants-icon';
-export const RESTAURANTS_COMPACT_LAYER_ID = 'ccu-restaurants-compact';
-export const RESTAURANTS_DETAILED_LAYER_ID = 'ccu-restaurants-detailed';
-export const RESTAURANTS_SELECTED_LAYER_ID = 'ccu-restaurants-selected';
+export const RESTAURANTS_PIN_LAYER_ID = 'ccu-restaurants-pin-base';
+export const RESTAURANTS_COMPACT_LABEL_LAYER_ID = 'ccu-restaurants-label-compact';
+export const RESTAURANTS_DETAILED_LABEL_LAYER_ID = 'ccu-restaurants-label-detailed';
+export const RESTAURANTS_SELECTED_PIN_LAYER_ID = 'ccu-restaurants-selected-pin';
+export const RESTAURANTS_SELECTED_LABEL_LAYER_ID = 'ccu-restaurants-selected-label';
 
 const INTERACTIVE_RESTAURANT_LAYERS = [
-  RESTAURANTS_SELECTED_LAYER_ID,
-  RESTAURANTS_DETAILED_LAYER_ID,
-  RESTAURANTS_COMPACT_LAYER_ID,
-  RESTAURANTS_ICON_LAYER_ID,
+  RESTAURANTS_SELECTED_PIN_LAYER_ID,
+  RESTAURANTS_SELECTED_LABEL_LAYER_ID,
+  RESTAURANTS_PIN_LAYER_ID,
+  RESTAURANTS_DETAILED_LABEL_LAYER_ID,
+  RESTAURANTS_COMPACT_LABEL_LAYER_ID,
 ] as const;
 
 function syncDatasetAttributes(shell: HTMLDivElement | null, map: maplibregl.Map): MapViewport {
@@ -96,7 +98,7 @@ function attachIndependentOverlayLayers(
   selectedRestaurantId: string | null,
   theme: ResolvedTheme,
 ): void {
-  ensureSharedIconSprites(map, theme);
+  ensureSharedPinSprites(map, theme);
 
   const landmarkGeoJson = toLandmarksGeoJson(landmarks);
   const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
@@ -127,6 +129,10 @@ function attachIndependentOverlayLayers(
   }
 
   const isDark = theme === 'dark';
+  const labelPrimaryColor = isDark ? '#FF9A90' : '#B83329';
+  const labelSelectedColor = isDark ? '#FFD1CC' : '#9E1F17';
+  const labelPriceColor = isDark ? '#C5CEDB' : '#475569';
+  const labelHaloColor = isDark ? 'rgba(13, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.96)';
 
   // 1. Campus anchor landmarks (low-contrast reference dots + labels)
   if (!map.getLayer('ccu-landmarks-dot')) {
@@ -189,16 +195,18 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3a. Tier 1 Base Layer: Simplified circular fork/knife icon (sole marker at zoom < 14.6,
-  // and automatic collision fallback when crowded restaurants suppress text labels at higher zooms)
-  if (!map.getLayer(RESTAURANTS_ICON_LAYER_ID)) {
+  // 3a. Base Location Pin Layer (ALL unselected restaurants):
+  // Bottom-anchored teardrop pin locks its pointed tip strictly onto exact [lng, lat] across all zooms.
+  if (!map.getLayer(RESTAURANTS_PIN_LAYER_ID)) {
     map.addLayer({
-      id: RESTAURANTS_ICON_LAYER_ID,
+      id: RESTAURANTS_PIN_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
       filter: ['!=', ['get', 'isSelected'], true],
       layout: {
-        'icon-image': `ccu-m:icon:${theme}:def`,
+        'icon-image': buildPinSpriteId(theme, false),
+        'icon-anchor': 'bottom',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.74, 14.6, 0.92, 15.6, 1.0],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'symbol-sort-key': 10,
@@ -206,60 +214,119 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3b. Tier 2 Medium Zoom (`14.6 <= zoom < 15.4`): Single-line compact restaurant name pill
-  // Native WebGL collision hides overlapping neighbors so they stay cleanly visible as Tier 1 icons
-  if (!map.getLayer(RESTAURANTS_COMPACT_LAYER_ID)) {
+  // 3b. Tier 2 Medium Zoom (`14.6 <= zoom < 15.4`): Right-side single-line restaurant name beside pin
+  // Native WebGL collision hides overlapping text while keeping every teardrop pin cleanly visible.
+  if (!map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
     map.addLayer({
-      id: RESTAURANTS_COMPACT_LAYER_ID,
+      id: RESTAURANTS_COMPACT_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
       minzoom: MARKER_ZOOM_THRESHOLDS.COMPACT_NAME_MIN_ZOOM,
       maxzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
       filter: ['!=', ['get', 'isSelected'], true],
       layout: {
-        'icon-image': ['concat', `ccu-m:compact:${theme}:def:`, ['get', 'id']],
-        'icon-allow-overlap': false,
-        'icon-padding': 3,
+        'text-field': ['get', 'shortName'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12.5,
+        'text-anchor': 'left',
+        'text-justify': 'left',
+        'text-offset': [1.12, -1.42],
+        'text-allow-overlap': false,
+        'text-padding': 3,
         'symbol-sort-key': 20,
+      },
+      paint: {
+        'text-color': labelPrimaryColor,
+        'text-halo-color': labelHaloColor,
+        'text-halo-width': 2.2,
+        'text-halo-blur': 0.3,
       },
     });
   }
 
-  // 3c. Tier 3 Zoomed In (`zoom >= 15.4`): Two-line restaurant name (primary) + small price (secondary)
-  if (!map.getLayer(RESTAURANTS_DETAILED_LAYER_ID)) {
+  // 3c. Tier 3 Zoomed In (`zoom >= 15.4`): Right-side restaurant name + optional smaller price line
+  // When price is unknown (`hasPrice === false`), omit 2nd line completely (zero "價位待查" clutter).
+  if (!map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
     map.addLayer({
-      id: RESTAURANTS_DETAILED_LAYER_ID,
+      id: RESTAURANTS_DETAILED_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
       minzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
       filter: ['!=', ['get', 'isSelected'], true],
       layout: {
-        'icon-image': ['concat', `ccu-m:detailed:${theme}:def:`, ['get', 'id']],
-        'icon-allow-overlap': false,
-        'icon-padding': 4,
+        'text-field': [
+          'format',
+          ['get', 'displayName'],
+          { 'font-scale': 1.0, 'text-color': labelPrimaryColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
+          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+        ],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12.5,
+        'text-line-height': 1.22,
+        'text-anchor': 'left',
+        'text-justify': 'left',
+        'text-offset': [1.12, -1.35],
+        'text-allow-overlap': false,
+        'text-padding': 4,
         'symbol-sort-key': 30,
+      },
+      paint: {
+        'text-color': labelPrimaryColor,
+        'text-halo-color': labelHaloColor,
+        'text-halo-width': 2.2,
+        'text-halo-blur': 0.3,
       },
     });
   }
 
-  // 3d. Active Selected Restaurant Layer: Always rendered prominently on top (never hidden by collision)
-  if (!map.getLayer(RESTAURANTS_SELECTED_LAYER_ID)) {
+  // 3d. Active Selected Restaurant Pin: Enlarged highlighted teardrop still strictly bottom-anchored on [lng, lat]
+  if (!map.getLayer(RESTAURANTS_SELECTED_PIN_LAYER_ID)) {
     map.addLayer({
-      id: RESTAURANTS_SELECTED_LAYER_ID,
+      id: RESTAURANTS_SELECTED_PIN_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
       filter: ['==', ['get', 'isSelected'], true],
       layout: {
-        'icon-image': [
-          'step',
-          ['zoom'],
-          `ccu-m:icon:${theme}:sel`,
-          MARKER_ZOOM_THRESHOLDS.COMPACT_NAME_MIN_ZOOM,
-          ['concat', `ccu-m:detailed:${theme}:sel:`, ['get', 'id']],
-        ],
+        'icon-image': buildPinSpriteId(theme, true),
+        'icon-anchor': 'bottom',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'symbol-sort-key': 100,
+      },
+    });
+  }
+
+  // 3e. Active Selected Restaurant Right-Side Label: Always readable beside selected pin without covering pin tip
+  if (!map.getLayer(RESTAURANTS_SELECTED_LABEL_LAYER_ID)) {
+    map.addLayer({
+      id: RESTAURANTS_SELECTED_LABEL_LAYER_ID,
+      type: 'symbol',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['==', ['get', 'isSelected'], true],
+      layout: {
+        'text-field': [
+          'format',
+          ['get', 'displayName'],
+          { 'font-scale': 1.0, 'text-color': labelSelectedColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
+          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+        ],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 13,
+        'text-line-height': 1.22,
+        'text-anchor': 'left',
+        'text-justify': 'left',
+        'text-offset': [1.45, -1.65],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        'symbol-sort-key': 100,
+      },
+      paint: {
+        'text-color': labelSelectedColor,
+        'text-halo-color': labelHaloColor,
+        'text-halo-width': 2.5,
+        'text-halo-blur': 0.3,
       },
     });
   }
@@ -312,15 +379,6 @@ export function CampusMap({
   const selectedIdRef = useRef(selectedRestaurantId);
   const isCompactAttribRef = useRef(isCompactAttribution);
 
-  const restaurantsById = useMemo(() => {
-    const map = new Map<string, Restaurant>();
-    for (const item of restaurants) {
-      map.set(item.id, item);
-    }
-    return map;
-  }, [restaurants]);
-  const restaurantsByIdRef = useRef(restaurantsById);
-
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
   const [retryToken, setRetryToken] = useState(0);
   const [zoneMenuOpen, setZoneMenuOpen] = useState(false);
@@ -332,7 +390,6 @@ export function CampusMap({
   onActiveZoneChangeRef.current = onActiveZoneChange;
   onSelectRef.current = onSelectRestaurant;
   restaurantsRef.current = restaurants;
-  restaurantsByIdRef.current = restaurantsById;
   landmarksRef.current = landmarks;
   diningZonesRef.current = diningZones;
   selectedIdRef.current = selectedRestaurantId;
@@ -480,9 +537,9 @@ export function CampusMap({
       }
     };
 
-    // Lazy on-demand sprite generation for visible restaurant markers (O(1) startup even with 100+ items)
+    // Fallback pin sprite registration (only 4 shared teardrop sprites exist across all restaurants)
     const handleStyleImageMissing = (event: maplibregl.MapStyleImageMissingEvent) => {
-      registerMissingMarkerSprite(map, event.id, restaurantsByIdRef.current);
+      registerMissingPinSprite(map, event.id);
     };
 
     const handleLoad = () => {
