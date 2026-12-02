@@ -1,4 +1,4 @@
-import rawMockRestaurants from '@data/fixtures/mock-restaurants.json';
+import rawProductionRestaurants from '@data/restaurants.json';
 import rawLandmarks from '@data/landmarks.json';
 import rawDiningZones from '@data/dining-zones.json';
 import {
@@ -10,6 +10,7 @@ import {
   type Restaurant,
   type RestaurantDatasetResult,
 } from './schema';
+import { getCuisineLabel } from './tagDictionary';
 
 export interface RestaurantGeoJsonFeature {
   type: 'Feature';
@@ -89,6 +90,11 @@ export function parseRestaurantRecords(
   rawInput.forEach((entry, index) => {
     const parsed = RestaurantSchema.safeParse(entry);
     if (parsed.success) {
+      if (!options.isMockDataset && parsed.data.isMockData) {
+        invalidCount += 1;
+        warnings.push(`第 ${index + 1} 筆資料標記為測試資料，已於正式清單中自動過濾。`);
+        return;
+      }
       restaurants.push(parsed.data);
     } else {
       invalidCount += 1;
@@ -107,11 +113,22 @@ export function parseRestaurantRecords(
   };
 }
 
+// Singleton in-memory caches so Zod parsing runs ONCE per session across Home & Detail routes
+let cachedProductionDataset: RestaurantDatasetResult | null = null;
+let cachedLandmarks: Landmark[] | null = null;
+let cachedDiningZones: DiningZone[] | null = null;
+
 /**
- * Data Access Layer for prototype fixtures (explicitly isolated from verified production data).
+ * Single Source of Truth for verified production restaurants (`data/restaurants.json`).
+ * Memoized as a module singleton to eliminate redundant Zod parsing on route switches.
  */
-export function loadPrototypeRestaurants(): RestaurantDatasetResult {
-  return parseRestaurantRecords(rawMockRestaurants, { isMockDataset: true });
+export function loadProductionRestaurants(): RestaurantDatasetResult {
+  if (!cachedProductionDataset) {
+    cachedProductionDataset = parseRestaurantRecords(rawProductionRestaurants, {
+      isMockDataset: false,
+    });
+  }
+  return cachedProductionDataset;
 }
 
 export function getRestaurantBySlug(
@@ -123,33 +140,82 @@ export function getRestaurantBySlug(
 }
 
 export function loadCampusLandmarks(): Landmark[] {
-  if (!Array.isArray(rawLandmarks)) return [];
-  const landmarks: Landmark[] = [];
-  for (const entry of rawLandmarks) {
-    const parsed = LandmarkSchema.safeParse(entry);
-    if (parsed.success) {
-      landmarks.push(parsed.data);
+  if (!cachedLandmarks) {
+    const landmarks: Landmark[] = [];
+    if (Array.isArray(rawLandmarks)) {
+      for (const entry of rawLandmarks) {
+        const parsed = LandmarkSchema.safeParse(entry);
+        if (parsed.success) {
+          landmarks.push(parsed.data);
+        }
+      }
     }
+    cachedLandmarks = landmarks;
   }
-  return landmarks;
+  return cachedLandmarks;
 }
 
 export function loadDiningZones(): DiningZone[] {
-  if (!Array.isArray(rawDiningZones)) return [];
-  const zones: DiningZone[] = [];
-  for (const entry of rawDiningZones) {
-    const parsed = DiningZoneSchema.safeParse(entry);
-    if (parsed.success) {
-      zones.push(parsed.data);
+  if (!cachedDiningZones) {
+    const zones: DiningZone[] = [];
+    if (Array.isArray(rawDiningZones)) {
+      for (const entry of rawDiningZones) {
+        const parsed = DiningZoneSchema.safeParse(entry);
+        if (parsed.success) {
+          zones.push(parsed.data);
+        }
+      }
     }
+    cachedDiningZones = zones;
   }
-  return zones;
+  return cachedDiningZones;
 }
 
-export function formatPriceRange(price: Restaurant['typicalMealPrice']): string {
-  if (!price) return '價位待查證';
+export function getEffectiveMealRange(
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
+): { min: number; max: number; isEstimated: boolean } | null {
+  if (restaurant.pricing?.typicalMealRange) {
+    return {
+      min: restaurant.pricing.typicalMealRange.min,
+      max: restaurant.pricing.typicalMealRange.max,
+      isEstimated: restaurant.pricing.typicalMealRange.isEstimated,
+    };
+  }
+  if (restaurant.typicalMealPrice) {
+    return {
+      min: restaurant.typicalMealPrice.min,
+      max: restaurant.typicalMealPrice.max,
+      isEstimated: false,
+    };
+  }
+  return null;
+}
+
+export function formatPriceRange(
+  price: { min: number; max: number } | null | undefined,
+  fallback = '價位待查證',
+): string {
+  if (!price) return fallback;
   if (price.min === price.max) return `$${price.min}`;
   return `$${price.min}–$${price.max}`;
+}
+
+export function formatRestaurantPrice(
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
+  fallback = '價位待查證',
+): string {
+  const range = getEffectiveMealRange(restaurant);
+  return formatPriceRange(range, fallback);
+}
+
+export function getRestaurantCuisineLabels(
+  restaurant: Pick<Restaurant, 'tags' | 'cuisineTypes'>,
+): string[] {
+  const ids =
+    restaurant.tags && restaurant.tags.cuisines.length > 0
+      ? restaurant.tags.cuisines
+      : restaurant.cuisineTypes;
+  return ids.map(getCuisineLabel);
 }
 
 export function toRestaurantsGeoJson(
@@ -158,24 +224,27 @@ export function toRestaurantsGeoJson(
 ): RestaurantFeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: restaurants.map((restaurant) => ({
-      type: 'Feature',
-      geometry: {
-        type: 'Point',
-        coordinates: [restaurant.coordinates.lng, restaurant.coordinates.lat],
-      },
-      properties: {
-        id: restaurant.id,
-        slug: restaurant.slug,
-        name: restaurant.name,
-        zone: restaurant.zone,
-        isMockData: restaurant.isMockData,
-        priceMin: restaurant.typicalMealPrice?.min ?? null,
-        priceMax: restaurant.typicalMealPrice?.max ?? null,
-        priceLabel: formatPriceRange(restaurant.typicalMealPrice),
-        isSelected: restaurant.id === selectedRestaurantId,
-      },
-    })),
+    features: restaurants.map((restaurant) => {
+      const range = getEffectiveMealRange(restaurant);
+      return {
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [restaurant.coordinates.lng, restaurant.coordinates.lat],
+        },
+        properties: {
+          id: restaurant.id,
+          slug: restaurant.slug,
+          name: restaurant.name,
+          zone: restaurant.zone,
+          isMockData: restaurant.isMockData,
+          priceMin: range?.min ?? null,
+          priceMax: range?.max ?? null,
+          priceLabel: formatPriceRange(range, '待查證'),
+          isSelected: restaurant.id === selectedRestaurantId,
+        },
+      };
+    }),
   };
 }
 

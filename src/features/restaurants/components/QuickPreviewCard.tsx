@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, Navigation, Users, X } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, Phone, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { formatPriceRange } from '../data/restaurantRepository';
+import { formatRestaurantPrice, getRestaurantCuisineLabels } from '../data/restaurantRepository';
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
+import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
 
 interface QuickPreviewCardProps {
   restaurant: Restaurant;
@@ -12,6 +13,12 @@ interface QuickPreviewCardProps {
 
 export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps) {
   const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
+  const priceLabel = formatRestaurantPrice(restaurant);
+  const cuisineLabels = getRestaurantCuisineLabels(restaurant);
+  const openingEval = evaluateOpeningStatus({
+    operatingStatus: restaurant.operatingStatus,
+    openingHours: restaurant.openingHours,
+  });
 
   return (
     <aside
@@ -24,7 +31,10 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
           <div className="flex flex-wrap items-center gap-1.5">
             {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
             <Badge variant="neutral">{zoneLabel}</Badge>
-            <Badge variant="outline">{formatPriceRange(restaurant.typicalMealPrice)}</Badge>
+            <Badge variant={getOpeningBadgeVariant(openingEval.state)}>
+              {openingEval.badgeLabel}
+            </Badge>
+            <Badge variant="outline">{priceLabel}</Badge>
           </div>
           <h2 className="mt-1.5 truncate text-base font-semibold tracking-tight text-ink">
             {restaurant.name}
@@ -49,30 +59,28 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
           <span className="truncate">{restaurant.hoursSummary ?? '營業時間待查證'}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <Navigation className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-          <span className="truncate">{restaurant.travelSummary ?? '交通資訊待查證'}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Users className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-          <span>
-            {restaurant.groupDiningSuitable === null || restaurant.groupDiningSuitable === undefined
-              ? '多人聚餐適性待查證'
-              : restaurant.groupDiningSuitable
-                ? '適合多人聚餐'
-                : '偏向個人／小桌用餐'}
-          </span>
-        </div>
+        {cuisineLabels.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <Tag className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+            <span className="truncate">{cuisineLabels.join('・')}</span>
+          </div>
+        )}
+        {restaurant.contact.phone && (
+          <div className="flex items-center gap-1.5">
+            <Phone className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+            <span className="truncate tabular-nums">{restaurant.contact.phone}</span>
+          </div>
+        )}
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line-subtle pt-3">
         <span className="truncate text-[11px] text-ink-muted">
           {restaurant.provenance.lastVerifiedAt
             ? `最後查證：${restaurant.provenance.lastVerifiedAt}`
-            : '尚未正式查證（原型測試資料）'}
+            : '尚未正式查證'}
         </span>
         <Link
           to={`/restaurant/${restaurant.slug}`}

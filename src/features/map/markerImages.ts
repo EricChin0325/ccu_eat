@@ -1,6 +1,6 @@
 import type maplibregl from 'maplibre-gl';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
-import { formatPriceRange } from '@/features/restaurants/data/restaurantRepository';
+import { formatRestaurantPrice } from '@/features/restaurants/data/restaurantRepository';
 import type { Restaurant } from '@/features/restaurants/data/schema';
 import {
   buildSharedIconSpriteId,
@@ -269,7 +269,7 @@ function createDetailedMarkerImageData(
   const scale = 2;
   const palette = getMarkerPalette(theme, selected);
   const nameLabel = formatMapRestaurantName(restaurant.name, 14);
-  const priceLabel = formatPriceRange(restaurant.typicalMealPrice);
+  const priceLabel = formatRestaurantPrice(restaurant, '價位待查');
 
   const titleFont = `700 ${(selected ? 12.5 : 12) * scale}px ${FONT_STACK}`;
   const priceFont = `600 ${(selected ? 10.5 : 10) * scale}px ${FONT_STACK}`;

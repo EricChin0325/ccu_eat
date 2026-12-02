@@ -28,6 +28,8 @@ function generateSyntheticRestaurants(count: number): Restaurant[] {
       slug: `synth-${i + 1}`,
       isMockData: true,
       name: `[合成壓測] 點位 ${i + 1}`,
+      aliases: [],
+      operatingStatus: 'unverified',
       zone: 'dachi',
       address: null,
       coordinates: {
@@ -43,9 +45,13 @@ function generateSyntheticRestaurants(count: number): Restaurant[] {
       groupDiningSuitable: null,
       servesLateNight: null,
       travelSummary: null,
+      photos: [],
       provenance: {
         sourceLabel: '隔離效能壓力測試合成資料（非真實店家）',
+        verificationStatus: 'unverified',
         lastVerifiedAt: null,
+        sources: [],
+        conflictNotes: [],
       },
     });
   }

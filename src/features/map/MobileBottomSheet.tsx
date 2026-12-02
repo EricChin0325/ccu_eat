@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -14,6 +14,8 @@ interface MobileBottomSheetProps {
   containerHeight: number;
   restaurantCount: number;
   hasSelection: boolean;
+  initialScrollTop?: number;
+  onScrollTopChange?: (scrollTop: number) => void;
   children: ReactNode;
 }
 
@@ -36,12 +38,21 @@ export function MobileBottomSheet({
   containerHeight,
   restaurantCount,
   hasSelection,
+  initialScrollTop = 0,
+  onScrollTopChange,
   children,
 }: MobileBottomSheetProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragTrackingState | null>(null);
   const [dragDeltaY, setDragDeltaY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (el && initialScrollTop > 0) {
+      el.scrollTop = initialScrollTop;
+    }
+  }, [initialScrollTop]);
 
   const offsets = computeSheetSnapOffsets(containerHeight);
   const baseTranslateY = offsets[mode];
@@ -290,6 +301,7 @@ export function MobileBottomSheet({
       <div
         ref={scrollContainerRef}
         data-testid="list-pane"
+        onScroll={(event) => onScrollTopChange?.(event.currentTarget.scrollTop)}
         onTouchStart={handleListTouchStart}
         onTouchMove={handleListTouchMove}
         onTouchEnd={handleListTouchEnd}

@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { Clock, MapPin, Navigation } from 'lucide-react';
+import { Link } from 'react-router';
+import { ArrowRight, Clock, MapPin } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
-import { formatPriceRange } from '../data/restaurantRepository';
+import {
+  formatRestaurantPrice,
+  getEffectiveMealRange,
+  getRestaurantCuisineLabels,
+} from '../data/restaurantRepository';
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
+import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
 
 interface RestaurantListProps {
   restaurants: readonly Restaurant[];
@@ -20,7 +26,7 @@ export function RestaurantList({
   layout = 'column',
   warnings = [],
 }: RestaurantListProps) {
-  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
 
   useEffect(() => {
     if (!selectedRestaurantId) return;
@@ -64,9 +70,16 @@ export function RestaurantList({
         {restaurants.map((restaurant) => {
           const isSelected = restaurant.id === selectedRestaurantId;
           const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
+          const mealRange = getEffectiveMealRange(restaurant);
+          const priceLabel = formatRestaurantPrice(restaurant);
+          const cuisineLabels = getRestaurantCuisineLabels(restaurant);
+          const openingEval = evaluateOpeningStatus({
+            operatingStatus: restaurant.operatingStatus,
+            openingHours: restaurant.openingHours,
+          });
 
           return (
-            <button
+            <article
               key={restaurant.id}
               ref={(el) => {
                 if (el) {
@@ -75,68 +88,79 @@ export function RestaurantList({
                   itemRefs.current.delete(restaurant.id);
                 }
               }}
-              type="button"
-              onClick={() => onSelectRestaurant(restaurant.id)}
-              data-testid={`restaurant-card-${restaurant.id}`}
-              data-selected={isSelected ? 'true' : 'false'}
-              aria-pressed={isSelected}
               className={cn(
-                'group flex w-full cursor-pointer flex-col gap-2 rounded-[var(--radius-lg)] border p-3.5 text-left transition-all duration-150',
+                'group flex w-full flex-col rounded-[var(--radius-lg)] border bg-elevated transition-all duration-150',
                 isSelected
-                  ? 'border-brand bg-elevated ring-2 ring-brand/25 shadow-[var(--shadow-sm)]'
-                  : 'border-line-subtle bg-elevated hover:border-line hover:shadow-[var(--shadow-xs)]',
+                  ? 'border-brand ring-2 ring-brand/25 shadow-[var(--shadow-sm)]'
+                  : 'border-line-subtle hover:border-line hover:shadow-[var(--shadow-xs)]',
               )}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
-                    <Badge variant="neutral">{zoneLabel}</Badge>
-                    {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
+              <button
+                type="button"
+                onClick={() => onSelectRestaurant(restaurant.id)}
+                data-testid={`restaurant-card-${restaurant.id}`}
+                data-selected={isSelected ? 'true' : 'false'}
+                aria-pressed={isSelected}
+                className="flex w-full cursor-pointer flex-col gap-2 p-3.5 pb-2.5 text-left"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
+                      <Badge variant="neutral">{zoneLabel}</Badge>
+                      <Badge variant={getOpeningBadgeVariant(openingEval.state)}>
+                        {openingEval.badgeLabel}
+                      </Badge>
+                      {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
+                    </div>
+                    <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
+                      {restaurant.name}
+                    </h3>
                   </div>
-                  <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
-                    {restaurant.name}
-                  </h3>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums',
+                      mealRange ? 'bg-subtle text-ink' : 'bg-subtle text-ink-muted',
+                    )}
+                  >
+                    {priceLabel}
+                  </span>
                 </div>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
-                    restaurant.typicalMealPrice ? 'bg-subtle text-ink' : 'bg-subtle text-ink-muted',
-                  )}
-                >
-                  {formatPriceRange(restaurant.typicalMealPrice)}
-                </span>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                  <span>{restaurant.hoursSummary ?? '營業時間待查證'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Navigation className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                  <span>{restaurant.travelSummary ?? '交通資訊待查證'}</span>
-                </span>
-              </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                    <span className="truncate">{restaurant.hoursSummary ?? '營業時間待查證'}</span>
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-1 text-xs text-ink-muted">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
-              </div>
+                <div className="flex items-center gap-1 text-xs text-ink-muted">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
+                </div>
+              </button>
 
-              {restaurant.featureTags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {restaurant.featureTags.slice(0, 3).map((tag) => (
+              <div className="flex items-center justify-between gap-2 border-t border-line-subtle/70 px-3.5 py-2">
+                <div className="flex min-w-0 flex-wrap gap-1">
+                  {cuisineLabels.slice(0, 2).map((label) => (
                     <span
-                      key={tag}
+                      key={label}
                       className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary"
                     >
-                      #{tag}
+                      {label}
                     </span>
                   ))}
                 </div>
-              )}
-            </button>
+                <Link
+                  to={`/restaurant/${restaurant.slug}`}
+                  data-testid={`restaurant-card-detail-${restaurant.id}`}
+                  className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-brand hover:underline"
+                >
+                  <span>詳情</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </article>
           );
         })}
       </div>

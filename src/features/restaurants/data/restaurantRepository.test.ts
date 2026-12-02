@@ -1,17 +1,31 @@
 import { describe, expect, it } from 'vitest';
+import { loadPrototypeRestaurants } from './mockRepository';
 import {
   formatPriceRange,
   getRestaurantBySlug,
   loadCampusLandmarks,
   loadDiningZones,
-  loadPrototypeRestaurants,
+  loadProductionRestaurants,
   parseRestaurantRecords,
   toDiningZonesGeoJson,
   toRestaurantsGeoJson,
 } from './restaurantRepository';
 
 describe('restaurantRepository', () => {
-  it('loads and validates all prototype mock fixtures cleanly', () => {
+  it('loads and memoizes the verified production CCU restaurant dataset cleanly with zero mock items', () => {
+    const first = loadProductionRestaurants();
+    const second = loadProductionRestaurants();
+
+    // Singleton cache prevents repeated Zod parsing across routes
+    expect(first).toBe(second);
+    expect(first.isUsingMockDataset).toBe(false);
+    expect(first.invalidCount).toBe(0);
+    expect(first.warnings).toHaveLength(0);
+    expect(first.restaurants.length).toBe(15);
+    expect(first.restaurants.every((r) => !r.isMockData)).toBe(true);
+  });
+
+  it('keeps prototype mock fixtures strictly isolated in mockRepository', () => {
     const result = loadPrototypeRestaurants();
     expect(result.isUsingMockDataset).toBe(true);
     expect(result.invalidCount).toBe(0);
@@ -21,16 +35,16 @@ describe('restaurantRepository', () => {
   });
 
   it('allows missing/unknown optional fields without fabricating defaults', () => {
-    const result = loadPrototypeRestaurants();
-    const partial = getRestaurantBySlug(result.restaurants, 'mock-partial-unknown');
+    const result = loadProductionRestaurants();
+    const partial = getRestaurantBySlug(result.restaurants, 'maixiangbao-ccu');
     expect(partial).toBeDefined();
-    expect(partial?.address).toBeNull();
-    expect(partial?.typicalMealPrice).toBeNull();
+    expect(partial?.pricing).toBeNull();
     expect(partial?.hoursSummary).toBeNull();
+    expect(partial?.contact.phone).toBeNull();
     expect(formatPriceRange(partial?.typicalMealPrice)).toBe('價位待查證');
   });
 
-  it('isolates malformed records instead of crashing on corrupt input', () => {
+  it('isolates malformed records and strips mock records when parsing production data', () => {
     const nonArray = parseRestaurantRecords({ unexpected: true }, { isMockDataset: false });
     expect(nonArray.restaurants).toEqual([]);
     expect(nonArray.invalidCount).toBe(1);
@@ -41,11 +55,20 @@ describe('restaurantRepository', () => {
         {
           id: 'valid-1',
           slug: 'valid-1',
-          isMockData: true,
-          name: '[測試] 合法筆數',
+          isMockData: false,
+          name: '合法筆數',
           zone: 'dachi',
           coordinates: { lng: 120.47, lat: 23.56 },
-          provenance: { sourceLabel: '單元測試', lastVerifiedAt: null },
+          provenance: { sourceLabel: '單元測試', lastVerifiedAt: '2026-12-01' },
+        },
+        {
+          id: 'mock-leak',
+          slug: 'mock-leak',
+          isMockData: true,
+          name: '[測試] 不應混入正式資料',
+          zone: 'dachi',
+          coordinates: { lng: 120.47, lat: 23.56 },
+          provenance: { sourceLabel: '單元測試' },
         },
         {
           id: 'broken-coords',
@@ -65,28 +88,27 @@ describe('restaurantRepository', () => {
           provenance: { sourceLabel: '單元測試' },
         },
       ],
-      { isMockDataset: true },
+      { isMockDataset: false },
     );
 
     expect(mixed.restaurants).toHaveLength(1);
     expect(mixed.restaurants[0]?.id).toBe('valid-1');
-    expect(mixed.invalidCount).toBe(2);
-    expect(mixed.warnings).toHaveLength(2);
+    expect(mixed.invalidCount).toBe(3);
+    expect(mixed.warnings).toHaveLength(3);
   });
 
-  it('converts restaurants to standard RFC 7946 GeoJSON with [lng, lat], priceLabel and isSelected', () => {
-    const { restaurants } = loadPrototypeRestaurants();
-    const targetId = restaurants[1]?.id ?? null;
-    const geojson = toRestaurantsGeoJson(restaurants, targetId);
+  it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], priceLabel and isSelected', () => {
+    const { restaurants } = loadProductionRestaurants();
+    const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
+    const geojson = toRestaurantsGeoJson(restaurants, abao.id);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);
-    const first = geojson.features[0];
-    expect(first?.geometry.type).toBe('Point');
-    expect(first?.geometry.coordinates[0]).toBeGreaterThan(120);
-    expect(first?.geometry.coordinates[1]).toBeLessThan(24);
-    expect(first?.properties.priceLabel).toBe('$90–$130');
-    expect(first?.properties.isSelected).toBe(false);
-    expect(geojson.features[1]?.properties.isSelected).toBe(true);
+    const abaoFeature = geojson.features.find((f) => f.properties.id === abao.id);
+    expect(abaoFeature?.geometry.type).toBe('Point');
+    expect(abaoFeature?.geometry.coordinates[0]).toBeGreaterThan(120);
+    expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
+    expect(abaoFeature?.properties.priceLabel).toBe('$55–$110');
+    expect(abaoFeature?.properties.isSelected).toBe(true);
   });
 
   it('loads valid CCU campus anchor landmarks', () => {
@@ -96,18 +118,19 @@ describe('restaurantRepository', () => {
     expect(landmarks.map((l) => l.name)).toContain('中正大學校門口');
   });
 
-  it('loads verified CCU dining zones (小吃/中吃/大吃) with anchors strictly marked non-listed', () => {
+  it('loads verified CCU dining zones (小吃/中吃/大吃) with GeoJSON polygons and anchors', () => {
     const zones = loadDiningZones();
     expect(zones).toHaveLength(3);
     expect(zones.map((z) => z.zoneId)).toEqual(['xiaochi', 'zhongchi', 'dachi']);
     expect(zones.map((z) => z.name)).toEqual(['小吃', '中吃', '大吃']);
 
-    // Geographic west-to-east ordering: 小吃 (升學路) < 中吃 (裕農路) < 大吃 (神農路)
+    // Geographic west-to-east ordering: 小吃 < 中吃 < 大吃
     const [xiaochi, zhongchi, dachi] = zones;
     expect(xiaochi!.labelCoordinates.lng).toBeLessThan(zhongchi!.labelCoordinates.lng);
     expect(zhongchi!.labelCoordinates.lng).toBeLessThan(dachi!.labelCoordinates.lng);
 
     for (const zone of zones) {
+      expect(zone.geometry.type).toBe('Polygon');
       expect(zone.center.lng).toBeGreaterThan(120.46);
       expect(zone.center.lat).toBeGreaterThan(23.55);
       expect(zone.zoom).toBeGreaterThanOrEqual(15.4);

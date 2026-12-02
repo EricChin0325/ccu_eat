@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
@@ -9,34 +9,41 @@ import {
   getSheetVisibleHeight,
   type HomeViewMode,
 } from '@/features/map/bottomSheet';
-import { CampusMap, type MapViewport, type SelectionOrigin } from '@/features/map/CampusMap';
+import type { MapViewport, SelectionOrigin } from '@/features/map/CampusMap';
+import { getHomeViewSnapshot, updateHomeViewSnapshot } from '@/features/map/homeViewState';
 import { MobileBottomSheet } from '@/features/map/MobileBottomSheet';
-import { CCU_DEFAULT_VIEWPORT } from '@/features/map/tileSource';
 import {
   loadCampusLandmarks,
   loadDiningZones,
-  loadPrototypeRestaurants,
+  loadProductionRestaurants,
 } from '@/features/restaurants/data/restaurantRepository';
+import type { CampusZone } from '@/features/restaurants/data/schema';
 import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreviewCard';
 import { RestaurantList } from '@/features/restaurants/components/RestaurantList';
 
 export type { HomeViewMode };
+
+// Lazy-load MapLibre GL JS chunk so direct visits to /restaurant/:slug download ZERO map engine code
+const LazyCampusMap = lazy(() => import('@/features/map/CampusMap'));
 
 interface HomePageProps {
   theme: ResolvedTheme;
 }
 
 export function HomePage({ theme }: HomePageProps) {
-  const dataset = useMemo(() => loadPrototypeRestaurants(), []);
+  const dataset = useMemo(() => loadProductionRestaurants(), []);
   const landmarks = useMemo(() => loadCampusLandmarks(), []);
   const diningZones = useMemo(() => loadDiningZones(), []);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
-  const [viewMode, setViewMode] = useState<HomeViewMode>('split');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const initialSnapshot = useMemo(() => getHomeViewSnapshot(), []);
+
+  const [viewMode, setViewModeState] = useState<HomeViewMode>(initialSnapshot.viewMode);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
   const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
-  // Keep latest map viewport in a ref so dragging/zooming triggers ZERO React re-renders
-  const mapViewportRef = useRef<MapViewport>(CCU_DEFAULT_VIEWPORT);
+  // Keep latest map viewport & scroll in refs so dragging/zooming/scrolling triggers ZERO React re-renders
+  const mapViewportRef = useRef<MapViewport>(initialSnapshot.viewport);
+  const desktopListScrollRef = useRef<HTMLDivElement | null>(null);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const [mainHeight, setMainHeight] = useState<number>(() =>
@@ -61,6 +68,19 @@ export function HomePage({ theme }: HomePageProps) {
     return () => observer.disconnect();
   }, []);
 
+  // Restore desktop list scrollTop when returning from detail page
+  useEffect(() => {
+    const el = desktopListScrollRef.current;
+    if (el && initialSnapshot.listScrollTop > 0) {
+      el.scrollTop = initialSnapshot.listScrollTop;
+    }
+  }, [initialSnapshot.listScrollTop, isDesktop]);
+
+  const setViewMode = useCallback((nextMode: HomeViewMode) => {
+    setViewModeState(nextMode);
+    updateHomeViewSnapshot({ viewMode: nextMode });
+  }, []);
+
   const selectedRestaurant = useMemo(
     () => dataset.restaurants.find((item) => item.id === selectedId) ?? null,
     [dataset.restaurants, selectedId],
@@ -69,6 +89,7 @@ export function HomePage({ theme }: HomePageProps) {
   const handleSelectRestaurant = useCallback((id: string | null, origin: SelectionOrigin) => {
     setSelectedId(id);
     setSelectionOrigin(id ? origin : null);
+    updateHomeViewSnapshot({ selectedRestaurantId: id });
   }, []);
 
   const handleListSelect = useCallback(
@@ -81,10 +102,20 @@ export function HomePage({ theme }: HomePageProps) {
   const handleClosePreview = useCallback(() => {
     setSelectedId(null);
     setSelectionOrigin(null);
+    updateHomeViewSnapshot({ selectedRestaurantId: null });
   }, []);
 
   const handleViewportChange = useCallback((nextViewport: MapViewport) => {
     mapViewportRef.current = nextViewport;
+    updateHomeViewSnapshot({ viewport: nextViewport });
+  }, []);
+
+  const handleActiveZoneChange = useCallback((zoneId: CampusZone | null) => {
+    updateHomeViewSnapshot({ activeZoneId: zoneId });
+  }, []);
+
+  const handleListScrollTopChange = useCallback((scrollTop: number) => {
+    updateHomeViewSnapshot({ listScrollTop: scrollTop });
   }, []);
 
   // On mobile, map stays mounted at 100% height behind the draggable bottom sheet (zero flicker!)
@@ -104,7 +135,7 @@ export function HomePage({ theme }: HomePageProps) {
       data-testid="home-page"
       data-view-mode={viewMode}
     >
-      {/* Clean Minimalist Apple-style Top Bar (no clunky 3-segment tabs) */}
+      {/* Clean Minimalist Apple-style Top Bar */}
       <header className="glass-surface pt-safe z-30 shrink-0 border-b border-line-subtle">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -123,12 +154,12 @@ export function HomePage({ theme }: HomePageProps) {
                 )}
               </div>
               <p className="hidden truncate text-[11px] text-ink-muted sm:block">
-                CCU Eats・中正大學生活圈美食探索（技術驗證版）
+                CCU Eats・中正大學生活圈美食探索
               </p>
             </div>
           </div>
 
-          {/* Desktop subtle panel mode control (mobile relies on Google Maps–style draggable bottom sheet) */}
+          {/* Desktop subtle panel mode control */}
           {isDesktop && (
             <div className="flex items-center gap-1.5" data-testid="desktop-view-controls">
               {viewMode === 'list' ? (
@@ -162,7 +193,7 @@ export function HomePage({ theme }: HomePageProps) {
         ref={mainRef}
         className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row"
       >
-        {/* Map Pane: kept continuously mounted so WebGL context, camera, and selection never flicker */}
+        {/* Map Pane: lazy-loaded chunk kept continuously mounted once loaded */}
         <section
           aria-label="校園美食地圖區域"
           data-testid="map-pane"
@@ -174,21 +205,34 @@ export function HomePage({ theme }: HomePageProps) {
             isDesktop && showDesktopMap && 'h-full flex-1 lg:order-2',
           )}
         >
-          <CampusMap
-            restaurants={dataset.restaurants}
-            landmarks={landmarks}
-            diningZones={diningZones}
-            selectedRestaurantId={selectedId}
-            selectionOrigin={selectionOrigin}
-            onSelectRestaurant={handleSelectRestaurant}
-            theme={theme}
-            isVisible={showDesktopMap}
-            isCompactAttribution={!isDesktop}
-            bottomInsetPx={mobileMapBottomInset}
-            initialViewport={mapViewportRef.current}
-            onViewportChange={handleViewportChange}
-            onSwitchToListMode={() => setViewMode('list')}
-          />
+          <Suspense
+            fallback={
+              <div
+                data-testid="map-loading-skeleton"
+                className="flex h-full w-full items-center justify-center bg-subtle text-xs text-ink-muted"
+              >
+                地圖載入中…
+              </div>
+            }
+          >
+            <LazyCampusMap
+              restaurants={dataset.restaurants}
+              landmarks={landmarks}
+              diningZones={diningZones}
+              selectedRestaurantId={selectedId}
+              selectionOrigin={selectionOrigin}
+              onSelectRestaurant={handleSelectRestaurant}
+              theme={theme}
+              isVisible={showDesktopMap}
+              isCompactAttribution={!isDesktop}
+              bottomInsetPx={mobileMapBottomInset}
+              initialViewport={mapViewportRef.current}
+              onViewportChange={handleViewportChange}
+              initialActiveZoneId={initialSnapshot.activeZoneId}
+              onActiveZoneChange={handleActiveZoneChange}
+              onSwitchToListMode={() => setViewMode('list')}
+            />
+          </Suspense>
 
           {/* Desktop Google Maps–style Drawer Edge Collapse / Expand Tab */}
           {isDesktop && viewMode !== 'list' && (
@@ -225,6 +269,8 @@ export function HomePage({ theme }: HomePageProps) {
             containerHeight={mainHeight}
             restaurantCount={dataset.restaurants.length}
             hasSelection={Boolean(selectedRestaurant)}
+            initialScrollTop={initialSnapshot.listScrollTop}
+            onScrollTopChange={handleListScrollTopChange}
           >
             <RestaurantList
               restaurants={dataset.restaurants}
@@ -236,7 +282,7 @@ export function HomePage({ theme }: HomePageProps) {
           </MobileBottomSheet>
         )}
 
-        {/* Mobile Pinned Quick Preview (floats cleanly above peek bar in `map` mode, or bottom of viewport in `split`/`list`) */}
+        {/* Mobile Pinned Quick Preview */}
         {!isDesktop && selectedRestaurant && (
           <div
             style={{
@@ -286,6 +332,8 @@ export function HomePage({ theme }: HomePageProps) {
             </div>
 
             <div
+              ref={desktopListScrollRef}
+              onScroll={(event) => handleListScrollTopChange(event.currentTarget.scrollTop)}
               className={cn(
                 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3',
                 viewMode === 'list' && selectedRestaurant && 'pb-52',

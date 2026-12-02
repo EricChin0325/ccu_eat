@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { AlertTriangle, List, RefreshCw, WifiOff } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
@@ -47,6 +48,8 @@ interface CampusMapProps {
   bottomInsetPx?: number;
   initialViewport?: MapViewport;
   onViewportChange?: (viewport: MapViewport) => void;
+  initialActiveZoneId?: CampusZone | null;
+  onActiveZoneChange?: (zoneId: CampusZone | null) => void;
   onSwitchToListMode: () => void;
 }
 
@@ -286,6 +289,8 @@ export function CampusMap({
   bottomInsetPx = 0,
   initialViewport = CCU_DEFAULT_VIEWPORT,
   onViewportChange,
+  initialActiveZoneId = null,
+  onActiveZoneChange,
   onSwitchToListMode,
 }: CampusMapProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
@@ -299,6 +304,7 @@ export function CampusMap({
   const viewportRef = useRef<MapViewport>(initialViewport);
   const bottomInsetRef = useRef<number>(bottomInsetPx);
   const onViewportChangeRef = useRef(onViewportChange);
+  const onActiveZoneChangeRef = useRef(onActiveZoneChange);
   const onSelectRef = useRef(onSelectRestaurant);
   const restaurantsRef = useRef(restaurants);
   const landmarksRef = useRef(landmarks);
@@ -318,11 +324,12 @@ export function CampusMap({
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
   const [retryToken, setRetryToken] = useState(0);
   const [zoneMenuOpen, setZoneMenuOpen] = useState(false);
-  const [activeZoneId, setActiveZoneId] = useState<CampusZone | null>(null);
+  const [activeZoneId, setActiveZoneId] = useState<CampusZone | null>(initialActiveZoneId);
 
   themeRef.current = theme;
   bottomInsetRef.current = bottomInsetPx;
   onViewportChangeRef.current = onViewportChange;
+  onActiveZoneChangeRef.current = onActiveZoneChange;
   onSelectRef.current = onSelectRestaurant;
   restaurantsRef.current = restaurants;
   restaurantsByIdRef.current = restaurantsById;
@@ -342,6 +349,7 @@ export function CampusMap({
   const handleRecenterCcu = useCallback(() => {
     const map = mapRef.current;
     setActiveZoneId(null);
+    onActiveZoneChangeRef.current?.(null);
     setZoneMenuOpen(false);
     if (!map) return;
     map.easeTo({
@@ -355,6 +363,7 @@ export function CampusMap({
   const handleSelectDiningZone = useCallback((zone: DiningZone) => {
     const map = mapRef.current;
     setActiveZoneId(zone.zoneId);
+    onActiveZoneChangeRef.current?.(zone.zoneId);
     setZoneMenuOpen(false);
     // Consistent behavior on explicit zone jump: clear unrelated restaurant selection so the zone view is unobstructed
     if (selectedIdRef.current) {
@@ -842,3 +851,5 @@ export function CampusMap({
     </div>
   );
 }
+
+export default CampusMap;
