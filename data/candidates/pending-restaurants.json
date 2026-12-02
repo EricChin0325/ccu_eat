@@ -6,6 +6,7 @@
   },
   "candidates": [
     {
+      "candidateId": "cand-dachi-d416f317",
       "name": "七里香（中正神農店）",
       "candidateZone": "dachi",
       "status": "pending_coordinates",
@@ -18,6 +19,7 @@
       "reasonNotPublished": "缺乏確實門牌號碼與精確座標，且跨來源打烊時間有差異，需實地定位並確認公休日。"
     },
     {
+      "candidateId": "cand-dachi-4d1f7fcb",
       "name": "果真現打真果汁（中正大學店）",
       "candidateZone": "dachi",
       "status": "pending_operating_status",
@@ -30,6 +32,7 @@
       "reasonNotPublished": "外送平台公開頁面曾顯示 2026-07-01 停業資訊，無法僅靠網路確認目前是否仍在營業，需實地確認。"
     },
     {
+      "candidateId": "cand-dachi-db8261a6",
       "name": "南方快炒",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -42,6 +45,7 @@
       "reasonNotPublished": "缺乏近期營運證據、地址與座標，需實地確認是否仍存在與最新門牌。"
     },
     {
+      "candidateId": "cand-dachi-9d0a051d",
       "name": "隱客廳（Ink Hall）",
       "candidateZone": "dachi",
       "status": "conflict",
@@ -54,6 +58,7 @@
       "reasonNotPublished": "位置來源與 OSM 座標仍有衝突（神農一街20號 vs. 裕農路），需實地確認精確位置與現行營業時間。"
     },
     {
+      "candidateId": "cand-unclassified-dd815cef",
       "name": "豪記滷味",
       "candidateZone": "unclassified",
       "status": "conflict",
@@ -66,6 +71,7 @@
       "reasonNotPublished": "地址與營業狀態跨來源衝突，需實地確認目前實際攤位位置與營業狀態。"
     },
     {
+      "candidateId": "cand-xiaochi-0c55502b",
       "name": "誠石火鍋（民雄中正大學店）",
       "candidateZone": "xiaochi",
       "status": "pending_field_check",
@@ -78,6 +84,7 @@
       "reasonNotPublished": "尚缺確實門牌號碼、電話與營業時間，需實地補完。"
     },
     {
+      "candidateId": "cand-xiaochi-bd3552ad",
       "name": "百田中西式早午餐",
       "candidateZone": "xiaochi",
       "status": "pending_field_check",
@@ -90,6 +97,7 @@
       "reasonNotPublished": "尚缺近期營業狀態、電話與營業時間確認。"
     },
     {
+      "candidateId": "cand-dachi-2ea381c6",
       "name": "月亮與貓｜貓貓甜點店",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -102,6 +110,7 @@
       "reasonNotPublished": "已確認 2026 年仍活躍營業，但尚缺確實門牌、電話與完整營業時間。"
     },
     {
+      "candidateId": "cand-on-campus-b81c8da0",
       "name": "中正大學湖畔咖啡（Poco A Poco）",
       "candidateZone": "on_campus",
       "status": "ready_for_batch_2",
@@ -114,6 +123,7 @@
       "reasonNotPublished": "已初步查證，保留為第二批校內優先上架候補，待確認 2026 學期最新菜單與營業時段。"
     },
     {
+      "candidateId": "cand-dachi-648b4306",
       "name": "21金小火鍋（民雄中正店）",
       "candidateZone": "dachi_boundary_review",
       "status": "boundary_review",
@@ -126,6 +136,7 @@
       "reasonNotPublished": "位於手繪大吃橘框南界（三興路）邊緣，待產品負責人確認歸屬大吃或延伸生活圈並補齊營業資訊。"
     },
     {
+      "candidateId": "cand-dachi-c557ff18",
       "name": "阿基鍋燒麵（中正大學店）",
       "candidateZone": "dachi_boundary_review",
       "status": "boundary_review",
@@ -138,6 +149,7 @@
       "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並核對週六是否營業。"
     },
     {
+      "candidateId": "cand-dachi-2dd4beeb",
       "name": "蔬芙 Sufood Salad（中正店）",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -151,6 +163,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃健康輕食候選，待實地確認精確座標與最新現場菜單價位後納入第二批上架。"
     },
     {
+      "candidateId": "cand-dachi-f447a296",
       "name": "早叄早午餐",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -164,6 +177,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃早午餐候選，待實地定位精確座標、確認公休日與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-5e374751",
       "name": "薩克廚房",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -177,6 +191,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃簡餐／異國料理候選，待實地確認座標與最新價目表。"
     },
     {
+      "candidateId": "cand-dachi-68a5cb01",
       "name": "ㄎㄎ韓食（ㅋㅋ한식）",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -189,6 +204,7 @@
       "reasonNotPublished": "Uber Eats 頁面顯示已停止外送接單，需實地確認神農路71號門市現況、精確座標與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-69b7f394",
       "name": "丼飽處 × 味自慢",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -201,6 +217,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃高人氣丼飯候選，待實地確認精確座標與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-018c5335",
       "name": "ChillBowl 笑杯",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -214,6 +231,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃輕食碗裝餐盒候選，待實地確認座標與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-b88a16fa",
       "name": "六妹的店（炒飯炒麵專賣）",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -226,6 +244,7 @@
       "reasonNotPublished": "與早安山丘、中正鹹水雞同址神農路135號（不同時段或相鄰攤位），需實地確認確切店面位置與週日是否營業。"
     },
     {
+      "candidateId": "cand-dachi-d62fb4a9",
       "name": "不吃不可鹹水雞（民雄中正店）",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -238,6 +257,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃宵夜鹹水雞候選，待實地確認攤位座標、聯絡方式與現場單價。"
     },
     {
+      "candidateId": "cand-dachi-af833fd3",
       "name": "中正鹹水雞",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -250,6 +270,7 @@
       "reasonNotPublished": "與神農路135號日間店家共用門牌，需實地確認夜間攤位位置與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-4b5bbe47",
       "name": "a咖美食平價牛排",
       "candidateZone": "dachi",
       "status": "pending_coordinates",
@@ -262,6 +283,7 @@
       "reasonNotPublished": "近期媒體報導確認仍在營業，但缺乏確實神農路門牌與精確座標，待實地補齊。"
     },
     {
+      "candidateId": "cand-dachi-65aefddc",
       "name": "地中海美食",
       "candidateZone": "dachi",
       "status": "pending_coordinates",
@@ -274,6 +296,7 @@
       "reasonNotPublished": "缺乏確實門牌號碼與精確座標，需實地定位並確認最新菜單價位。"
     },
     {
+      "candidateId": "cand-dachi-b545909d",
       "name": "洪媽媽泰式簡餐（棋食饗樂）",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -286,6 +309,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃 186 巷泰式簡餐候選，待實地確認精確座標與現行價目。"
     },
     {
+      "candidateId": "cand-dachi-b3c21684",
       "name": "姊妹風味小火鍋",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -298,6 +322,7 @@
       "reasonNotPublished": "尚缺近期營業時間、精確座標與最新營業狀態確認。"
     },
     {
+      "candidateId": "cand-dachi-88555464",
       "name": "港飲港食",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -310,6 +335,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃神農一街港式宵夜候選，待實地確認精確座標與現場價位。"
     },
     {
+      "candidateId": "cand-dachi-c0d3e5ee",
       "name": "傻師傅湯包（神農店）",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -322,6 +348,7 @@
       "reasonNotPublished": "食記年代較早，需實地確認目前是否仍在神農一街9號營業、最新營業時間與價格。"
     },
     {
+      "candidateId": "cand-dachi-253c8804",
       "name": "嘉農小館",
       "candidateZone": "dachi",
       "status": "pending_field_check",
@@ -334,6 +361,7 @@
       "reasonNotPublished": "尚缺電話、營業時間、座標與近期營業狀態確認。"
     },
     {
+      "candidateId": "cand-dachi-d47d4ee1",
       "name": "白色山茶 Coffee & Tea",
       "candidateZone": "dachi",
       "status": "ready_for_batch_2",
@@ -347,6 +375,7 @@
       "reasonNotPublished": "第二輪新發掘之大吃神農二街咖啡茶飲候選，待實地確認精確座標與菜單價格。"
     },
     {
+      "candidateId": "cand-zhongchi-d73062b1",
       "name": "CHEESE FUN",
       "candidateZone": "zhongchi",
       "status": "ready_for_batch_2",
@@ -359,6 +388,7 @@
       "reasonNotPublished": "第二輪新發掘之中吃裕農路餐廳候選，待實地確認精確座標與最新菜單價位。"
     },
     {
+      "candidateId": "cand-zhongchi-f165d820",
       "name": "伊卓島",
       "candidateZone": "zhongchi",
       "status": "ready_for_batch_2",
@@ -371,6 +401,7 @@
       "reasonNotPublished": "第二輪新發掘之中吃裕農一街簡餐候選，待實地確認精確座標與最新菜單價位。"
     },
     {
+      "candidateId": "cand-zhongchi-6ed88c7a",
       "name": "Simple Fit 簡單瘦．健身餐",
       "candidateZone": "zhongchi",
       "status": "ready_for_batch_2",
@@ -383,6 +414,7 @@
       "reasonNotPublished": "第二輪新發掘之中吃裕農一街健康餐盒候選，待實地確認精確座標與菜單價格。"
     },
     {
+      "candidateId": "cand-dachi-147a2fd0",
       "name": "早餐好樂（中正大學店）",
       "candidateZone": "dachi_boundary_review",
       "status": "boundary_review",
@@ -395,6 +427,7 @@
       "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並補齊座標與菜單。"
     },
     {
+      "candidateId": "cand-unclassified-4afef638",
       "name": "凱樂家牛排火鍋（中正大學店）",
       "candidateZone": "unclassified",
       "status": "pending_coordinates",

@@ -22,7 +22,9 @@
     "validate:data": "node scripts/validate-data.ts",
     "import:data": "node scripts/import-restaurants.ts",
     "export:data:xlsx": "node scripts/export-data-xlsx.ts",
-    "import:data:xlsx": "node scripts/import-data-xlsx.ts"
+    "import:data:xlsx": "node scripts/import-data-xlsx.ts",
+    "export:data:fieldwork": "node scripts/export-fieldwork-xlsx.ts",
+    "convert:data:fieldwork": "node scripts/convert-fieldwork-xlsx.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

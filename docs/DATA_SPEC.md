@@ -271,4 +271,14 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 ### 3. 已知偶發紀錄（括號渲染）
 - 產品負責人曾於電腦版偶發觀察到左括號裁切現象，重新整理後已自然消失且目前無法重現；記錄為偶發非重現項目，系統保留中英文、全形括號 `（）`、半形括號 `()`、連字號與數字之基本文字渲染回歸測試。
 
+---
+
+## 十、候選穩定識別碼與人工資料蒐集工作契約（Task 002.3）`[已確認]`
+
+1. **候選穩定識別碼（`candidateId`）**：`data/candidates/pending-restaurants.json` 之每筆候選餐廳均配置決定性 ASCII 識別碼（格式 `cand-<zone>-<sha1_8>`，透過 `generateCandidateId()` 產生），解決僅靠店名配對之易脆問題，並支援多人分工合併與店名更正。
+2. **人工版工作簿隔離原則**：`CCU_Eats_人工資料蒐集版.xlsx`（格式 `v1.0.0`）僅為學生實地填寫介面，**並非正式資料庫**；所有變更須經 `pnpm convert:data:fieldwork` 進行版本雜湊檢核、三方合併衝突檢查、自然語言時段解析（`Asia/Taipei`，保留原文，不可解析者送人工審核）與既有工程版 Importer Dry-run 驗證後方可進入產品負責人審查。
+3. **學生需求標籤提案治理（`src/features/restaurants/domain/tagProposals.ts`）**：38 項學生需求提案（涵蓋料理類型、學生需求、店內環境、用餐情境、飲食需求、付款方式、交通便利性）均標記為 `pending_po_approval`（`待PO審核提案`），並已預先與 27 個正式標籤完成語意／同義重疊比對；6 項系統動態屬性（`目前營業中`、`百元內`、`符合指定預算`、`距離最近`、`交通時間最短`、`符合個人偏好`）明文禁止建為靜態人工標籤。
+4. **歷史研究價格規格追溯**：`data/research/internal-price-research.json` 保留歷史移出之 49 筆外送品項與 2 筆規格加價（`originalOptions`）紀錄，僅供內部查證追溯，嚴格隔離不進入 `dist/`。
+
+
 

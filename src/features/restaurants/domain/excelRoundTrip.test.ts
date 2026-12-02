@@ -956,14 +956,25 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
     const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
 
-    const row = findRowByFirstCol(s10, '蔬芙 Sufood Salad（中正店）');
-    row.getCell(findColumnIndex(s10, 'lng')).value = 120.47155;
-    row.getCell(findColumnIndex(s10, 'lat')).value = 23.5553;
-    row.getCell(findColumnIndex(s10, 'confirmedZone')).value = 'dachi';
-    row.getCell(findColumnIndex(s10, 'verifiedAt')).value = '2026-12-02';
-    row.getCell(findColumnIndex(s10, 'reviewStatus')).value = 'field_verified';
-    row.getCell(findColumnIndex(s10, 'promoteRequest')).value = '申請升格待PO審核';
-    row.getCell(findColumnIndex(s10, 'reviewNotes')).value = '已實地核對神農路83號並拍菜單';
+    const nameCol = findColumnIndex(s10, 'name');
+    let row: ExcelJS.Row | null = null;
+    for (let r = 3; r <= s10.rowCount; r += 1) {
+      if (
+        String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '蔬芙 Sufood Salad（中正店）'
+      ) {
+        row = s10.getRow(r);
+        break;
+      }
+    }
+    expect(row).not.toBeNull();
+    const targetRow = row!;
+    targetRow.getCell(findColumnIndex(s10, 'lng')).value = 120.47155;
+    targetRow.getCell(findColumnIndex(s10, 'lat')).value = 23.5553;
+    targetRow.getCell(findColumnIndex(s10, 'confirmedZone')).value = 'dachi';
+    targetRow.getCell(findColumnIndex(s10, 'verifiedAt')).value = '2026-12-02';
+    targetRow.getCell(findColumnIndex(s10, 'reviewStatus')).value = 'field_verified';
+    targetRow.getCell(findColumnIndex(s10, 'promoteRequest')).value = '申請升格待PO審核';
+    targetRow.getCell(findColumnIndex(s10, 'reviewNotes')).value = '已實地核對神農路83號並拍菜單';
 
     const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
     const plan = planExcelWorkbookImport({
@@ -980,6 +991,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     const cand = plan.mergedCandidatesFile.candidates.find(
       (c) => c.name === '蔬芙 Sufood Salad（中正店）',
     )!;
+    expect(cand.candidateId).toMatch(/^cand-/);
     expect(cand.coordinates).toEqual({ lng: 120.47155, lat: 23.5553 });
     expect(cand.confirmedZone).toBe('dachi');
     expect(cand.verifiedAt).toBe('2026-12-02');

@@ -21,7 +21,14 @@
           "category": "飲品（外送參考）",
           "originalPrice": 55,
           "originalSource": "Uber Eats 公開頁（外送參考價）",
-          "lastVerifiedAt": "2026-12-01"
+          "lastVerifiedAt": "2026-12-01",
+          "originalOptions": [
+            {
+              "name": "大杯",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ]
         },
         {
           "itemId": "chiviens-thai-tea",
@@ -29,7 +36,14 @@
           "category": "飲品（外送參考）",
           "originalPrice": 60,
           "originalSource": "Uber Eats 公開頁（外送參考價）",
-          "lastVerifiedAt": "2026-12-01"
+          "lastVerifiedAt": "2026-12-01",
+          "originalOptions": [
+            {
+              "name": "大杯",
+              "optionType": "addon",
+              "priceDelta": 10
+            }
+          ]
         },
         {
           "itemId": "chiviens-tart",

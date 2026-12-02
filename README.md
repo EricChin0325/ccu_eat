@@ -5,7 +5,8 @@
 > [!NOTE]
 > **目前階段**：
 > - **Task 001 / 001.1 / 001.2**：已於 `main` 完成並通過產品負責人實體手機 **17/17 項全部驗收結案**（線上預覽：`https://ccu-eat.pages.dev/`）。
-> - **Task 002 / 002.1**（分支 `feat/task-002-restaurant-data`）：已完成三大生活圈手繪幾何定義與分類引擎、正式餐廳與菜單 Schema、受控標籤字典、`Asia/Taipei` 跨午夜營業推算引擎、首批 15 筆查證之真實中正周邊餐廳（第二輪補強）、正式餐廳詳細頁、`CampusMap` 懶載入、Google Maps 風格底端定位標記與右側文字、手機地圖模式底部空白修復、官方 Google Maps 導航網址與雙向 Excel（`.xlsx`）維護工具，待產品負責人驗收後決定合併。
+> - **Task 002 / 002.1 / 002.2 / 002.2.1**（分支 `feat/task-002-restaurant-data`）：已完成真實餐廳資料系統、正式詳情頁、平滑 `@3x` Bézier 水滴圖釘與精簡 `displayName`（15/15 通過）、手機選取隱藏 Bottom Sheet／移除手機縮放按鈕／四階段 `400ms` 切換動畫（原始 17/17 + 動畫 6/6 通過）。
+> - **Task 002.3**（分支 `feat/task-002-restaurant-data`）：已完成學生友善人工資料蒐集版 Excel（6 工作表）、27 標籤矩陣、38 學生需求標籤提案、照片與 AI 菜單辨識契約、自然語言時段解析、多人三方合併轉換管線與工程版 Excel `v2.2.0` 修正，待產品負責人驗收後決定合併。
 
 ---
 
@@ -25,11 +26,12 @@
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度 |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 002.2.1 與 002.3 紀錄） |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、受控標籤與查證規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
-| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向 Excel（`.xlsx` v2.1.0）匯出、店內實價政策、`displayName` 維護與標籤治理指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-014）與方案取捨 |
+| [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
+| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向工程版 Excel（`.xlsx` v2.2.0）匯出、店內實價政策、`candidateId` 與標籤治理指南 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-015）與方案取捨 |
 
 ---
 
@@ -38,7 +40,7 @@
 - **前端框架與建置**：React 19 + TypeScript（strict）+ Vite + React Router v7（Declarative Mode）
 - **樣式與元件**：Tailwind CSS v4（最低瀏覽器基準：Safari 16.4+ / iOS Safari 16.4+、Chrome 111+、Firefox 128+）+ shadcn/ui + Lucide React
 - **地圖與圖資**：MapLibre GL JS（首頁以 `React.lazy` 動態載入，詳情頁零地圖下載）+ OpenFreeMap（版本控管極簡淺／深色樣式、底端定位針＋右側自適應 WebGL 文字標記、分級異常降級）
-- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（店內實價政策、允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data` + `pnpm export:data:xlsx` / `pnpm import:data:xlsx`（僅限開發期工具，不打包進 `dist/`）
+- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（店內實價政策、允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm export:data:xlsx` / `pnpm import:data:xlsx` + `pnpm export:data:fieldwork` / `pnpm convert:data:fieldwork`（僅限開發期工具，不打包進 `dist/`）
 - **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright（Chromium + WebKit）
 - **靜態部署**：純靜態 `dist/` 平台中立；目前透過 GitHub 私人儲存庫連動 Cloudflare Pages 免費方案提供測試預覽（含 `noindex, nofollow`）
 
@@ -60,10 +62,16 @@ pnpm dev
 # 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
 pnpm validate:data
 
-# 匯出 15 工作表雙向維護 Excel 總表（輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
+# 匯出 6 工作表學生實地調查版 Excel（輸出至 exports/CCU_Eats_人工資料蒐集版.xlsx）
+pnpm export:data:fieldwork
+
+# 將單份或多份人工填寫工作簿安全轉換、檢查多人衝突並執行工程版 Dry-run（不直接覆寫正式 JSON）
+pnpm convert:data:fieldwork --input exports/CCU_Eats_人工資料蒐集版.xlsx
+
+# 匯出 15 工作表工程維護版 Excel 總表（v2.2.0，輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
 pnpm export:data:xlsx
 
-# 將修改後的 Excel 總表回寫至系統 JSON（預設 --dry-run，確認無誤再加 --apply）
+# 將修改後的工程版 Excel 回寫至系統 JSON（預設 --dry-run，確認無誤再加 --apply）
 pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --dry-run
 
 # 匯入或更新 CSV/JSON 餐廳範本（建議先加 --dry-run 檢視差異與人工查證保護衝突）

@@ -158,5 +158,18 @@
   2. **依既有斷點（`min-width: 1024px`）精簡手機右上角縮放按鍵**：
      - [`CampusMap`](../src/features/map/CampusMap.tsx) 接收 `showZoomControls={isDesktop}`，行動版不掛載 `NavigationControl`（不留空白控制容器與不可見觸控層），完整保留原生雙指縮放、雙擊縮放、地圖拖曳、鍵盤縮放與地圖來源署名；桌面版維持右上角 `+`/`-` 按鍵與側邊清單不收合。
 
+---
+
+## ADR-015：雙軌 Excel 維護（工程維護版 v2.2.0 + 人工蒐集版 v1.0.0）、多人三方合併與學生標籤提案治理
+- **狀態**：`[已確認]`（Task 002.3 實作）
+- **決策**：
+  1. **保留 JSON 唯一真相來源，採「人工版 → 安全轉換 → 既有 Importer Dry-run → PO 審查 → 正式 JSON」單向管線**：
+     - 保留既有 15 張工作表之工程版 [`CCU_Eats_餐廳資料總表.xlsx`](../exports/CCU_Eats_餐廳資料總表.xlsx)（升級為 `v2.2.0`，向下相容 `v2.1.0`，修正完整 AutoFilter 範圍、+50 預格式空白列、`14_填寫範例` 營業時間 Enum 改為 `verified`、唯讀系統欄無密碼軟保護，並為全部 33 家候選餐廳補齊決定性穩定 `candidateId`）。
+     - 新增專供學生實地調查填寫之 6 工作表 [`CCU_Eats_人工資料蒐集版.xlsx`](../exports/CCU_Eats_人工資料蒐集版.xlsx)（`pnpm export:data:fieldwork`），全面採用繁體中文欄位與下拉、48 家正式與候選整合總表、27 個正式標籤矩陣（`有 / 無 / 待確認 / 不適用`）、38 項學生需求提案（嚴格標示 `待PO審核提案`，不自動啟用）、照片檔名登記（免抄整張菜單）與依實際缺漏排定優先級之調查進度表。
+  2. **自然語言營業時間解析與三方多人合併防衝突（[`naturalHoursParser.ts`](../src/features/restaurants/domain/naturalHoursParser.ts)、[`fieldworkConverter.ts`](../src/features/restaurants/domain/fieldworkConverter.ts)）**：
+     - `pnpm convert:data:fieldwork` 支援同時讀入多份同版本匯出之人工工作簿，先檢核 `dataHash` 防舊版覆蓋，再以三方合併安全整併不衝突欄位；若同一餐廳同一欄位出現不同修改立即中止自動合併並輸出衝突表。
+     - 規則明確欄位採 100% 確定性轉換；自然語言繁中營業時間（含多段、跨午夜、固定公休、臨時休業、寒暑假備註）統一以 `Asia/Taipei` 解析並保留原文，無法明確解析者一律進入待審核清單（絕不猜測），最終全數經既有 `planExcelWorkbookImport()` 與 `validateRestaurantDataset()` 把關，絕不建立第二套不相容驗證引擎。
+
+
 
 

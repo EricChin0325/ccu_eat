@@ -83,3 +83,11 @@ pnpm validate:data
 
 - 預設新鮮度檢查門檻為 **90 天**（集中定義於 `src/features/restaurants/domain/freshness.ts` 的 `DEFAULT_FRESHNESS_THRESHOLD_DAYS`）。
 - 特別建議於每學期開學（2 月、9 月）與寒暑假前透過 `pnpm validate:data` 檢視逾期項目，優先複查：營業狀態、營業時間、消費價位與菜單照片。
+
+---
+
+## 7. 學生實地調查與菜單照片蒐集（Task 002.3）
+
+- 團隊進行實地調查時，請使用 `pnpm export:data:fieldwork` 產出繁體中文 6 工作表版本 `exports/CCU_Eats_人工資料蒐集版.xlsx`，完整操作示範與照片命名規則（`餐廳名稱_照片類型_YYYYMMDD_序號.jpg`）請參閱 [docs/FIELDWORK_GUIDE.md](./FIELDWORK_GUIDE.md)。
+- 調查者不需抄寫整張菜單，亦不需編寫 JSON 或英文代碼；回收單份或多份工作簿後統一執行 `pnpm convert:data:fieldwork` 進行三方合併、衝突攔截、自然語言營業時間解析與既有驗證器 Dry-run 檢查。
+

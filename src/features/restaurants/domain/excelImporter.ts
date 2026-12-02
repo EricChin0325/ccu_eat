@@ -35,8 +35,10 @@ import {
   EXCEL_HELP_ROW_MARKER,
   EXCEL_SCHEMA_VERSION,
   EXCEL_SHEET_NAMES,
+  SUPPORTED_EXCEL_SCHEMA_VERSIONS,
   computeDatasetHash,
   extractExcelCellText,
+  generateCandidateId,
   normalizeExcelHeaderKey,
   parseAddonOptions,
   parseExcelBoolean,
@@ -218,14 +220,23 @@ export function planExcelWorkbookImport(input: {
   const excelDataHash = metaMap.get('dataHash') ?? null;
   const hashMatched = Boolean(excelDataHash && excelDataHash === currentDataHash);
 
-  if (excelSchemaVersion && excelSchemaVersion !== EXCEL_SCHEMA_VERSION) {
+  if (excelSchemaVersion && !SUPPORTED_EXCEL_SCHEMA_VERSIONS.includes(excelSchemaVersion)) {
     errors.push({
       severity: 'error',
       code: 'SCHEMA_VERSION_MISMATCH',
       sheet: EXCEL_SHEET_NAMES.GUIDE,
       row: 2,
       target: 'excelSchemaVersion',
-      message: `工作簿版本 (${excelSchemaVersion}) 與工具預期版本 (${EXCEL_SCHEMA_VERSION}) 不符，請重新匯出最新版本後再編輯`,
+      message: `工作簿版本 (${excelSchemaVersion}) 與工具支援版本 (${SUPPORTED_EXCEL_SCHEMA_VERSIONS.join(' / ')}) 不符，請重新匯出最新版本後再編輯`,
+    });
+  } else if (excelSchemaVersion && excelSchemaVersion !== EXCEL_SCHEMA_VERSION) {
+    warnings.push({
+      severity: 'warning',
+      code: 'LEGACY_MINOR_SCHEMA',
+      sheet: EXCEL_SHEET_NAMES.GUIDE,
+      row: 2,
+      target: 'excelSchemaVersion',
+      message: `偵測到向下相容之舊版工作簿 (${excelSchemaVersion})，建議匯入後重新執行 pnpm export:data:xlsx 升級至 ${EXCEL_SCHEMA_VERSION}`,
     });
   }
 
@@ -1185,6 +1196,7 @@ export function planExcelWorkbookImport(input: {
     // Incomplete new restaurant -> automatically route to data/candidates/ (never pollute production!)
     if (missingForPublish.length > 0) {
       const candidateEntry: CandidateRestaurantEntry = {
+        candidateId: generateCandidateId(rawName, rawZone),
         name: rawName,
         candidateZone: rawZone,
         status:
@@ -1224,6 +1236,7 @@ export function planExcelWorkbookImport(input: {
       parseExcelBoolean(extractExcelCellText(row.cells['poApprovedPublish'])) === true;
     if (!poApproved) {
       const candidateEntry: CandidateRestaurantEntry = {
+        candidateId: generateCandidateId(rawName, rawZone),
         name: rawName,
         candidateZone: rawZone,
         status: 'ready_for_batch_2',
@@ -2646,9 +2659,15 @@ export function planExcelWorkbookImport(input: {
       });
     }
 
-    const existingCand = mergedCandidatesFile.candidates.find((c) => c.name === name);
+    const rawCandidateId = extractExcelCellText(row.cells['candidateId']);
+    const existingCand =
+      (rawCandidateId
+        ? mergedCandidatesFile.candidates.find((c) => c.candidateId === rawCandidateId)
+        : undefined) ?? mergedCandidatesFile.candidates.find((c) => c.name === name);
     if (!existingCand) {
+      const assignedCandidateId = rawCandidateId || generateCandidateId(name, candidateZone);
       mergedCandidatesFile.candidates.push({
+        candidateId: assignedCandidateId,
         name,
         candidateZone,
         status,
@@ -2664,13 +2683,17 @@ export function planExcelWorkbookImport(input: {
       updatedCandidates += 1;
       diffs.push({
         sheet: EXCEL_SHEET_NAMES.CANDIDATES,
-        restaurantId: name,
+        restaurantId: assignedCandidateId,
         field: 'candidate',
         oldValue: null,
         newValue: status,
         action: 'add',
       });
     } else {
+      if (!existingCand.candidateId) {
+        existingCand.candidateId =
+          rawCandidateId || generateCandidateId(existingCand.name, existingCand.candidateZone);
+      }
       const prevInfo = existingCand.knownInfo ?? {};
       const norm = (val: string | null | undefined): string | null =>
         val && val.trim().length > 0 ? val.trim() : null;

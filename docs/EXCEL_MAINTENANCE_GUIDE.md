@@ -124,19 +124,41 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 
 | 資料檔案與欄位 | 分類狀態 | 對應 Excel 工作表 | 說明 |
 | :--- | :---: | :--- | :--- |
-| `pending-restaurants.json` (`candidates[]` 全部 16 欄，含經緯度、人工確認生活圈、查證日期、審查狀態、升格申請、人工備註) | ✅ Excel 雙向編輯 | `10_候選餐廳` | 升格申請僅發出待 PO 審核提醒，**絕不自動公開** |
+| `pending-restaurants.json` (`candidates[]` 全部 17 欄，含穩定 `candidateId`、經緯度、人工確認生活圈、查證日期、審查狀態、升格申請、人工備註) | ✅ Excel 雙向編輯 | `10_候選餐廳` | 依穩定 `candidateId` 配對（向下相容舊版 `v2.1.0`）；升格申請僅發出待 PO 審核提醒，**絕不自動公開** |
 | `pending-restaurants.json` (`excludedClosed[]`) | ✅ Excel 雙向編輯（新增） | `11_歇業與排除` | 永久歇業店家紀錄 |
 | `pending-restaurants.json` (`metadata`) | 🛡️ 匯入保留原值 | 不由 Excel 覆蓋 | 維持檔案元資訊 |
-| `data/research/internal-price-research.json` | 🔒 唯讀參考 | `13_內部研究價格參考` | 僅供匯出檢視，匯入完全忽略，絕不進 `dist/` |
-| `12_待實地調查`（`surveyResult`, `surveyDate`, `completionStatus`, `photoFilenameOrSource`） | 📋 現場調查工作表 | `12_待實地調查` | 現場紀錄用；查證完成後依 `importableTarget` 欄回填至 `02/03/04/05/07/08/09/10` 表正式匯入 |
+| `data/research/internal-price-research.json` | 🔒 唯讀參考 | `13_內部研究價格參考` | 僅供匯出檢視（含 2 筆歷史移出規格加價追溯），匯入完全忽略，絕不進 `dist/` |
+| `12_待實地調查`（自動依缺漏產生） | 📋 唯讀缺漏追蹤表 | `12_待實地調查` | 自動依缺漏產生；**實地調查填寫請優先使用 `CCU_Eats_人工資料蒐集版.xlsx`**，經 `pnpm convert:data:fieldwork` 與 Dry-run 審查後回填正式 JSON |
 
 ---
 
-## 五、防呆與安全機制一覽
+## 五、防呆與安全機制一覽（`v2.2.0` 強化）
 
 1. **三態儲存格規則**：空白＝不變更；`[CLEAR]`＝清除可空欄位；填新值＝更新。
 2. **版本衝突偵測（`VERSION_CONFLICT`）**：比對 `00_使用說明` 之 `dataHash` 與現行 JSON；背景已有變動時阻斷（確認覆蓋須明確加 `--force-hash`）。
-3. **Schema 版本相容檢查（`SCHEMA_VERSION_MISMATCH`）**：阻斷過期 `v1.0.0` 舊格式工作簿，避免欄位錯位。
+3. **Schema 版本相容檢查（`SCHEMA_VERSION_MISMATCH`）**：支援 `v2.1.0`（帶升級提醒）與 `v2.2.0`，阻斷過期 `v1.0.0` 舊格式工作簿，避免欄位錯位。
 4. **產品負責人公開把關（`NEW_RESTAURANT_REQUIRES_PO_APPROVAL`）**：於 `02_餐廳總表` 新增餐廳即使欄位齊全，未填 `poApprovedPublish = Y` 仍自動暫存 `10_候選餐廳`，絕不自動上架。
 5. **防誤刪保護（`ROW_MISSING_PROTECTED`）**：從 Excel 刪除整列不會刪掉 JSON 紀錄；歇業請將 `operatingStatus` 改為 `permanently_closed`。
 6. **人工查證保護（`PROTECTED_FIELD_SKIP`）**：既有 `field_verified` 紀錄（含店內價位與欄位查證）不會被 `web_verified` 或 `unverified` 覆蓋。
+7. **`v2.2.0` 操作強化（Task 002.3-F）**：
+   - 全部篩選工作表之 AutoFilter 修正為涵蓋完整資料列（`A1:XX<最後資料列>`）。
+   - 預置可編輯空白緩衝列由 25 列擴充至 **50 列**，並套用完整格式、框線與下拉驗證。
+   - 系統唯讀欄位（`restaurantId`、`candidateId`、`weekday` 等）啟用無密碼軟保護（允許篩選、排序、調整欄寬與新增列，防止誤改識別碼）。
+   - 修正 `14_填寫範例` 營業時間範例為合法 Enum `status=verified`。
+
+---
+
+## 六、學生實地調查專用人工版流程（Task 002.3）
+
+一般學生實地調查請使用繁體中文精簡 6 工作表版本 **`CCU_Eats_人工資料蒐集版.xlsx`**（完整操作示範見 [docs/FIELDWORK_GUIDE.md](./FIELDWORK_GUIDE.md)）：
+
+```bash
+# 1. 由最新 JSON 匯出學生填寫版（6 工作表：48 店總表、27 正式標籤矩陣、38 待審提案、照片登記、優先進度）
+pnpm export:data:fieldwork
+
+# 2. 回收單份或多份學生填寫後工作簿，執行安全轉換、三方多人合併衝突檢查與工程版 Importer Dry-run
+pnpm convert:data:fieldwork --input 同學A.xlsx --input 同學B.xlsx --out-xlsx exports/converted_preview.xlsx
+```
+
+轉換工具絕不直接覆寫正式 JSON；所有變更須經 Dry-run 差異報告與產品負責人審核後方可寫入。
+

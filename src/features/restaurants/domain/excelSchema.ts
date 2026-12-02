@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import type { MenuItem, Restaurant, SpecialDateHours, TimeSlot } from '../data/schema.ts';
 
-export const EXCEL_SCHEMA_VERSION = '2.1.0';
+export const EXCEL_SCHEMA_VERSION = '2.2.0';
+export const SUPPORTED_EXCEL_SCHEMA_VERSIONS: readonly string[] = ['2.1.0', '2.2.0'];
 export const EXCEL_CLEAR_TOKEN = '[CLEAR]';
 export const EXCEL_HELP_ROW_MARKER = '[欄位說明]';
 
@@ -26,6 +27,8 @@ export const EXCEL_SHEET_NAMES = {
 export const ALL_EXCEL_SHEET_NAMES: readonly string[] = Object.values(EXCEL_SHEET_NAMES);
 
 export interface CandidateRestaurantEntry {
+  /** Stable immutable candidate identifier (v2.2.0+; optional when reading legacy v2.1.0 files). */
+  candidateId?: string;
   name: string;
   candidateZone: string;
   status: string;
@@ -89,6 +92,12 @@ export interface InternalPriceResearchRecord {
     originalPrice: number;
     originalSource: string | null;
     lastVerifiedAt: string | null;
+    originalOptions?: Array<{
+      name: string;
+      optionType?: 'spec' | 'addon';
+      absolutePrice?: number | null;
+      priceDelta?: number | null;
+    }>;
   }>;
 }
 
@@ -363,6 +372,21 @@ export function slugifyRestaurantName(name: string, fallbackPrefix = 'ccu-store'
   if (ascii.length >= 3) return ascii;
   const hash = crypto.createHash('sha1').update(name).digest('hex').slice(0, 6);
   return `${fallbackPrefix}-${hash}`;
+}
+
+/**
+ * Generates a deterministic, ASCII-safe stable `candidateId` from candidate zone + name.
+ * Never depends on row position so multi-user Excel edits & renames keep stable identity.
+ */
+export function generateCandidateId(name: string, zone = 'unclassified'): string {
+  const cleanZone =
+    zone
+      .toLowerCase()
+      .replace(/_boundary_review$/, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'unclassified';
+  const hash = crypto.createHash('sha1').update(name.trim()).digest('hex').slice(0, 8);
+  return `cand-${cleanZone}-${hash}`;
 }
 
 export const WEEKDAY_LABELS: Record<string, string> = {

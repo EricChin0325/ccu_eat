@@ -27,6 +27,7 @@ import {
   formatExtraTimeSlots,
   formatSpecOptions,
   formatSpecialDates,
+  generateCandidateId,
   type InternalPriceResearchFile,
   type PendingCandidatesFile,
 } from './excelSchema.ts';
@@ -289,23 +290,34 @@ function styleTableSheet(
     if (col.readOnly) readOnlyCols.add(colNum);
   });
 
-  if (options.enableAutoFilter !== false && sheet.columnCount > 0) {
-    const lastColLetter = sheet.getColumn(sheet.columnCount).letter;
-    sheet.autoFilter = `A1:${lastColLetter}1`;
-  }
-
   const dataStartRow = freezeRows + 1;
   const maxDataRow = Math.max(sheet.rowCount, dataStartRow);
+  const extraRows = options.extraValidationRows ?? 50;
+  const validationEndRow = maxDataRow + extraRows;
+
+  // Header & help rows stay locked under soft sheet protection
+  headerRow.eachCell({ includeEmpty: true }, (cell) => {
+    cell.protection = { locked: true };
+  });
+  if (freezeRows >= 2) {
+    sheet.getRow(2).eachCell({ includeEmpty: true }, (cell) => {
+      cell.protection = { locked: true };
+    });
+  }
+
   for (let r = dataStartRow; r <= sheet.rowCount; r += 1) {
     const row = sheet.getRow(r);
-    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+    for (let colNumber = 1; colNumber <= columnDefs.length; colNumber += 1) {
+      const cell = row.getCell(colNumber);
       cell.font = BODY_FONT;
       cell.border = THIN_BORDER;
       cell.alignment = { vertical: 'top', horizontal: 'left' };
-      if (readOnlyCols.has(colNumber)) {
+      const isReadOnlyCol = readOnlyCols.has(colNumber);
+      if (isReadOnlyCol) {
         cell.fill = READONLY_COL_FILL;
       }
-    });
+      cell.protection = { locked: isReadOnlyCol };
+    }
 
     for (const key of options.wrapColumns ?? []) {
       const idx = colIndexByKey.get(key);
@@ -340,10 +352,36 @@ function styleTableSheet(
     }
   }
 
-  // Excel data-validation dropdowns on existing + extra blank rows
+  // Pre-format +50 blank editable buffer rows so newly added rows inherit formats, borders & dropdowns
   if (options.dropdowns) {
-    const extraRows = options.extraValidationRows ?? 25;
-    const validationEndRow = maxDataRow + extraRows;
+    for (let r = maxDataRow + 1; r <= validationEndRow; r += 1) {
+      const row = sheet.getRow(r);
+      for (let colNumber = 1; colNumber <= columnDefs.length; colNumber += 1) {
+        const cell = row.getCell(colNumber);
+        cell.font = BODY_FONT;
+        cell.border = THIN_BORDER;
+        cell.alignment = { vertical: 'top', horizontal: 'left' };
+        cell.protection = { locked: false };
+      }
+      for (const key of options.wrapColumns ?? []) {
+        const idx = colIndexByKey.get(key);
+        if (idx)
+          row.getCell(idx).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+      }
+      for (const key of options.textColumns ?? []) {
+        const idx = colIndexByKey.get(key);
+        if (idx) row.getCell(idx).numFmt = '@';
+      }
+      for (const key of options.coordColumns ?? []) {
+        const idx = colIndexByKey.get(key);
+        if (idx) row.getCell(idx).numFmt = '0.00000';
+      }
+      for (const key of options.currencyColumns ?? []) {
+        const idx = colIndexByKey.get(key);
+        if (idx) row.getCell(idx).numFmt = '#,##0';
+      }
+    }
+
     for (const [key, values] of Object.entries(options.dropdowns)) {
       const idx = colIndexByKey.get(key);
       if (!idx || values.length === 0) continue;
@@ -361,12 +399,32 @@ function styleTableSheet(
     }
   }
 
+  // Full-table AutoFilter covering header + all data rows (Section 7 Item 1 fix)
+  if (options.enableAutoFilter !== false && sheet.columnCount > 0) {
+    const lastColLetter = sheet.getColumn(sheet.columnCount).letter;
+    const filterEndRow = Math.max(sheet.rowCount, dataStartRow);
+    sheet.autoFilter = `A1:${lastColLetter}${filterEndRow}`;
+  }
+
+  // Soft passwordless protection guards read-only system ID columns while allowing editing/filtering/sorting/inserting
+  if (readOnlyCols.size > 0 && readOnlyCols.size < columnDefs.length) {
+    void sheet.protect('', {
+      selectLockedCells: true,
+      selectUnlockedCells: true,
+      formatColumns: true,
+      formatRows: true,
+      insertRows: true,
+      sort: true,
+      autoFilter: true,
+    });
+  }
+
   // Native Excel conditional formatting for status columns
   for (const key of options.statusColumns ?? []) {
     const idx = colIndexByKey.get(key);
     if (!idx) continue;
     const colLetter = sheet.getColumn(idx).letter;
-    const ref = `${colLetter}${dataStartRow}:${colLetter}${maxDataRow + 25}`;
+    const ref = `${colLetter}${dataStartRow}:${colLetter}${validationEndRow}`;
     sheet.addConditionalFormatting({
       ref,
       rules: [
@@ -1821,6 +1879,13 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   // =========================================================================
   const s10Cols: SheetColumnDef[] = [
     {
+      header: '候選編號 (candidateId)',
+      key: 'candidateId',
+      width: 24,
+      help: '[系統唯讀] 候選餐廳穩定識別碼；新增候選請留空由系統自動產生',
+      readOnly: true,
+    },
+    {
       header: '餐廳名稱 (name)',
       key: 'name',
       width: 28,
@@ -1915,6 +1980,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   const s10 = initTableSheet(workbook, EXCEL_SHEET_NAMES.CANDIDATES, s10Cols);
   for (const c of input.candidatesFile.candidates) {
     s10.addRow({
+      candidateId: c.candidateId ?? generateCandidateId(c.name, c.candidateZone),
       name: c.name,
       candidateZone: c.candidateZone,
       status: c.status,
@@ -1937,7 +2003,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     freezeRows: 2,
     freezeCols: 2,
     statusColumns: ['status', 'reviewStatus', 'promoteRequest'],
-    textColumns: ['phone', 'verifiedAt'],
+    textColumns: ['candidateId', 'phone', 'verifiedAt'],
     coordColumns: ['lng', 'lat'],
     wrapColumns: ['addressHint', 'hoursHint', 'sourceHint', 'reviewNotes', 'reasonNotPublished'],
     dropdowns: {
@@ -2340,17 +2406,17 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       scenario: '4. 多段營業時段＋特殊日期／臨時休業',
       targetSheet: '03_營業時間',
       sampleValues:
-        'slot1Open=07:00｜slot1Close=10:30｜slot2Open=11:30｜slot2Close=14:00｜slot3Open=17:00｜slot3Close=20:30｜extraSlots=21:30-23:30｜tempClosed=N｜specialDates=2027-01-01=元旦公休=公休 ; 2026-12-31=跨年延長=17:00-23:30｜status=field_verified',
+        'slot1Open=07:00｜slot1Close=10:30｜slot2Open=11:30｜slot2Close=14:00｜slot3Open=17:00｜slot3Close=20:30｜extraSlots=21:30-23:30｜tempClosed=N｜specialDates=2027-01-01=元旦公休=公休 ; 2026-12-31=跨年延長=17:00-23:30｜status=verified',
       expectedBehavior:
-        '支援單日 3 段以上營業時段，並自動將 specialDates 與 tempClosed 寫入 openingHours，供跨午夜營業推算引擎即時判讀。',
+        '支援單日 3 段以上營業時段，並自動將 specialDates 與 tempClosed 寫入 openingHours，供跨午夜營業推算引擎即時判讀（status 合法值為 verified/estimated/unknown/conflict）。',
     },
     {
       scenario: '5. 候選餐廳實地定位與申請升格',
       targetSheet: '10_候選餐廳',
       sampleValues:
-        'name=蔬芙 Sufood Salad（中正店）｜lng=120.47155｜lat=23.55530｜confirmedZone=dachi｜verifiedAt=2026-12-05｜reviewStatus=field_verified｜promoteRequest=申請升格待PO審核｜reviewNotes=已實地確認營業中並拍完店內菜單',
+        'candidateId=(既有保留原值／新增留空)｜name=蔬芙 Sufood Salad（中正店）｜lng=120.47155｜lat=23.55530｜confirmedZone=dachi｜verifiedAt=2026-12-05｜reviewStatus=field_verified｜promoteRequest=申請升格待PO審核｜reviewNotes=已實地確認營業中並拍完店內菜單',
       expectedBehavior:
-        '回寫經緯度、生活圈與實地狀態至 data/candidates/pending-restaurants.json，系統發出待 PO 審核升格通知，不會自動公開。',
+        '依穩定 candidateId 回寫經緯度、生活圈與實地狀態至 data/candidates/pending-restaurants.json，系統發出待 PO 審核升格通知，不會自動公開。',
     },
     {
       scenario: '6. 明確清除可空欄位（使用 [CLEAR]）',
