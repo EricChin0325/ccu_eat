@@ -1,0 +1,143 @@
+{
+  "metadata": {
+    "purpose": "待實地查證、資料缺漏、來源衝突或位於生活圈邊界之候選餐廳清單（嚴格隔離，不發布至正式首頁地圖與清單）",
+    "updatedAt": "2026-12-01"
+  },
+  "candidates": [
+    {
+      "name": "七里香（中正神農店）",
+      "candidateZone": "dachi",
+      "status": "pending_coordinates",
+      "knownInfo": {
+        "addressHint": "神農路一帶（缺確實門牌號碼）",
+        "phone": "0932-886-024",
+        "hoursHint": "17:00–01:30 或 17:00–02:00（跨來源有 30 分鐘差異）"
+      },
+      "reasonNotPublished": "缺乏確實門牌號碼與 OSM 精確座標，且跨來源打烊時間有差異，需實地定位並確認公休日。"
+    },
+    {
+      "name": "果真現打真果汁（中正大學店）",
+      "candidateZone": "dachi",
+      "status": "pending_operating_status",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉神農一街5號",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "外送平台公開頁面曾顯示 2026-07-01 停業資訊，無法僅靠網路確認目前是否仍在營業，需實地確認。"
+    },
+    {
+      "name": "南方快炒",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "大吃周邊（網路僅見 2016 年舊食記，無門牌與 OSM 點位）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "缺乏近期營運證據、地址與座標，需實地確認是否仍存在與最新門牌。"
+    },
+    {
+      "name": "隱客廳（Ink Hall）",
+      "candidateZone": "unclassified",
+      "status": "conflict",
+      "knownInfo": {
+        "addressHint": "OSM 點位於裕農路 [120.46974, 23.55755]（中吃），但較新公開清單標示神農一街20號（大吃）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "位置來源明顯衝突（中吃裕農路 vs. 大吃神農一街），需實地確認是否搬遷或分店。"
+    },
+    {
+      "name": "豪記滷味",
+      "candidateZone": "unclassified",
+      "status": "conflict",
+      "knownInfo": {
+        "addressHint": "OSM 節點位於升學路 [120.46872, 23.55888]（小吃），另有網頁標示神農一街5號（大吃），統編 21943483 保生街登記標示非營業中",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "地址與營業狀態跨來源衝突，需實地確認目前實際攤位位置與營業狀態。"
+    },
+    {
+      "name": "誠石火鍋（民雄中正大學店）",
+      "candidateZone": "xiaochi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "大學路一段南側（OSM 座標 [120.46932, 23.55882]，位於小吃藍線廊帶內）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "尚缺確實門牌號碼、電話與營業時間，需實地補完。"
+    },
+    {
+      "name": "百田中西式早午餐",
+      "candidateZone": "xiaochi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興村大學路一段427號（OSM [120.46947, 23.55874]）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "尚缺近期營業狀態、電話與營業時間確認。"
+    },
+    {
+      "name": "月亮與貓｜貓貓甜點店",
+      "candidateZone": "dachi",
+      "status": "pending_field_check",
+      "knownInfo": {
+        "addressHint": "神農二街巷弄（OSM [120.47088, 23.55664]）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "已有近期公開評論但尚缺確實門牌、電話與完整營業時間。"
+    },
+    {
+      "name": "中正大學湖畔咖啡（Poco A Poco）",
+      "candidateZone": "on_campus",
+      "status": "ready_for_batch_2",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉大學路一段168號（中正大學校內，OSM [120.47150, 23.56115]）",
+        "phone": "05-272-1676",
+        "hoursHint": "週一至週四 11:00–14:00、17:00–20:00；週五 11:00–14:10、17:00–20:00；週末公休"
+      },
+      "reasonNotPublished": "已初步查證（統編 99943278），保留為第二批校內優先上架候補，待確認 2026 學期最新菜單與營業時段。"
+    },
+    {
+      "name": "21金小火鍋（民雄中正店）",
+      "candidateZone": "dachi_boundary_review",
+      "status": "boundary_review",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉三興路103號（位於大吃南界三興路對側邊緣）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "位於手繪大吃橘框南界（三興路）邊緣，待產品負責人確認歸屬大吃或延伸生活圈並補齊營業資訊。"
+    },
+    {
+      "name": "阿基鍋燒麵",
+      "candidateZone": "dachi_boundary_review",
+      "status": "boundary_review",
+      "knownInfo": {
+        "addressHint": "嘉義縣民雄鄉富農路117附2號（位於大吃東界富農路邊緣）",
+        "phone": null,
+        "hoursHint": null
+      },
+      "reasonNotPublished": "位於手繪大吃橘框東界外（富農路），待產品負責人確認歸屬大吃或延伸生活圈並補齊營業資訊。"
+    }
+  ],
+  "excludedClosed": [
+    {
+      "name": "小羚火鍋",
+      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+    },
+    {
+      "name": "鍋道一號",
+      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+    },
+    {
+      "name": "烤盤上",
+      "reason": "公開商家資訊標示已永久歇業，排除不收錄。"
+    }
+  ]
+}

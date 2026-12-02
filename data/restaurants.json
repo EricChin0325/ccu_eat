@@ -1,1 +1,1625 @@
-[]
+[
+  {
+    "id": "ccu-dachi-chiviens",
+    "slug": "chiviens-ccu",
+    "isMockData": false,
+    "name": "食凡（起點店）",
+    "aliases": ["食凡中正大學店", "Chiviens"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農路58號",
+    "coordinates": {
+      "lng": 120.47195,
+      "lat": 23.55471
+    },
+    "contact": {
+      "phone": "05-272-2299",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55471,120.47195",
+      "officialUrl": "https://chiviens.blogspot.com/p/blog-page.html",
+      "orderingUrl": "https://shop.ichefpos.com/store/9eQK1SwI/information"
+    },
+    "cuisineTypes": ["exotic", "healthy"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["exotic", "healthy"],
+      "flavors": [],
+      "occasions": ["lunch", "dinner", "off_peak"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "週一至週日 11:30–20:00（平日開店時間待實地確認）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "11:30", "close": "20:00" }],
+        "1": [{ "open": "11:30", "close": "20:00" }],
+        "2": [{ "open": "11:30", "close": "20:00" }],
+        "3": [{ "open": "11:30", "close": "20:00" }],
+        "4": [{ "open": "11:30", "close": "20:00" }],
+        "5": [{ "open": "11:30", "close": "20:00" }],
+        "6": [{ "open": "11:30", "close": "20:00" }]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00，建議實地確認最新午間供餐時間"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "食凡官方 iCHEF 點餐頁 + 官方部落格 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "食凡官方 iCHEF 資訊頁",
+          "url": "https://shop.ichefpos.com/store/9eQK1SwI/information",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "食凡官方部落格",
+          "url": "https://chiviens.blogspot.com/p/blog-page.html",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": [
+        "週一至週四開店時間於官方 iCHEF 頁為 11:40，其他公開資訊為 11:30，待實地確認。"
+      ]
+    }
+  },
+  {
+    "id": "ccu-dachi-8way",
+    "slug": "8way-ccu",
+    "isMockData": false,
+    "name": "八方雲集（嘉義中大店）",
+    "aliases": ["八方雲集 中正大學店"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農路89號",
+    "coordinates": {
+      "lng": 120.47152,
+      "lat": 23.55544
+    },
+    "contact": {
+      "phone": "05-272-3386",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55544,120.47152",
+      "officialUrl": "https://www.8way.com.tw/store",
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["taiwanese_snacks", "noodles"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["taiwanese_snacks", "noodles"],
+      "flavors": [],
+      "occasions": ["lunch", "dinner", "quick_bite"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚未取得本門市最新公開營業時間，待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": null,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "八方雲集官方門市查詢 + 公開平台地址交叉比對 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "八方雲集官方門市查詢",
+          "url": "https://www.8way.com.tw/store",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": [
+        "早期旅遊清單曾標註神農路81號，現行公開平台皆標示89號，待實地確認門牌與營業時間。"
+      ]
+    }
+  },
+  {
+    "id": "ccu-dachi-lamorning",
+    "slug": "lamorning-ccu",
+    "isMockData": false,
+    "name": "晨間廚房（民雄中正大學店）",
+    "aliases": ["晨間廚房 中正店"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農路129-3號",
+    "coordinates": {
+      "lng": 120.47146,
+      "lat": 23.55645
+    },
+    "contact": {
+      "phone": "05-272-0073",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55645,120.47146",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast", "lunch"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "門市實際營業時間待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "台灣Pay官方門市名冊 + 公開徵才／地址資料 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "台灣Pay／彰化銀行公開特約商店名冊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-morninghill",
+    "slug": "morning-hill-ccu",
+    "isMockData": false,
+    "name": "早安山丘（嘉義中正大學店）",
+    "aliases": ["早安山丘 中正店"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農路135號",
+    "coordinates": {
+      "lng": 120.47146,
+      "lat": 23.55695
+    },
+    "contact": {
+      "phone": "05-272-2392",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55695,120.47146",
+      "officialUrl": "http://www.morninghill.com.tw/news_view.php?id=614",
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "門市實際營業時間與公休日待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "早安山丘官方門市公告 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "早安山丘官方門市公告",
+          "url": "http://www.morninghill.com.tw/news_view.php?id=614",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-presotea",
+    "slug": "presotea-ccu",
+    "isMockData": false,
+    "name": "鮮茶道（中正大學店）",
+    "aliases": ["Presotea 中正店"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農路129-1號",
+    "coordinates": {
+      "lng": 120.47146,
+      "lat": 23.55655
+    },
+    "contact": {
+      "phone": "05-272-0970",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55655,120.47146",
+      "officialUrl": null,
+      "orderingUrl": "https://order.nidin.shop/menu/10042"
+    },
+    "cuisineTypes": ["beverages"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["beverages"],
+      "flavors": [],
+      "occasions": ["afternoon_tea", "off_peak"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "每日 11:00–21:00（部分來源標示 10:30 開店）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "11:00", "close": "21:00" }],
+        "1": [{ "open": "11:00", "close": "21:00" }],
+        "2": [{ "open": "11:00", "close": "21:00" }],
+        "3": [{ "open": "11:00", "close": "21:00" }],
+        "4": [{ "open": "11:00", "close": "21:00" }],
+        "5": [{ "open": "11:00", "close": "21:00" }],
+        "6": [{ "open": "11:00", "close": "21:00" }]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "依你訂 Nidin 公開門市資訊；部分公開目錄標示 10:30 開店"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "你訂 Nidin 線上點餐頁 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "你訂 Nidin 鮮茶道中正大學店",
+          "url": "https://order.nidin.shop/menu/10042",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": [
+        "門牌號於不同來源分別標示神農路129-1號、129號及129-3號，開店時間有 10:30 與 11:00 差異，待實地確認。"
+      ]
+    }
+  },
+  {
+    "id": "ccu-dachi-luchu",
+    "slug": "luchu-brunch",
+    "isMockData": false,
+    "name": "鹿初早午餐（Lu Chu Brunch）",
+    "aliases": ["鹿初早午餐", "Lu Chu Brunch"],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農一街19號",
+    "coordinates": {
+      "lng": 120.47263,
+      "lat": 23.55681
+    },
+    "contact": {
+      "phone": "05-272-2215",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55681,120.47263",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast", "lunch"]
+    },
+    "typicalMealPrice": {
+      "min": 60,
+      "max": 160,
+      "currency": "TWD"
+    },
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 60,
+      "typicalMealRange": {
+        "min": 60,
+        "max": 160,
+        "isEstimated": true,
+        "basis": "外送平台公開菜單品項推估，店內實際售價待實地查證",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "目前價格來自外送平台公開頁面，店內售價可能較低，待實地確認。"
+    },
+    "hoursSummary": "週日至週五 07:00–14:00（週六公休）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "07:00", "close": "14:00" }],
+        "1": [{ "open": "07:00", "close": "14:00" }],
+        "2": [{ "open": "07:00", "close": "14:00" }],
+        "3": [{ "open": "07:00", "close": "14:00" }],
+        "4": [{ "open": "07:00", "close": "14:00" }],
+        "5": [{ "open": "07:00", "close": "14:00" }],
+        "6": []
+      },
+      "closedDaysLabel": "週六公休",
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "公開商家資訊標示週日至週五 07:00–14:00；外送平台摘要僅顯示週日至週四，週五實際營業情形待確認"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "luchu-item-01",
+          "name": "燻雞千層燒",
+          "category": "輕食主餐",
+          "description": null,
+          "price": 60,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "luchu-item-02",
+          "name": "培根墨西哥捲餅",
+          "category": "輕食主餐",
+          "description": null,
+          "price": 60,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "luchu-item-03",
+          "name": "鹽水意麵",
+          "category": "麵食",
+          "description": null,
+          "price": 60,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "luchu-item-04",
+          "name": "全麥特餐",
+          "category": "早午餐拼盤",
+          "description": null,
+          "price": 130,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "luchu-item-05",
+          "name": "光榮維也納主廚拼盤",
+          "category": "早午餐拼盤",
+          "description": null,
+          "price": 160,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap + 公開商家資訊 + Uber Eats 公開頁面",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "Uber Eats 公開菜單頁面",
+          "url": null,
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "公開商家地址與營業資訊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": ["門牌號於不同平台分別顯示神農一街19號與17號，且週五是否營業待實地確認。"]
+    }
+  },
+  {
+    "id": "ccu-dachi-haowei",
+    "slug": "haowei-noodles",
+    "isMockData": false,
+    "name": "豪緯麵食館",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村神農二街7號",
+    "coordinates": {
+      "lng": 120.47099,
+      "lat": 23.55664
+    },
+    "contact": {
+      "phone": "05-272-3636",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55664,120.47099",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["noodles"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["noodles"],
+      "flavors": [],
+      "occasions": ["lunch", "dinner"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "網路既有食記為早期資料，最新營業時間待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": null,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "財政部稅籍公開登記（統編 10111504）+ OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "財政部稅籍登記公開資料（統編 10111504，狀態營業中）",
+          "url": "https://www.twincn.com/item.aspx?no=10111504",
+          "type": "government_registry",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-zhongchi-abao",
+    "slug": "abao-ccu",
+    "isMockData": false,
+    "name": "A-bao 阿寶早午餐（民雄中正大學店）",
+    "aliases": ["A-bao 中正店", "阿寶早餐"],
+    "operatingStatus": "open",
+    "zone": "zhongchi",
+    "zoneAssignment": {
+      "zoneId": "zhongchi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村裕農路189號",
+    "coordinates": {
+      "lng": 120.46975,
+      "lat": 23.55796
+    },
+    "contact": {
+      "phone": "05-272-0677",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55796,120.46975",
+      "officialUrl": null,
+      "orderingUrl": "https://ordermorning.shop/login.php?shop_id=101"
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast", "lunch", "off_peak"]
+    },
+    "typicalMealPrice": {
+      "min": 55,
+      "max": 110,
+      "currency": "TWD"
+    },
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 55,
+      "typicalMealRange": {
+        "min": 55,
+        "max": 110,
+        "isEstimated": true,
+        "basis": "外送平台公開菜單部分品項推估，店內實際售價待實地查證",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "外送平台價格通常高於店內價，實際消費以門市現場菜單為準。"
+    },
+    "hoursSummary": "每日 06:30–15:30",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "06:30", "close": "15:30" }],
+        "1": [{ "open": "06:30", "close": "15:30" }],
+        "2": [{ "open": "06:30", "close": "15:30" }],
+        "3": [{ "open": "06:30", "close": "15:30" }],
+        "4": [{ "open": "06:30", "close": "15:30" }],
+        "5": [{ "open": "06:30", "close": "15:30" }],
+        "6": [{ "open": "06:30", "close": "15:30" }]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "依官方線上點餐系統 ordermorning.shop 標示 06:30–15:30（部分平台標示至 15:45／16:00）"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "abao-item-01",
+          "name": "泡菜蛋餅",
+          "category": "蛋餅類",
+          "description": null,
+          "price": 55,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "abao-item-02",
+          "name": "泡菜豬排蛋餅",
+          "category": "蛋餅類",
+          "description": null,
+          "price": 75,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "abao-item-03",
+          "name": "泡菜豬排堡",
+          "category": "漢堡類",
+          "description": null,
+          "price": 85,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "abao-item-04",
+          "name": "大泡菜燒肉炒麵",
+          "category": "鐵板炒麵",
+          "description": null,
+          "price": 105,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "A-bao 官方線上點餐系統 + OpenStreetMap + Uber Eats 公開頁面",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "A-bao 民雄中正店線上點餐頁",
+          "url": "https://ordermorning.shop/login.php?shop_id=101",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "Uber Eats 公開菜單頁面",
+          "url": null,
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": [
+        "打烊時間官方點餐頁標示 15:30，外送平台標示 15:45／16:00，且店內實價待確認。"
+      ]
+    }
+  },
+  {
+    "id": "ccu-zhongchi-8guo",
+    "slug": "8guo-ccu",
+    "isMockData": false,
+    "name": "8鍋臭臭鍋（民雄中正店）",
+    "aliases": ["8鍋 中正店"],
+    "operatingStatus": "open",
+    "zone": "zhongchi",
+    "zoneAssignment": {
+      "zoneId": "zhongchi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村裕農路183號",
+    "coordinates": {
+      "lng": 120.46975,
+      "lat": 23.55765
+    },
+    "contact": {
+      "phone": "05-272-0508",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55765,120.46975",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["hotpot"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["hotpot"],
+      "flavors": ["warm_soup"],
+      "occasions": ["lunch", "dinner"]
+    },
+    "typicalMealPrice": {
+      "min": 170,
+      "max": 210,
+      "currency": "TWD"
+    },
+    "pricing": {
+      "currency": "TWD",
+      "minItemPrice": 195,
+      "typicalMealRange": {
+        "min": 170,
+        "max": 210,
+        "isEstimated": true,
+        "basis": "外送平台公開鍋物價格推估，店內實際售價待實地查證",
+        "updatedAt": "2026-12-01"
+      },
+      "priceNote": "外送平台單鍋約 $195–$205，店內內用價格可能較低，待實地確認。"
+    },
+    "hoursSummary": "週二至週日 11:00–14:30、17:00–22:30（週一公休）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ],
+        "1": [],
+        "2": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ],
+        "3": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ],
+        "4": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ],
+        "5": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ],
+        "6": [
+          { "open": "11:00", "close": "14:30" },
+          { "open": "17:00", "close": "22:30" }
+        ]
+      },
+      "closedDaysLabel": "週一公休",
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "公開商家營業時間資訊"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "8guo-item-01",
+          "name": "咖哩豬肉鍋",
+          "category": "個人鍋物",
+          "description": null,
+          "price": 195,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8guo-item-02",
+          "name": "清膳牛肉鍋",
+          "category": "個人鍋物",
+          "description": null,
+          "price": 195,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        },
+        {
+          "id": "8guo-item-03",
+          "name": "咖哩鮮魚鍋",
+          "category": "個人鍋物",
+          "description": null,
+          "price": 205,
+          "options": [],
+          "comboNote": null,
+          "photo": null,
+          "isSignature": false,
+          "isRecommended": false,
+          "recommendationReason": null,
+          "source": "Uber Eats 公開菜單（待核對店內價）",
+          "lastVerifiedAt": "2026-12-01"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-01",
+      "sourceNote": "以上為 Uber Eats 公開菜單部分品項參考，非完整店內菜單，店內實際售價待實地確認。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap + 公開商家資訊 + Uber Eats 公開頁面",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "Uber Eats 公開菜單頁面",
+          "url": null,
+          "type": "delivery_platform",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "公開商家營業時間資訊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-zhongchi-samira",
+    "slug": "samira-ccu",
+    "isMockData": false,
+    "name": "三米藍（Samira）",
+    "aliases": ["Samira"],
+    "operatingStatus": "open",
+    "zone": "zhongchi",
+    "zoneAssignment": {
+      "zoneId": "zhongchi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村裕農路195號",
+    "coordinates": {
+      "lng": 120.46977,
+      "lat": 23.55827
+    },
+    "contact": {
+      "phone": "05-272-1112",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55827,120.46977",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["exotic"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["exotic"],
+      "flavors": [],
+      "occasions": ["lunch", "dinner", "afternoon_tea"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "週一、二、五、六、日 12:00–20:30（週三、四公休）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "12:00", "close": "20:30" }],
+        "1": [{ "open": "12:00", "close": "20:30" }],
+        "2": [{ "open": "12:00", "close": "20:30" }],
+        "3": [],
+        "4": [],
+        "5": [{ "open": "12:00", "close": "20:30" }],
+        "6": [{ "open": "12:00", "close": "20:30" }]
+      },
+      "closedDaysLabel": "週三、週四公休",
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "公開商家營業時間資訊"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap + 公開商家資訊",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "公開商家地址與營業資訊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-xiaochi-caige",
+    "slug": "caige-fried-chicken",
+    "isMockData": false,
+    "name": "財哥鹹酥雞",
+    "aliases": ["中正財哥鹹酥雞"],
+    "operatingStatus": "open",
+    "zone": "xiaochi",
+    "zoneAssignment": {
+      "zoneId": "xiaochi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村升學一街19號（升學路與升學一街口）",
+    "coordinates": {
+      "lng": 120.46869,
+      "lat": 23.55882
+    },
+    "contact": {
+      "phone": "0939-747-293",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55882,120.46869",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["fried_food"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["fried_food"],
+      "flavors": [],
+      "occasions": ["dinner", "late_night"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "週二至週日 18:00–隔日 02:00（週一公休）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "18:00", "close": "02:00" }],
+        "1": [],
+        "2": [{ "open": "18:00", "close": "02:00" }],
+        "3": [{ "open": "18:00", "close": "02:00" }],
+        "4": [{ "open": "18:00", "close": "02:00" }],
+        "5": [{ "open": "18:00", "close": "02:00" }],
+        "6": [{ "open": "18:00", "close": "02:00" }]
+      },
+      "closedDaysLabel": "週一公休",
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "跨午夜營業至凌晨 02:00；實際最後點餐時間待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": true,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap + 公開商家資訊",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "公開商家地址與營業資訊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": [
+        "轉角門牌部分資訊標示 19 號、部分標示 20 號，且近期公開資訊顯示改以線上點餐為主，電話接聽情形待實地確認。"
+      ]
+    }
+  },
+  {
+    "id": "ccu-xiaochi-123breakfast",
+    "slug": "123-breakfast-ccu",
+    "isMockData": false,
+    "name": "123活力早餐屋",
+    "aliases": ["123早餐店"],
+    "operatingStatus": "open",
+    "zone": "xiaochi",
+    "zoneAssignment": {
+      "zoneId": "xiaochi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村大學路一段437號",
+    "coordinates": {
+      "lng": 120.46906,
+      "lat": 23.55894
+    },
+    "contact": {
+      "phone": "05-272-4567",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55894,120.46906",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast", "lunch"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "週二至週日 06:30–14:30（週一公休）",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "06:30", "close": "14:30" }],
+        "1": [],
+        "2": [{ "open": "06:30", "close": "14:30" }],
+        "3": [{ "open": "06:30", "close": "14:30" }],
+        "4": [{ "open": "06:30", "close": "14:30" }],
+        "5": [{ "open": "06:30", "close": "14:30" }],
+        "6": [{ "open": "06:30", "close": "14:30" }]
+      },
+      "closedDaysLabel": "週一公休",
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "公開商家營業時間資訊"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "商工登記公開資料 + OpenStreetMap + 公開商家資訊",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "台灣商工登記公開資料（１２３活力早餐）",
+          "url": null,
+          "type": "government_registry",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-xiaochi-maixiangbao",
+    "slug": "maixiangbao-ccu",
+    "isMockData": false,
+    "name": "麥香堡早午餐",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "xiaochi",
+    "zoneAssignment": {
+      "zoneId": "xiaochi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村大學路一段423號1樓",
+    "coordinates": {
+      "lng": 120.46964,
+      "lat": 23.55866
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55866,120.46964",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": ["breakfast"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "營業時間與聯絡電話待實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "商工登記公開資料（統編 40933268）+ OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "台灣商工登記公開資料（統編 40933268）",
+          "url": null,
+          "type": "government_registry",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-campus-louisa",
+    "slug": "louisa-coffee-ccu",
+    "isMockData": false,
+    "name": "路易莎咖啡（嘉義中正大學門市）",
+    "aliases": ["Louisa Coffee 中正大學店"],
+    "operatingStatus": "open",
+    "zone": "on_campus",
+    "zoneAssignment": {
+      "zoneId": "on_campus",
+      "method": "campus_bounds_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉大學路一段168號（活動中心一樓）",
+    "coordinates": {
+      "lng": 120.47216,
+      "lat": 23.56074
+    },
+    "contact": {
+      "phone": "05-272-2613",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.56074,120.47216",
+      "officialUrl": "https://www.louisacoffee.co/visit",
+      "orderingUrl": "https://order.nidin.shop/menu/27391"
+    },
+    "cuisineTypes": ["cafe", "beverages"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["cafe", "beverages"],
+      "flavors": [],
+      "occasions": ["breakfast", "lunch", "afternoon_tea", "off_peak"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "週一至週五 07:00–21:00｜週六、日 08:00–19:00",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [{ "open": "08:00", "close": "19:00" }],
+        "1": [{ "open": "07:00", "close": "21:00" }],
+        "2": [{ "open": "07:00", "close": "21:00" }],
+        "3": [{ "open": "07:00", "close": "21:00" }],
+        "4": [{ "open": "07:00", "close": "21:00" }],
+        "5": [{ "open": "07:00", "close": "21:00" }],
+        "6": [{ "open": "08:00", "close": "19:00" }]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": "寒暑假營業時間依中正大學校內與門市公告調整",
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "路易莎官方門市查詢與你訂公開頁面"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "路易莎官方門市查詢 + 中正大學校內餐廳公告 + 你訂 + OpenStreetMap",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "路易莎咖啡官方門市查詢",
+          "url": "https://www.louisacoffee.co/visit",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "國立中正大學校內餐飲介紹頁",
+          "url": "https://www.ccu.edu.tw/p/406-1000-25657.php",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "你訂 Nidin 路易莎中正大學門市",
+          "url": "https://order.nidin.shop/menu/27391",
+          "type": "official",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-ext-dasixi",
+    "slug": "dasixi-beef-noodle",
+    "isMockData": false,
+    "name": "中正大四喜牛肉麵（旗艦店）",
+    "aliases": ["大四喜牛肉麵"],
+    "operatingStatus": "open",
+    "zone": "extended_area",
+    "zoneAssignment": {
+      "zoneId": "extended_area",
+      "method": "campus_bounds_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-01"
+    },
+    "address": "嘉義縣民雄鄉三興村正義一街66號",
+    "coordinates": {
+      "lng": 120.47525,
+      "lat": 23.55693
+    },
+    "contact": {
+      "phone": "05-272-2720",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.55693,120.47525",
+      "officialUrl": null,
+      "orderingUrl": null
+    },
+    "cuisineTypes": ["noodles"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["noodles"],
+      "flavors": ["warm_soup"],
+      "occasions": ["lunch", "dinner"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": "每日 11:00–14:00、17:00–19:00",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "1": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "2": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "3": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "4": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "5": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ],
+        "6": [
+          { "open": "11:00", "close": "14:00" },
+          { "open": "17:00", "close": "19:00" }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-01",
+      "sourceNote": "公開商家營業時間資訊，晚餐打烊時間（19:00）建議實地確認"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap + 公開商家資訊",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-01",
+      "fetchedAt": "2026-12-01",
+      "sources": [
+        {
+          "label": "OpenStreetMap / OpenFreeMap 圖資座標",
+          "url": null,
+          "type": "osm",
+          "checkedAt": "2026-12-01"
+        },
+        {
+          "label": "公開商家地址與營業資訊",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-01"
+        }
+      ],
+      "conflictNotes": []
+    }
+  }
+]
