@@ -9,7 +9,8 @@ export interface ResolvedGoogleMapsLink {
   queryText: string | null;
 }
 
-const RAW_COORDINATE_QUERY_RE = /[?&](?:query|destination)=-?\d+(?:\.\d+)?%2C-?\d+(?:\.\d+)?(?:&|$)|[?&](?:query|destination)=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?(?:&|$)/i;
+const RAW_COORDINATE_QUERY_RE =
+  /[?&](?:query|destination)=-?\d+(?:\.\d+)?%2C-?\d+(?:\.\d+)?(?:&|$)|[?&](?:query|destination)=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?(?:&|$)/i;
 
 /**
  * Detects legacy coordinate-only Google Maps links (`query=lat,lng`) so they are never

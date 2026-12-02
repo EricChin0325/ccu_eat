@@ -109,3 +109,12 @@
   2. 將 `loadProductionRestaurants()`（`data/restaurants.json`）與 `loadPrototypeRestaurants()`（`data/fixtures/mock-restaurants.json`）分離為獨立模組，使正式建置產物 `dist/` 零模擬資料殘留；並以模組單例快取 Zod 解析結果，消除跨頁切換重複驗證成本。
   3. 透過輕量記憶體狀態層（`src/features/map/homeViewState.ts`）保留首頁地圖中心、縮放、選取餐廳、Bottom Sheet 模式、啟用生活圈與清單捲動位置，達成「首頁 ↔ 詳細頁」無縫往返體驗。
 
+---
+
+## ADR-011：Google Maps 風格底端定位圖標、容器內清單捲動、官方導航網址與雙向 Excel 維護管線
+- **狀態**：`[已確認]`（Task 002.1 實作）
+- **決策**：
+  1. **底端定位針 + 右側自適應 WebGL 文字（取代置中寬膠囊）**：餐廳標記全面改為底端尖點錨定（`icon-anchor: 'bottom'`）之 4 張共用 `@2x` 水滴定位精靈（`ccu-pin:{light|dark}:{def|sel}`），文字採 MapLibre 原生 `symbol` 圖層右側顯示（`text-anchor: 'left'`、`text-justify: 'left'`、`text-offset` 與 `['format', ...]` 條件式雙行），未知價位時直接省略第二行以消除視覺雜訊，維持 **0 DOM Marker** 與拖動 **0 次 React 重繪**。
+  2. **容器隔離捲動修復手機地圖模式底部空白**：移除 `RestaurantList` 中會連帶捲動 `<main>` 的原生 `Element.scrollIntoView()`，改為僅在清單可見（`viewMode !== 'map'`）時透過 `scrollContainer.scrollTo()` 捲動專屬捲動容器，並搭配 `overflow-clip` 與地圖模式清單收合（`maxHeight: 0`）徹底防止行動版視口位移。
+  3. **免費官方 Google Maps 網址規則**：導航連結採 `https://www.google.com/maps/dir/?api=1&destination=...`、商家檢視連結採 `https://www.google.com/maps/search/?api=1&query=...`，優先以完整「餐廳名 + 清理後地址」組成語意化查詢，僅於地址完全缺漏時誠實降級為座標，零付費 API、嚴禁捏造 Place ID。
+  4. **開發期專屬雙向 Excel 維護工具（`exceljs`，MIT License）**：將 `exceljs` 嚴格置於 `devDependencies`，透過 `pnpm export:data:xlsx` 與 `pnpm import:data:xlsx`（預設 `--dry-run`、三態儲存格規則、SHA-256 版本衝突檢查、`field_verified` 與 `manual_override` 保護、13 張標準工作表）提供產品負責人批次維護與實地核對工作流，並確保 `dist/` 建置產物與公開網站零打包任何 Excel 套件、試算表檔案或候選／歇業名單。

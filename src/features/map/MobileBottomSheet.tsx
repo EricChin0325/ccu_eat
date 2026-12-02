@@ -315,7 +315,9 @@ export function MobileBottomSheet({
         }}
         className={cn(
           'pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-4',
-          mode === 'map' && !isDragging && 'invisible pointer-events-none overflow-hidden py-0 opacity-0',
+          mode === 'map' &&
+            !isDragging &&
+            'invisible pointer-events-none overflow-hidden py-0 opacity-0',
           mode === 'map' && isDragging && 'pointer-events-none overflow-hidden opacity-0',
           hasSelection && mode !== 'map' && 'pb-52',
         )}

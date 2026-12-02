@@ -4,10 +4,7 @@
     "slug": "chiviens-ccu",
     "isMockData": false,
     "name": "食凡（起點店）",
-    "aliases": [
-      "食凡中正大學店",
-      "Chiviens"
-    ],
+    "aliases": ["食凡中正大學店", "Chiviens"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -32,22 +29,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "exotic",
-      "healthy"
-    ],
+    "cuisineTypes": ["exotic", "healthy"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "exotic",
-        "healthy"
-      ],
+      "cuisines": ["exotic", "healthy"],
       "flavors": [],
-      "occasions": [
-        "lunch",
-        "dinner",
-        "off_peak"
-      ]
+      "occasions": ["lunch", "dinner", "off_peak"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -283,9 +270,7 @@
     "slug": "8way-ccu",
     "isMockData": false,
     "name": "八方雲集（嘉義中大店）",
-    "aliases": [
-      "八方雲集 中正大學店"
-    ],
+    "aliases": ["八方雲集 中正大學店"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -310,22 +295,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "taiwanese_snacks",
-      "noodles"
-    ],
+    "cuisineTypes": ["taiwanese_snacks", "noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "taiwanese_snacks",
-        "noodles"
-      ],
+      "cuisines": ["taiwanese_snacks", "noodles"],
       "flavors": [],
-      "occasions": [
-        "lunch",
-        "dinner",
-        "quick_bite"
-      ]
+      "occasions": ["lunch", "dinner", "quick_bite"]
     },
     "typicalMealPrice": null,
     "pricing": {
@@ -400,13 +375,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "Google 商家資訊標示週一至週四 11:30–13:30、16:30–19:00、週五 11:30–13:30；Uber Eats 曾顯示週一與週三 11:30–19:30，時段待實地核對。"
     },
-    "signatureDishes": [
-      "招牌鍋貼",
-      "招牌水餃",
-      "韓式辣味鍋貼",
-      "紅油珍珠抄手",
-      "酸辣湯"
-    ],
+    "signatureDishes": ["招牌鍋貼", "招牌水餃", "韓式辣味鍋貼", "紅油珍珠抄手", "酸辣湯"],
     "menu": {
       "items": [
         {
@@ -585,9 +554,7 @@
     "slug": "lamorning-ccu",
     "isMockData": false,
     "name": "晨間廚房（民雄中正大學店）",
-    "aliases": [
-      "晨間廚房 中正店"
-    ],
+    "aliases": ["晨間廚房 中正店"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -612,19 +579,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast",
-        "lunch"
-      ]
+      "occasions": ["breakfast", "lunch"]
     },
     "typicalMealPrice": null,
     "pricing": {
@@ -693,13 +653,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "Google 商家資訊標示每日 06:30–14:30；Uber Eats 外送接單時段為週日至週五 07:00–14:00、週六 07:30–14:00，現場時段待核對。"
     },
-    "signatureDishes": [
-      "和風烤雞腿米香堡",
-      "鄉村雞柳拼盤",
-      "台式炒泡麵",
-      "鍋燒意麵",
-      "茄汁肉醬麵"
-    ],
+    "signatureDishes": ["和風烤雞腿米香堡", "鄉村雞柳拼盤", "台式炒泡麵", "鍋燒意麵", "茄汁肉醬麵"],
     "menu": {
       "items": [
         {
@@ -869,9 +823,7 @@
     "slug": "morning-hill-ccu",
     "isMockData": false,
     "name": "早安山丘（嘉義中正大學店）",
-    "aliases": [
-      "早安山丘 中正店"
-    ],
+    "aliases": ["早安山丘 中正店"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -896,18 +848,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast"
-      ]
+      "occasions": ["breakfast"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1030,9 +976,7 @@
     "slug": "presotea-ccu",
     "isMockData": false,
     "name": "鮮茶道（中正大學店）",
-    "aliases": [
-      "Presotea 中正店"
-    ],
+    "aliases": ["Presotea 中正店"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -1057,19 +1001,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "beverages"
-    ],
+    "cuisineTypes": ["beverages"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "beverages"
-      ],
+      "cuisines": ["beverages"],
       "flavors": [],
-      "occasions": [
-        "afternoon_tea",
-        "off_peak"
-      ]
+      "occasions": ["afternoon_tea", "off_peak"]
     },
     "typicalMealPrice": null,
     "pricing": {
@@ -1283,10 +1220,7 @@
     "slug": "luchu-brunch",
     "isMockData": false,
     "name": "鹿初早午餐（Lu Chu Brunch）",
-    "aliases": [
-      "鹿初早午餐",
-      "Lu Chu Brunch"
-    ],
+    "aliases": ["鹿初早午餐", "Lu Chu Brunch"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -1311,19 +1245,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast",
-        "lunch"
-      ]
+      "occasions": ["breakfast", "lunch"]
     },
     "typicalMealPrice": {
       "min": 60,
@@ -1577,19 +1504,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "noodles"
-    ],
+    "cuisineTypes": ["noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "noodles"
-      ],
+      "cuisines": ["noodles"],
       "flavors": [],
-      "occasions": [
-        "lunch",
-        "dinner"
-      ]
+      "occasions": ["lunch", "dinner"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1670,10 +1590,7 @@
     "slug": "abao-ccu",
     "isMockData": false,
     "name": "A-bao 阿寶早午餐（民雄中正大學店）",
-    "aliases": [
-      "A-bao 中正店",
-      "阿寶早餐"
-    ],
+    "aliases": ["A-bao 中正店", "阿寶早餐"],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -1698,20 +1615,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast",
-        "lunch",
-        "off_peak"
-      ]
+      "occasions": ["breakfast", "lunch", "off_peak"]
     },
     "typicalMealPrice": {
       "min": 55,
@@ -1929,9 +1838,7 @@
     "slug": "8guo-ccu",
     "isMockData": false,
     "name": "8鍋臭臭鍋（民雄中正店）",
-    "aliases": [
-      "8鍋 中正店"
-    ],
+    "aliases": ["8鍋 中正店"],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -1956,21 +1863,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "hotpot"
-    ],
+    "cuisineTypes": ["hotpot"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "hotpot"
-      ],
-      "flavors": [
-        "warm_soup"
-      ],
-      "occasions": [
-        "lunch",
-        "dinner"
-      ]
+      "cuisines": ["hotpot"],
+      "flavors": ["warm_soup"],
+      "occasions": ["lunch", "dinner"]
     },
     "typicalMealPrice": {
       "min": 170,
@@ -2189,9 +2087,7 @@
     "slug": "samira-ccu",
     "isMockData": false,
     "name": "三米藍（Samira）",
-    "aliases": [
-      "Samira"
-    ],
+    "aliases": ["Samira"],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -2216,21 +2112,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "exotic"
-    ],
+    "cuisineTypes": ["exotic"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "exotic"
-      ],
+      "cuisines": ["exotic"],
       "flavors": [],
-      "occasions": [
-        "lunch",
-        "dinner",
-        "afternoon_tea",
-        "group_dining"
-      ]
+      "occasions": ["lunch", "dinner", "afternoon_tea", "group_dining"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -2279,13 +2166,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": [
-      "經典義大利麵",
-      "義式燉飯",
-      "法式歐姆飯",
-      "義式海鮮巧達鍋",
-      "蜜糖吐司"
-    ],
+    "signatureDishes": ["經典義大利麵", "義式燉飯", "法式歐姆飯", "義式海鮮巧達鍋", "蜜糖吐司"],
     "menu": null,
     "groupDiningSuitable": true,
     "groupDining": {
@@ -2350,9 +2231,7 @@
     "slug": "caige-fried-chicken",
     "isMockData": false,
     "name": "財哥鹹酥雞",
-    "aliases": [
-      "中正財哥鹹酥雞"
-    ],
+    "aliases": ["中正財哥鹹酥雞"],
     "operatingStatus": "open",
     "zone": "xiaochi",
     "zoneAssignment": {
@@ -2377,19 +2256,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "fried_food"
-    ],
+    "cuisineTypes": ["fried_food"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "fried_food"
-      ],
+      "cuisines": ["fried_food"],
       "flavors": [],
-      "occasions": [
-        "dinner",
-        "late_night"
-      ]
+      "occasions": ["dinner", "late_night"]
     },
     "typicalMealPrice": null,
     "pricing": {
@@ -2455,14 +2327,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "跨午夜營業至凌晨 02:00；實際最後點餐時間待實地確認"
     },
-    "signatureDishes": [
-      "鹹酥雞",
-      "雞排",
-      "魷魚",
-      "雞軟骨",
-      "甜不辣",
-      "炸地瓜"
-    ],
+    "signatureDishes": ["鹹酥雞", "雞排", "魷魚", "雞軟骨", "甜不辣", "炸地瓜"],
     "menu": {
       "items": [
         {
@@ -2632,9 +2497,7 @@
     "slug": "123-breakfast-ccu",
     "isMockData": false,
     "name": "123活力早餐屋",
-    "aliases": [
-      "123早餐店"
-    ],
+    "aliases": ["123早餐店"],
     "operatingStatus": "open",
     "zone": "xiaochi",
     "zoneAssignment": {
@@ -2659,19 +2522,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast",
-        "lunch"
-      ]
+      "occasions": ["breakfast", "lunch"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -2725,10 +2581,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": [
-      "脆皮煎餃",
-      "各式炒麵"
-    ],
+    "signatureDishes": ["脆皮煎餃", "各式炒麵"],
     "menu": null,
     "groupDiningSuitable": null,
     "groupDining": {
@@ -2826,18 +2679,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "breakfast"
-    ],
+    "cuisineTypes": ["breakfast"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "breakfast"
-      ],
+      "cuisines": ["breakfast"],
       "flavors": [],
-      "occasions": [
-        "breakfast"
-      ]
+      "occasions": ["breakfast"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -2918,9 +2765,7 @@
     "slug": "louisa-coffee-ccu",
     "isMockData": false,
     "name": "路易莎咖啡（嘉義中正大學門市）",
-    "aliases": [
-      "Louisa Coffee 中正大學店"
-    ],
+    "aliases": ["Louisa Coffee 中正大學店"],
     "operatingStatus": "open",
     "zone": "on_campus",
     "zoneAssignment": {
@@ -2945,23 +2790,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "cafe",
-      "beverages"
-    ],
+    "cuisineTypes": ["cafe", "beverages"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "cafe",
-        "beverages"
-      ],
+      "cuisines": ["cafe", "beverages"],
       "flavors": [],
-      "occasions": [
-        "breakfast",
-        "lunch",
-        "afternoon_tea",
-        "off_peak"
-      ]
+      "occasions": ["breakfast", "lunch", "afternoon_tea", "off_peak"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -3101,9 +2935,7 @@
     "slug": "dasixi-beef-noodle",
     "isMockData": false,
     "name": "中正大四喜牛肉麵（旗艦店）",
-    "aliases": [
-      "大四喜牛肉麵"
-    ],
+    "aliases": ["大四喜牛肉麵"],
     "operatingStatus": "open",
     "zone": "extended_area",
     "zoneAssignment": {
@@ -3128,22 +2960,12 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": [
-      "noodles"
-    ],
+    "cuisineTypes": ["noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": [
-        "noodles"
-      ],
-      "flavors": [
-        "warm_soup"
-      ],
-      "occasions": [
-        "lunch",
-        "dinner",
-        "group_dining"
-      ]
+      "cuisines": ["noodles"],
+      "flavors": ["warm_soup"],
+      "occasions": ["lunch", "dinner", "group_dining"]
     },
     "typicalMealPrice": null,
     "pricing": {
@@ -3242,12 +3064,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊，晚餐打烊時間（19:00）建議實地確認"
     },
-    "signatureDishes": [
-      "大四喜牛肉麵",
-      "正宗牛肉麵",
-      "厚切豬排拉麵",
-      "奶黃流沙包"
-    ],
+    "signatureDishes": ["大四喜牛肉麵", "正宗牛肉麵", "厚切豬排拉麵", "奶黃流沙包"],
     "menu": {
       "items": [
         {

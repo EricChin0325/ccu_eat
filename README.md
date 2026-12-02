@@ -5,7 +5,7 @@
 > [!NOTE]
 > **目前階段**：
 > - **Task 001 / 001.1 / 001.2**：已於 `main` 完成並通過產品負責人實體手機 **17/17 項全部驗收結案**（線上預覽：`https://ccu-eat.pages.dev/`）。
-> - **Task 002 Rev.2**（分支 `feat/task-002-restaurant-data`）：已完成三大生活圈手繪幾何定義與分類引擎、正式餐廳與菜單 Schema、受控標籤字典、`Asia/Taipei` 跨午夜營業推算引擎、`pnpm validate:data` 與匯入工具、首批 15 筆查證之真實中正周邊餐廳、正式餐廳詳細頁與 `CampusMap` 懶載入效能優化，待產品負責人審查實測預覽後決定合併。
+> - **Task 002 / 002.1**（分支 `feat/task-002-restaurant-data`）：已完成三大生活圈手繪幾何定義與分類引擎、正式餐廳與菜單 Schema、受控標籤字典、`Asia/Taipei` 跨午夜營業推算引擎、首批 15 筆查證之真實中正周邊餐廳（第二輪補強）、正式餐廳詳細頁、`CampusMap` 懶載入、Google Maps 風格底端定位標記與右側文字、手機地圖模式底部空白修復、官方 Google Maps 導航網址與雙向 Excel（`.xlsx`）維護工具，待產品負責人驗收後決定合併。
 
 ---
 
@@ -28,7 +28,8 @@
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度 |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、受控標籤與查證規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-010）與方案取捨 |
+| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 13 工作表雙向 Excel（`.xlsx`）匯出、編輯、回寫與標籤治理維護指南 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-011）與方案取捨 |
 
 ---
 
@@ -36,8 +37,8 @@
 
 - **前端框架與建置**：React 19 + TypeScript（strict）+ Vite + React Router v7（Declarative Mode）
 - **樣式與元件**：Tailwind CSS v4（最低瀏覽器基準：Safari 16.4+ / iOS Safari 16.4+、Chrome 111+、Firefox 128+）+ shadcn/ui + Lucide React
-- **地圖與圖資**：MapLibre GL JS（首頁以 `React.lazy` 動態載入，詳情頁零地圖下載）+ OpenFreeMap（版本控管極簡淺／深色樣式、三層級自適應 WebGL 標記、分級異常降級）
-- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data`
+- **地圖與圖資**：MapLibre GL JS（首頁以 `React.lazy` 動態載入，詳情頁零地圖下載）+ OpenFreeMap（版本控管極簡淺／深色樣式、底端定位針＋右側自適應 WebGL 文字標記、分級異常降級）
+- **資料與驗證管線**：靜態 JSON / GeoJSON + Zod 嚴格驗證（允許缺漏未知值、單例快取解析）+ `pnpm validate:data` + `pnpm import:data` + `pnpm export:data:xlsx` / `pnpm import:data:xlsx`（僅限開發期工具，不打包進 `dist/`）
 - **測試與品質**：ESLint + Prettier + Vitest + Testing Library + Playwright（Chromium + WebKit）
 - **靜態部署**：純靜態 `dist/` 平台中立；目前透過 GitHub 私人儲存庫連動 Cloudflare Pages 免費方案提供測試預覽（含 `noindex, nofollow`）
 
@@ -59,7 +60,13 @@ pnpm dev
 # 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
 pnpm validate:data
 
-# 匯入或更新餐廳資料（建議先加 --dry-run 檢視差異與人工查證保護衝突）
+# 匯出 13 工作表雙向維護 Excel 總表（輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
+pnpm export:data:xlsx
+
+# 將修改後的 Excel 總表回寫至系統 JSON（預設 --dry-run，確認無誤再加 --apply）
+pnpm import:data:xlsx --input exports/CCU_Eats_餐廳資料總表.xlsx --dry-run
+
+# 匯入或更新 CSV/JSON 餐廳範本（建議先加 --dry-run 檢視差異與人工查證保護衝突）
 pnpm import:data --input data/templates/restaurants-template.csv --dry-run
 
 # 程式碼風格檢查（ESLint）與排版檢查（Prettier）

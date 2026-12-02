@@ -185,7 +185,15 @@ function createTeardropPinImageData(theme: ResolvedTheme, selected: boolean): Im
 
   // Subtle ground anchor dot under tip to visually reinforce exact geographic point
   ctx.beginPath();
-  ctx.ellipse(cx, tipY - 0.5 * scale, (selected ? 4.5 : 3.2) * scale, 1.4 * scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    cx,
+    tipY - 0.5 * scale,
+    (selected ? 4.5 : 3.2) * scale,
+    1.4 * scale,
+    0,
+    0,
+    Math.PI * 2,
+  );
   ctx.fillStyle = theme === 'dark' ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.22)';
   ctx.fill();
 

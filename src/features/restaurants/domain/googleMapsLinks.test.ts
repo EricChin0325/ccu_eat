@@ -10,7 +10,9 @@ import {
 describe('googleMapsLinks (official Google Maps business search & directions URLs)', () => {
   it('detects legacy raw coordinate Google Maps links cleanly', () => {
     expect(
-      isRawCoordinateGoogleMapsUrl('https://www.google.com/maps/search/?api=1&query=23.55471,120.47195'),
+      isRawCoordinateGoogleMapsUrl(
+        'https://www.google.com/maps/search/?api=1&query=23.55471,120.47195',
+      ),
     ).toBe(true);
     expect(
       isRawCoordinateGoogleMapsUrl(
