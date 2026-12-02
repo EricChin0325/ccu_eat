@@ -41,7 +41,7 @@ describe('restaurantRepository', () => {
     expect(partial?.pricing).toBeNull();
     expect(partial?.hoursSummary).toBeNull();
     expect(partial?.contact.phone).toBeNull();
-    expect(formatPriceRange(partial?.typicalMealPrice)).toBe('價位待查證');
+    expect(formatPriceRange(partial?.typicalMealPrice)).toBe('店內價格待更新');
   });
 
   it('isolates malformed records and strips mock records when parsing production data', () => {
@@ -97,7 +97,7 @@ describe('restaurantRepository', () => {
     expect(mixed.warnings).toHaveLength(3);
   });
 
-  it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and omits unknown priceLabel', () => {
+  it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and displays only verified in-store prices', () => {
     const { restaurants } = loadProductionRestaurants();
     const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
     const maixiangbao = getRestaurantBySlug(restaurants, 'maixiangbao-ccu')!;
@@ -108,16 +108,32 @@ describe('restaurantRepository', () => {
     expect(abaoFeature?.geometry.type).toBe('Point');
     expect(abaoFeature?.geometry.coordinates[0]).toBeGreaterThan(120);
     expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
-    expect(abaoFeature?.properties.hasPrice).toBe(true);
-    expect(abaoFeature?.properties.priceLabel).toBe('$55–$110 外送參考');
+    // Delivery reference prices are strictly excluded from public map labels
+    expect(abaoFeature?.properties.hasPrice).toBe(false);
+    expect(abaoFeature?.properties.priceLabel).toBe('');
     expect(abaoFeature?.properties.isSelected).toBe(true);
     expect(abaoFeature?.properties.shortName.length).toBeLessThanOrEqual(10);
     expect(abaoFeature?.properties.displayName.length).toBeLessThanOrEqual(14);
 
-    // Unknown price restaurants emit hasPrice=false and empty priceLabel so map markers omit 2nd line cleanly
-    const unknownPriceFeature = geojson.features.find((f) => f.properties.id === maixiangbao.id);
-    expect(unknownPriceFeature?.properties.hasPrice).toBe(false);
-    expect(unknownPriceFeature?.properties.priceLabel).toBe('');
+    // Verified in-store price emits hasPrice=true and clean priceLabel without delivery suffixes
+    const verifiedClone = structuredClone(abao);
+    verifiedClone.pricing = {
+      currency: 'TWD',
+      minItemPrice: 35,
+      typicalMealRange: {
+        min: 60,
+        max: 95,
+        isEstimated: false,
+        priceSource: 'field_menu_photo',
+        basis: '實地拍攝門市菜單',
+        updatedAt: '2026-12-02',
+      },
+    };
+    const verifiedGeo = toRestaurantsGeoJson([verifiedClone, maixiangbao], verifiedClone.id);
+    expect(verifiedGeo.features[0]?.properties.hasPrice).toBe(true);
+    expect(verifiedGeo.features[0]?.properties.priceLabel).toBe('$60–$95');
+    expect(verifiedGeo.features[1]?.properties.hasPrice).toBe(false);
+    expect(verifiedGeo.features[1]?.properties.priceLabel).toBe('');
   });
 
   it('loads valid CCU campus anchor landmarks', () => {

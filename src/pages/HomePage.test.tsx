@@ -66,7 +66,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet & state p
     await user.click(screen.getByTestId('restaurant-card-ccu-xiaochi-maixiangbao'));
     const preview = screen.getByTestId('quick-preview-card');
     expect(preview).toHaveTextContent('麥香堡早午餐');
-    expect(preview).toHaveTextContent('價位待查證');
+    expect(preview).toHaveTextContent('店內價格待更新');
     expect(preview).toHaveTextContent('營業時間待查證');
   });
 

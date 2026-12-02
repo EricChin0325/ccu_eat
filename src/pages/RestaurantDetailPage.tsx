@@ -29,6 +29,7 @@ import {
 import {
   CAMPUS_ZONE_LABELS,
   OPERATING_STATUS_LABELS,
+  PRICE_SOURCE_LABELS,
   VERIFICATION_STATUS_LABELS,
   type Restaurant,
   type RestaurantPhoto,
@@ -247,29 +248,18 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     <span className="text-xl font-bold text-ink tabular-nums">
                       {formatPriceRange(mealRange)}
                     </span>
-                    {mealRange.priceSource === 'delivery_reference' ? (
-                      <Badge variant="warning" data-testid="detail-price-delivery-badge">
-                        外送平台參考價（非店內實價）
-                      </Badge>
-                    ) : (
-                      <span className="text-xs text-ink-muted">
-                        {mealRange.isEstimated
-                          ? '常見單人一餐參考區間（估算）'
-                          : '常見單人一餐參考區間'}
-                      </span>
-                    )}
+                    <Badge variant="success" data-testid="detail-price-source-badge">
+                      {PRICE_SOURCE_LABELS[mealRange.priceSource]}
+                    </Badge>
+                    <span className="text-xs text-ink-muted">一般單人店內消費區間</span>
                   </div>
                   {restaurant.pricing?.minItemPrice && (
                     <p className="text-xs text-ink-secondary">
-                      {mealRange.priceSource === 'delivery_reference'
-                        ? `外送參考單品最低價：約 $${restaurant.pricing.minItemPrice} 起`
-                        : `已知單品最低價：約 $${restaurant.pricing.minItemPrice} 起`}
+                      店內最低餐點價格：約 ${restaurant.pricing.minItemPrice} 起
                     </p>
                   )}
-                  {restaurant.pricing?.typicalMealRange?.basis && (
-                    <p className="text-xs text-ink-muted">
-                      估算依據：{restaurant.pricing.typicalMealRange.basis}
-                    </p>
+                  {mealRange.basis && (
+                    <p className="text-xs text-ink-muted">評估依據：{mealRange.basis}</p>
                   )}
                   {restaurant.pricing?.priceNote && (
                     <p className="rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary">
@@ -278,9 +268,12 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                   )}
                 </div>
               ) : (
-                <p className="mt-2.5 text-xs text-ink-muted" data-testid="detail-price-unknown">
-                  常見消費價位待實地查證（實際價格以門市現場菜單為準）。
-                </p>
+                <div className="mt-2.5 flex flex-col gap-1.5" data-testid="detail-price-unknown">
+                  <p className="text-sm font-medium text-ink">店內價格待更新</p>
+                  <p className="text-xs text-ink-muted">
+                    本服務僅顯示經查證之店內實際消費價格，不採用外送平台價格，待團隊實地核對門市菜單後補上。
+                  </p>
+                </div>
               )}
             </Card>
 

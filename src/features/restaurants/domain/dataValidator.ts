@@ -11,6 +11,7 @@ import {
   isWithinBounds,
 } from './zoneClassification.ts';
 import { DEFAULT_FRESHNESS_THRESHOLD_DAYS, evaluateDataFreshness } from './freshness.ts';
+import { getPublicMealRange, isPublicPriceSource } from './pricePolicy.ts';
 
 export interface ValidationIssue {
   severity: 'error' | 'warning';
@@ -255,7 +256,43 @@ export function validateRestaurantDataset(input: {
         });
       }
 
-      // Fatal: menu item ID uniqueness
+      // Fatal: Strict In-Store Actual Price Policy (zero delivery / outdated / AI prices in public data)
+      if (
+        r.pricing?.typicalMealRange &&
+        !isPublicPriceSource(r.pricing.typicalMealRange.priceSource)
+      ) {
+        errors.push({
+          severity: 'error',
+          code: 'PROHIBITED_PUBLIC_PRICE_SOURCE',
+          target,
+          message: `公開一般一餐價位來源「${r.pricing.typicalMealRange.priceSource}」不符店內實價政策（外送平台／過期菜單／AI 推估禁止公開，請移至內部研究區）`,
+        });
+      }
+      if (r.typicalMealPrice && !getPublicMealRange(r)) {
+        errors.push({
+          severity: 'error',
+          code: 'PROHIBITED_LEGACY_UNVERIFIED_PRICE',
+          target,
+          message:
+            '不可於正式資料僅保留未標示店內來源的 typicalMealPrice，請透過 pricing.typicalMealRange 填寫合規店內價格或留空',
+        });
+      }
+      if (r.pricing?.minItemPrice != null && !r.pricing.typicalMealRange) {
+        // minItemPrice without a public-eligible meal range must also not sneak in delivery pricing
+        const hasPublicMenuPrice =
+          r.menu?.items.some(
+            (item) => item.price !== null && isPublicPriceSource(item.priceSource),
+          ) ?? false;
+        if (!hasPublicMenuPrice) {
+          errors.push({
+            severity: 'error',
+            code: 'UNVERIFIED_MIN_ITEM_PRICE',
+            target,
+            message:
+              'pricing.minItemPrice 缺乏合規店內價格來源佐證，請移至內部研究區或補齊店內來源',
+          });
+        }
+      }
       if (r.menu) {
         const menuItemIds = new Set<string>();
         for (const item of r.menu.items) {
@@ -268,6 +305,15 @@ export function validateRestaurantDataset(input: {
             });
           }
           menuItemIds.add(item.id);
+
+          if (item.price !== null && !isPublicPriceSource(item.priceSource)) {
+            errors.push({
+              severity: 'error',
+              code: 'PROHIBITED_MENU_ITEM_PRICE_SOURCE',
+              target,
+              message: `菜單品項「${item.name}」標示公開價格 $${item.price}，但 priceSource（${item.priceSource ?? '未填'}）不符店內實價政策`,
+            });
+          }
         }
       }
 
@@ -332,12 +378,12 @@ export function validateRestaurantDataset(input: {
           message: '營業時間待實地查證',
         });
       }
-      if (!r.pricing?.typicalMealRange && !r.typicalMealPrice) {
+      if (!getPublicMealRange(r)) {
         warnings.push({
           severity: 'warning',
           code: 'PRICE_UNKNOWN',
           target,
-          message: '常見消費價位待實地查證',
+          message: '店內實際消費價位待實地查證（不顯示外送平台價格）',
         });
       }
       if (r.provenance.conflictNotes.length > 0) {

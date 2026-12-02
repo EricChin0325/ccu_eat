@@ -304,10 +304,14 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
     await expect(page.getByTestId('opening-status-badge')).toContainText('時段待核對');
-    await expect(page.getByTestId('detail-pricing-card')).toContainText('$55–$110');
-    await expect(page.getByTestId('detail-price-delivery-badge')).toContainText('外送平台參考價');
-    await expect(page.getByTestId('menu-delivery-ref-badge')).toContainText('外送參考價目');
+    // In-Store Actual Price Policy: zero delivery prices or $0 on detail & menu
+    await expect(page.getByTestId('detail-price-unknown')).toContainText('店內價格待更新');
+    await expect(page.getByTestId('detail-pricing-card')).not.toContainText('$55–$110');
+    await expect(page.getByTestId('detail-pricing-card')).not.toContainText('外送參考');
+    await expect(page.getByTestId('menu-price-pending-badge')).toContainText('店內售價待實地更新');
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
+    await expect(page.getByTestId('detail-menu-section')).not.toContainText('$55');
+    await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–15:30');
     await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
 
@@ -426,9 +430,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       expect(await page.locator('.maplibregl-marker').count()).toBe(0);
       await expect(page.getByTestId('list-pane-header')).toHaveCount(0);
 
-      // Verify delivery-reference price label in list card (A-bao)
+      // In-Store Actual Price Policy: delivery prices never shown in list cards
       await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText(
-        '$55–$110（外送參考）',
+        '店內價格待更新',
+      );
+      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).not.toContainText(
+        '外送參考',
       );
 
       // 1. Mobile Campus Zone Dropdown via tap (大吃) + blank-map tap closes menu
@@ -543,10 +550,11 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         await maybeSaveScreenshot(page, 'task002-mobile-375-list.png');
       }
 
-      // Select real restaurant (A-bao), verify delivery-reference price in QuickPreview, tap handle -> split & go to detail
+      // Select real restaurant (A-bao), verify In-Store Price Policy in QuickPreview, tap handle -> split & go to detail
       await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('$55–$110（外送參考）');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('店內價格待更新');
+      await expect(page.getByTestId('quick-preview-card')).not.toContainText('外送參考');
 
       await page.getByTestId('sheet-drag-handle').click();
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');

@@ -214,4 +214,38 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 
 1. `CampusZone` 分區枚舉（校內、大吃、中吃、小吃、神農路、大學路、其他延伸區）是否完全符合中正大學學生日常習慣的稱呼？是否需要增減分區？
 2. `cuisineTypes`（料理類型）與 `flavorTags`（口味特色）的受控詞彙表（Controlled Vocabulary）是否需要於 Week 2 定案，以確保篩選標籤整齊不零散？
-3. 資料驗證嚴格度：若某家剛收錄的真實餐廳尚未取得菜單照片或電話，是否允許先以「待補」狀態上架，只要具備核心必備欄位（名稱、座標、區域、價位、營業、來源與查證日期）即可？
+3. 資料驗證嚴格度：若某家剛收錄的真實餐廳尚未取得菜單照片或電話，是否允許先以「待補」狀態上架，只要具備核心必備欄位（名稱、座標、區域、營業、來源與查證日期）即可？
+
+---
+
+## 八、店內實際價格政策與 Task 003 搜尋／篩選／排序規範 `[已確認]`
+
+### 1. 店內實際價格政策（In-Store Actual Price Policy）
+產品負責人已正式定案：**CCU Eats 公開價格僅以學生實際到店消費之店內實價為準，資料正確性永遠優先於資料完整度。**
+
+- **核可公開的 5 種價格來源（`PUBLIC_PRICE_SOURCE_TYPES`）**（依優先順序）：
+  1. `field_menu_photo`：人工實地拍攝的最新店內菜單
+  2. `merchant_provided`：店家直接提供的價格
+  3. `official_store_menu`：已確認適用於該分店的官方門市菜單
+  4. `official_pickup_verified`：已確認與店內同價的官方自取點餐價格
+  5. `recent_public_in_store_ref`：具明確日期、分店與店內依據的近期公開參考（須標示參考性質）
+  *(向後相容別名：`in_store_verified`)*
+- **禁止直接公開的價格來源（`PROHIBITED_PUBLIC_PRICE_SOURCE_TYPES`）**：
+  - `delivery_reference`（Uber Eats / Foodpanda 等外送平台價格）
+  - `online_unverified`（無法確認與店內同價的線上點餐平台）
+  - `outdated_menu`（已過期或無法確認時效的歷史菜單／食記）
+  - `ai_estimated` / `estimated`（AI 推估或無可靠店內依據的推估價格）
+  - **禁止**以外送價格乘固定折扣係數或扣除抽成反推店內價。
+- **內部研究資料隔離**：自公開資料移出之外送價與歷史食記價，完整保存於 `data/research/internal-price-research.json` 並於 Excel `13_內部研究價格參考` 唯讀顯示，**絕不進入前端程式碼與 `dist/` 建置產物**。
+- **未知價格呈現規則**：地圖標記不顯示第二行價位；清單、快速預覽與詳情頁顯示「店內價格待更新」；菜單品項保留餐點名稱並省略售價；嚴禁顯示 `$0`、虛構金額或外送價格。
+
+### 2. 人工一餐消費區間評估原則
+- `pricing.typicalMealRange`（`min`–`max`）反映一般學生到店點一份主餐或合理餐點組合的消費，**不等於菜單最低單點配料至最高價**。
+- 飲料店／甜點店等非正餐店家採合理單次消費區間，不強套正餐定義。
+- 必須記錄 `basis`（評估依據）、`updatedAt`（查證日期）、`verificationStatus`（查證狀態）與 `reviewNote`（人工審查備註）；經人工確認（`field_verified`）之價格受保護不被低可信度資料自動覆寫。
+
+### 3. 未來 Task 003 搜尋、篩選、排序與標籤規則（已實作純函式 [`pricePolicy.ts`](../src/features/restaurants/domain/pricePolicy.ts)）
+- **預算篩選（`matchesPublicBudgetFilter`）**：僅比對符合上述 5 種店內來源之有效價位；外送價與未知價**一律回傳 `false`**（絕不視為 `$0` 或符合任何預算區間）。
+- **價格排序（`compareRestaurantsByPublicPrice`）**：不論由低至高（`asc`）或由高至低（`desc`），**未知價位或無合規店內價之餐廳一律排列於已知店內價餐廳之後**。
+- **預算需求標籤防呆（`canDeriveBudgetTag`）**：嚴禁由外送平台價格或未知價格自動推導「平價」「百元內」等學生需求標籤。
+

@@ -193,22 +193,58 @@ export const PriceRangeSchema = z
     message: 'Price max must be greater than or equal to min',
   });
 
-export const PriceSourceTypeSchema = z.enum([
+export const PUBLIC_PRICE_SOURCE_TYPES = [
+  'field_menu_photo',
+  'merchant_provided',
+  'official_store_menu',
+  'official_pickup_verified',
+  'recent_public_in_store_ref',
   'in_store_verified',
+] as const;
+
+export const PROHIBITED_PUBLIC_PRICE_SOURCE_TYPES = [
   'delivery_reference',
+  'online_unverified',
+  'outdated_menu',
+  'ai_estimated',
   'estimated',
+] as const;
+
+export const PriceSourceTypeSchema = z.enum([
+  ...PUBLIC_PRICE_SOURCE_TYPES,
+  ...PROHIBITED_PUBLIC_PRICE_SOURCE_TYPES,
 ]);
 
 export type PriceSourceType = z.infer<typeof PriceSourceTypeSchema>;
+export type PublicPriceSourceType = (typeof PUBLIC_PRICE_SOURCE_TYPES)[number];
+
+export const PRICE_SOURCE_LABELS: Record<PriceSourceType, string> = {
+  field_menu_photo: '實地拍攝店內菜單',
+  merchant_provided: '店家直接提供',
+  official_store_menu: '官方門市菜單',
+  official_pickup_verified: '官方自取同價菜單',
+  recent_public_in_store_ref: '近期公開店內參考',
+  in_store_verified: '已查證店內實價',
+  delivery_reference: '外送平台參考（不可公開）',
+  online_unverified: '未核對線上點餐（不可公開）',
+  outdated_menu: '已過期菜單（不可公開）',
+  ai_estimated: 'AI 推估（不可公開）',
+  estimated: '未確認估算（不可公開）',
+};
 
 export const TypicalMealRangeSchema = z
   .object({
     min: z.number().int().positive(),
     max: z.number().int().positive(),
-    isEstimated: z.boolean().default(true),
-    priceSource: PriceSourceTypeSchema.default('estimated'),
+    isEstimated: z.boolean().default(false),
+    priceSource: PriceSourceTypeSchema,
     basis: z.string().min(1).nullable().optional(),
     updatedAt: IsoDateSchema.nullable().optional(),
+    verificationStatus: z
+      .enum(['field_verified', 'web_verified', 'unverified', 'conflict'])
+      .nullable()
+      .optional(),
+    reviewNote: z.string().min(1).nullable().optional(),
   })
   .refine((val) => val.max >= val.min, {
     message: 'Typical meal max must be greater than or equal to min',
@@ -249,6 +285,8 @@ export type RestaurantPhoto = z.infer<typeof RestaurantPhotoSchema>;
 
 export const MenuItemOptionSchema = z.object({
   name: z.string().min(1),
+  optionType: z.enum(['spec', 'addon']).default('addon'),
+  absolutePrice: z.number().int().positive().nullable().optional(),
   priceDelta: z.number().int().nullable().optional(),
 });
 
@@ -258,6 +296,7 @@ export const MenuItemSchema = z.object({
   category: z.string().min(1),
   description: z.string().min(1).nullable().optional(),
   price: z.number().int().positive().nullable(),
+  priceSource: PriceSourceTypeSchema.nullable().optional(),
   options: z.array(MenuItemOptionSchema).default([]),
   comboNote: z.string().min(1).nullable().optional(),
   photo: RestaurantPhotoSchema.nullable().optional(),
@@ -265,6 +304,11 @@ export const MenuItemSchema = z.object({
   isRecommended: z.boolean().default(false),
   recommendationReason: z.string().min(1).nullable().optional(),
   source: z.string().min(1).nullable().optional(),
+  verificationStatus: z
+    .enum(['field_verified', 'web_verified', 'unverified', 'conflict'])
+    .nullable()
+    .optional(),
+  reviewNote: z.string().min(1).nullable().optional(),
   lastVerifiedAt: IsoDateSchema.nullable().optional(),
 });
 
@@ -279,10 +323,23 @@ export const RestaurantMenuSchema = z.object({
 
 export type RestaurantMenu = z.infer<typeof RestaurantMenuSchema>;
 
+export const TagProvenanceSchema = z.object({
+  source: z.string().min(1).nullable().optional(),
+  verificationStatus: z
+    .enum(['field_verified', 'web_verified', 'unverified', 'conflict'])
+    .nullable()
+    .optional(),
+  lastVerifiedAt: IsoDateSchema.nullable().optional(),
+  note: z.string().min(1).nullable().optional(),
+});
+
+export type TagProvenance = z.infer<typeof TagProvenanceSchema>;
+
 export const RestaurantTagsSchema = z.object({
   cuisines: z.array(CuisineTagIdSchema).default([]),
   flavors: z.array(FlavorTagIdSchema).default([]),
   occasions: z.array(DiningOccasionIdSchema).default([]),
+  tagMeta: z.record(z.string(), TagProvenanceSchema).optional(),
 });
 
 export type RestaurantTags = z.infer<typeof RestaurantTagsSchema>;
@@ -366,6 +423,7 @@ export const SourceRecordSchema = z.object({
     'po_override',
     'prototype_fixture',
   ]),
+  targetField: z.string().min(1).nullable().optional(),
   publishedAt: z.string().min(1).nullable().optional(),
   checkedAt: IsoDateSchema.nullable().optional(),
   usageNote: z.string().min(1).nullable().optional(),

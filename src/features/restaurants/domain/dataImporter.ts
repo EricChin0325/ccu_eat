@@ -168,7 +168,12 @@ export function csvRowToRawRestaurant(row: Record<string, string>): Record<strin
             typicalMealRange: {
               min: minPrice,
               max: maxPrice,
-              isEstimated: true,
+              isEstimated: false,
+              priceSource:
+                row.priceSource ||
+                (verificationStatus === 'field_verified'
+                  ? 'field_menu_photo'
+                  : 'official_store_menu'),
               basis: row.priceBasis || null,
               updatedAt: verifiedAt,
             },

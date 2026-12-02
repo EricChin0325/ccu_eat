@@ -30,9 +30,9 @@ const sampleVerifiedRestaurant: Restaurant = {
     typicalMealRange: {
       min: 120,
       max: 200,
-      isEstimated: true,
-      priceSource: 'estimated',
-      basis: '官方點餐頁公開參考',
+      isEstimated: false,
+      priceSource: 'field_menu_photo',
+      basis: '實地拍攝門市菜單',
       updatedAt: '2026-12-01',
     },
   },

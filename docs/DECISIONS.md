@@ -117,4 +117,17 @@
   1. **底端定位針 + 右側自適應 WebGL 文字（取代置中寬膠囊）**：餐廳標記全面改為底端尖點錨定（`icon-anchor: 'bottom'`）之 4 張共用 `@2x` 水滴定位精靈（`ccu-pin:{light|dark}:{def|sel}`），文字採 MapLibre 原生 `symbol` 圖層右側顯示（`text-anchor: 'left'`、`text-justify: 'left'`、`text-offset` 與 `['format', ...]` 條件式雙行），未知價位時直接省略第二行以消除視覺雜訊，維持 **0 DOM Marker** 與拖動 **0 次 React 重繪**。
   2. **容器隔離捲動修復手機地圖模式底部空白**：移除 `RestaurantList` 中會連帶捲動 `<main>` 的原生 `Element.scrollIntoView()`，改為僅在清單可見（`viewMode !== 'map'`）時透過 `scrollContainer.scrollTo()` 捲動專屬捲動容器，並搭配 `overflow-clip` 與地圖模式清單收合（`maxHeight: 0`）徹底防止行動版視口位移。
   3. **免費官方 Google Maps 網址規則**：導航連結採 `https://www.google.com/maps/dir/?api=1&destination=...`、商家檢視連結採 `https://www.google.com/maps/search/?api=1&query=...`，優先以完整「餐廳名 + 清理後地址」組成語意化查詢，僅於地址完全缺漏時誠實降級為座標，零付費 API、嚴禁捏造 Place ID。
-  4. **開發期專屬雙向 Excel 維護工具（`exceljs`，MIT License）**：將 `exceljs` 嚴格置於 `devDependencies`，透過 `pnpm export:data:xlsx` 與 `pnpm import:data:xlsx`（預設 `--dry-run`、三態儲存格規則、SHA-256 版本衝突檢查、`field_verified` 與 `manual_override` 保護、13 張標準工作表）提供產品負責人批次維護與實地核對工作流，並確保 `dist/` 建置產物與公開網站零打包任何 Excel 套件、試算表檔案或候選／歇業名單。
+  4. **開發期專屬雙向 Excel 維護工具（`exceljs`，MIT License）**：將 `exceljs` 嚴格置於 `devDependencies`，透過 `pnpm export:data:xlsx` 與 `pnpm import:data:xlsx`（預設 `--dry-run`、三態儲存格規則、SHA-256 版本衝突檢查、`field_verified` 與 `manual_override` 保護、標準工作表）提供產品負責人批次維護與實地核對工作流，並確保 `dist/` 建置產物與公開網站零打包任何 Excel 套件、試算表檔案或候選／歇業名單。
+
+---
+
+## ADR-012：店內實際價格政策、內部研究價格隔離與 Excel Schema v2.0.0 人工治理強化
+- **狀態**：`[已確認]`（Task 002.1 補充需求定案）
+- **決策**：
+  1. **嚴格店內實際價格政策**：公開價格（地圖、清單、快速預覽、詳情頁、菜單品項與未來 Task 003 預算篩選／排序）僅採用 5 種合規店內來源（`field_menu_photo`、`merchant_provided`、`official_store_menu`、`official_pickup_verified`、`recent_public_in_store_ref`，含相容別名 `in_store_verified`）。全面移出 Uber Eats / Foodpanda 外送參考價、過期食記價與任何推估價格；缺漏時公開介面顯示「店內價格待更新」（地圖直接省略第二行，絕不顯示 `$0` 或外送價）。
+  2. **合法研究資料獨立保存、零外洩建置**：既有合法蒐集之外送與歷史食記價格不直接刪除，全數移轉至獨立研究檔案 `data/research/internal-price-research.json`（並唯讀顯示於 Excel `13_內部研究價格參考`），且透過 `dataValidator.ts`、`excelImporter.ts` 與 `dist/` 建置掃描三重防線保證絕不回流公開網站。
+  3. **Excel Schema 升級至 `2.0.0`（15 工作表）與產品負責人把關**：
+     - 雙語標題列＋凍結第 2 列中文欄位權限說明＋凍結左側識別欄，大幅降低人工誤填門檻，並新增 `14_填寫範例` 唯讀工作表。
+     - 全面補強 `02_餐廳總表`（完整店內價與 `poApprovedPublish` 把關）、`03_營業時間`（支援單日 3 段以上、特殊日期與臨時休業）、`04_菜單與餐點`（獨立 `priceSource`、規格價、加購價、查證狀態與審查備註）、`05_餐廳標籤`（標籤來源、查證狀態、查證日期與備註）、`09_資料來源`（欄位層級 `fieldSources` 雙向維護）、`10_候選餐廳`（經緯度、人工確認生活圈、查證日期、審查狀態、升格申請與備註）、`12_待實地調查`（100% 涵蓋 15 家缺店內價正式餐廳與全部 33 家候選餐廳）。
+     - **不自動公開原則**：新增正式餐廳須顯式填寫 `poApprovedPublish = Y` 始得進入 `data/restaurants.json`，否則即使格式完全合法仍先暫存於 `10_候選餐廳` 等待產品負責人核准。
+

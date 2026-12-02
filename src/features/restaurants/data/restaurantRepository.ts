@@ -11,6 +11,7 @@ import {
   type RestaurantDatasetResult,
 } from './schema';
 import { formatMapRestaurantName } from '@/features/map/markerRules';
+import { getPublicMealRange, type EffectivePublicMealRange } from '../domain/pricePolicy';
 import { getCuisineLabel } from './tagDictionary';
 
 export interface RestaurantGeoJsonFeature {
@@ -176,35 +177,14 @@ export function loadDiningZones(): DiningZone[] {
 }
 
 export function getEffectiveMealRange(
-  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
-): {
-  min: number;
-  max: number;
-  isEstimated: boolean;
-  priceSource: 'in_store_verified' | 'delivery_reference' | 'estimated';
-} | null {
-  if (restaurant.pricing?.typicalMealRange) {
-    return {
-      min: restaurant.pricing.typicalMealRange.min,
-      max: restaurant.pricing.typicalMealRange.max,
-      isEstimated: restaurant.pricing.typicalMealRange.isEstimated,
-      priceSource: restaurant.pricing.typicalMealRange.priceSource ?? 'estimated',
-    };
-  }
-  if (restaurant.typicalMealPrice) {
-    return {
-      min: restaurant.typicalMealPrice.min,
-      max: restaurant.typicalMealPrice.max,
-      isEstimated: false,
-      priceSource: 'estimated',
-    };
-  }
-  return null;
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & { isMockData?: boolean },
+): EffectivePublicMealRange | null {
+  return getPublicMealRange(restaurant);
 }
 
 export function formatPriceRange(
   price: { min: number; max: number } | null | undefined,
-  fallback = '價位待查證',
+  fallback = '店內價格待更新',
 ): string {
   if (!price) return fallback;
   if (price.min === price.max) return `$${price.min}`;
@@ -212,17 +192,12 @@ export function formatPriceRange(
 }
 
 export function formatRestaurantPrice(
-  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
-  fallback = '價位待查證',
-  options: { compact?: boolean } = {},
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & { isMockData?: boolean },
+  fallback = '店內價格待更新',
 ): string {
   const range = getEffectiveMealRange(restaurant);
   if (!range) return fallback;
-  const base = formatPriceRange(range, fallback);
-  if (range.priceSource === 'delivery_reference') {
-    return options.compact ? `${base} 外送參考` : `${base}（外送參考）`;
-  }
-  return base;
+  return formatPriceRange(range, fallback);
 }
 
 export function getRestaurantCuisineLabels(
@@ -261,8 +236,8 @@ export function toRestaurantsGeoJson(
           hasPrice,
           priceMin: range?.min ?? null,
           priceMax: range?.max ?? null,
-          // Omit second line cleanly on map markers when price is unknown; keep delivery-reference explicit when known
-          priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '', { compact: true }) : '',
+          // Strictly omit second line when verified in-store price is unavailable (never show delivery or AI prices)
+          priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '') : '',
           isSelected: restaurant.id === selectedRestaurantId,
         },
       };
