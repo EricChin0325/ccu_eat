@@ -507,12 +507,19 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
               page.evaluate(() => {
                 const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
                 const preview = document.querySelector('[data-testid="quick-preview-card"]');
+                const previewWrap = document.querySelector(
+                  '[data-testid="mobile-quick-preview-container"]',
+                );
                 const attribEl = document.querySelector('.maplibregl-ctrl-attrib');
                 const attribWrapper = document.querySelector('.maplibregl-ctrl-bottom-right');
-                if (!sheet || !preview || !attribEl) return false;
+                if (!sheet || !preview || !previewWrap || !attribEl) return false;
                 const sheetSettled =
                   typeof sheet.getAnimations === 'function'
                     ? sheet.getAnimations().every((anim) => anim.playState !== 'running')
+                    : true;
+                const previewSettled =
+                  typeof previewWrap.getAnimations === 'function'
+                    ? previewWrap.getAnimations().every((anim) => anim.playState !== 'running')
                     : true;
                 const attribSettled =
                   attribWrapper && typeof attribWrapper.getAnimations === 'function'
@@ -520,17 +527,20 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
                     : true;
                 const sheetTop = Math.round(sheet.getBoundingClientRect().top);
                 const sheetOpacity = parseFloat(getComputedStyle(sheet).opacity);
+                const previewPhase = previewWrap.getAttribute('data-preview-phase');
                 const previewTop = Math.round(preview.getBoundingClientRect().top);
                 const attribBottom = Math.round(attribEl.getBoundingClientRect().bottom);
                 return (
                   sheetSettled &&
+                  previewSettled &&
                   attribSettled &&
+                  previewPhase === 'open' &&
                   sheetOpacity === 0 &&
                   sheetTop >= window.innerHeight &&
                   attribBottom <= previewTop + 4
                 );
               }),
-            { timeout: 2_500, intervals: [80, 120, 160] },
+            { timeout: 3_000, intervals: [80, 120, 160] },
           )
           .toBe(true);
 
@@ -564,22 +574,134 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         expect(metrics.attribBottom!).toBeLessThanOrEqual(metrics.previewTop! + 4);
       };
 
+      const sampleSheetPreviewTransition = (targetHidden: 'true' | 'false') =>
+        page.evaluate(
+          (expectedHidden) =>
+            new Promise<
+              Array<{
+                sheetTop: number;
+                sheetOpacity: number;
+                previewPhase: string | null;
+                previewTop: number | null;
+                previewOpacity: number | null;
+              }>
+            >((resolve) => {
+              const start = performance.now();
+              let flippedAt: number | null = null;
+              let done = false;
+              const frames: Array<{
+                sheetTop: number;
+                sheetOpacity: number;
+                previewPhase: string | null;
+                previewTop: number | null;
+                previewOpacity: number | null;
+              }> = [];
+
+              const record = () => {
+                if (done) return;
+                const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+                const previewWrap = document.querySelector(
+                  '[data-testid="mobile-quick-preview-container"]',
+                );
+                if (
+                  flippedAt === null &&
+                  sheet?.getAttribute('data-sheet-hidden') === expectedHidden
+                ) {
+                  flippedAt = performance.now();
+                }
+                frames.push({
+                  sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
+                  sheetOpacity: sheet ? parseFloat(getComputedStyle(sheet).opacity) : -1,
+                  previewPhase: previewWrap?.getAttribute('data-preview-phase') ?? null,
+                  previewTop: previewWrap
+                    ? Math.round(previewWrap.getBoundingClientRect().top)
+                    : null,
+                  previewOpacity: previewWrap
+                    ? parseFloat(getComputedStyle(previewWrap).opacity)
+                    : null,
+                });
+                const finished =
+                  flippedAt !== null
+                    ? performance.now() - flippedAt >= 520
+                    : performance.now() - start >= 3_500;
+                if (finished) {
+                  done = true;
+                  window.clearInterval(intervalId);
+                  resolve(frames);
+                }
+              };
+
+              const intervalId = window.setInterval(record, 20);
+              const rafLoop = () => {
+                record();
+                if (!done) requestAnimationFrame(rafLoop);
+              };
+              requestAnimationFrame(rafLoop);
+            }),
+          targetHidden,
+        );
+
+      // Task 002.2.1 Animation Verification (OPEN): record live frames while opening from `split`
+      const initialSplitTop = await page.evaluate(() => {
+        const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+        return sheet ? Math.round(sheet.getBoundingClientRect().top) : -1;
+      });
+      const openMotionPromise = sampleSheetPreviewTransition('true');
+
       await page.getByTestId('restaurant-card-ccu-dachi-chiviens').tap();
+      const openFrames = await openMotionPromise;
       await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
       await waitForMapIdle(page);
       await assertHiddenSheetPreviewLayout();
 
+      const settledPreviewTop = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="mobile-quick-preview-container"]');
+        return el ? Math.round(el.getBoundingClientRect().top) : -1;
+      });
+      // Confirm visible mid-slide frames exist during OPEN (neither instant vanish nor instant pop-in!)
+      expect(
+        openFrames.some(
+          (f) =>
+            f.sheetTop > initialSplitTop + 15 && f.sheetTop < vp.height && f.sheetOpacity >= 0.85,
+        ),
+        'Bottom Sheet must visibly glide downward while opaque during open transition',
+      ).toBe(true);
+      expect(
+        openFrames.some((f) => f.previewTop !== null && f.previewTop > settledPreviewTop + 12),
+        'QuickPreviewCard must glide upward from below viewport instead of popping at final position',
+      ).toBe(true);
+
       if (browserName === 'chromium' && vp.label === '375') {
         await maybeSaveScreenshot(page, 'task002_2_1_mobile_375_after_select.png');
       }
 
-      // Close QuickPreview -> restores exact pre-selection `split` mode
+      // Task 002.2.1 Animation Verification (CLOSE): record live frames while closing back to `split`
+      const closeMotionPromise = sampleSheetPreviewTransition('false');
+
       await page.getByTestId('quick-preview-close').click();
+      const closeFrames = await closeMotionPromise;
       await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'false');
       await expect(sheetLoc).toHaveAttribute('data-sheet-mode', 'split');
+
+      // Confirm QuickPreviewCard stayed mounted in `closing` phase gliding down & Sheet glided back up!
+      expect(
+        closeFrames.some(
+          (f) =>
+            f.previewPhase === 'closing' &&
+            f.previewTop !== null &&
+            f.previewTop > settledPreviewTop + 12 &&
+            (f.previewOpacity ?? 0) >= 0.85,
+        ),
+        'QuickPreviewCard must stay mounted and visibly glide downward during close transition',
+      ).toBe(true);
+      expect(
+        closeFrames.some((f) => f.sheetTop > initialSplitTop + 15 && f.sheetTop < vp.height),
+        'Bottom Sheet must visibly glide upward back into split position during close transition',
+      ).toBe(true);
+
       await expect
         .poll(
           async () =>
@@ -596,7 +718,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
               const expectedSplitTop = Math.round(mainRect.top + mainRect.height * (1 - 0.475));
               return Math.abs(Math.round(sheet.getBoundingClientRect().top) - expectedSplitTop);
             }),
-          { timeout: 2_500, intervals: [80, 120] },
+          { timeout: 3_000, intervals: [80, 120] },
         )
         .toBeLessThanOrEqual(4);
 

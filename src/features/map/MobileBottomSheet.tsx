@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { cn } from '@/shared/lib/cn';
 import {
   computeSheetSnapOffsets,
@@ -8,6 +9,7 @@ import {
   resolveNextSheetMode,
   type HomeViewMode,
 } from './bottomSheet';
+import { getBottomSheetTransitionValue, type MobilePreviewPhase } from './previewTransition';
 
 interface MobileBottomSheetProps {
   mode: HomeViewMode;
@@ -17,6 +19,10 @@ interface MobileBottomSheetProps {
   hasSelection: boolean;
   /** Temporarily hides the sheet off-screen while QuickPreviewCard is active, preserving `mode` & scrollTop. */
   isTemporarilyHidden?: boolean;
+  /** Coordinated mobile preview transition lifecycle phase (`closed` / `opening` / `open` / `closing`). */
+  previewPhase?: MobilePreviewPhase;
+  /** Invoked when the bottom sheet finishes gliding back into view during a `closing` transition. */
+  onRestoreTransitionEnd?: () => void;
   initialScrollTop?: number;
   onScrollTopChange?: (scrollTop: number) => void;
   children: ReactNode;
@@ -42,10 +48,13 @@ export function MobileBottomSheet({
   restaurantCount,
   hasSelection,
   isTemporarilyHidden = false,
+  previewPhase = 'closed',
+  onRestoreTransitionEnd,
   initialScrollTop = 0,
   onScrollTopChange,
   children,
 }: MobileBottomSheetProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTopRef = useRef<number>(initialScrollTop);
   const wasHiddenRef = useRef<boolean>(isTemporarilyHidden);
@@ -275,6 +284,12 @@ export function MobileBottomSheet({
   // Keep list body layout height derived from `mode` even while temporarily hidden so scrollTop never resets to 0
   const layoutTranslateY = isTemporarilyHidden ? offsets[mode] : clampedTranslateY;
   const visibleSheetHeight = Math.max(56, containerHeight - layoutTranslateY);
+  const transitionValue = getBottomSheetTransitionValue({
+    isDragging,
+    isTemporarilyHidden,
+    previewPhase,
+    reducedMotion: prefersReducedMotion,
+  });
 
   return (
     <section
@@ -283,15 +298,22 @@ export function MobileBottomSheet({
       data-testid="mobile-bottom-sheet"
       data-sheet-mode={mode}
       data-sheet-hidden={isTemporarilyHidden ? 'true' : 'false'}
+      data-preview-phase={previewPhase}
+      onTransitionEnd={(event) => {
+        if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+        if (!isTemporarilyHidden && previewPhase === 'closing') {
+          onRestoreTransitionEnd?.();
+        }
+      }}
       style={{
         height: `${Math.max(320, containerHeight - offsets.list)}px`,
         transform: `translate3d(0, ${clampedTranslateY}px, 0)`,
+        opacity: isTemporarilyHidden ? 0 : 1,
+        transition: transitionValue,
       }}
       className={cn(
         'absolute inset-x-0 top-0 z-20 flex flex-col rounded-t-[24px] border-t border-line bg-canvas shadow-[var(--shadow-lg)] will-change-transform',
-        isTemporarilyHidden ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100',
-        !isDragging &&
-          'transition-[transform,opacity] duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+        isTemporarilyHidden ? 'pointer-events-none' : 'pointer-events-auto',
       )}
     >
       {/* Draggable Handle Header (touch-action: none prevents map/page conflict) */}

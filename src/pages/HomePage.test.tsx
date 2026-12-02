@@ -6,6 +6,12 @@ import { resetHomeViewSnapshot } from '@/features/map/homeViewState';
 import { HomePage } from './HomePage';
 import { RestaurantDetailPage } from './RestaurantDetailPage';
 
+function dispatchTransformTransitionEnd(element: HTMLElement) {
+  const event = new Event('transitionend', { bubbles: true });
+  Object.defineProperty(event, 'propertyName', { value: 'transform' });
+  fireEvent(element, event);
+}
+
 describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary hide & state preservation)', () => {
   beforeEach(() => {
     resetHomeViewSnapshot();
@@ -46,8 +52,10 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
 
-    // Selecting a verified real restaurant opens QuickPreview with concise displayName & temporarily hides Bottom Sheet
+    // Selecting a verified real restaurant starts `opening` transition & temporarily hides Bottom Sheet
     await user.click(screen.getByTestId('restaurant-card-ccu-dachi-chiviens'));
+    const previewContainer = screen.getByTestId('mobile-quick-preview-container');
+    expect(previewContainer).toHaveAttribute('data-preview-phase', 'opening');
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('食凡');
     expect(screen.getByTestId('quick-preview-card')).not.toHaveTextContent('（起點店）');
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'true');
@@ -57,16 +65,24 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     // Underlying viewMode stays 'split' (not permanently mutated)
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
 
-    // Closing QuickPreview smoothly restores exact pre-selection 'split' mode and interactive handle
+    // Closing QuickPreview keeps the card mounted in `closing` phase while sliding down & restoring sheet
     await user.click(screen.getByTestId('quick-preview-close'));
-    expect(screen.queryByTestId('quick-preview-card')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mobile-quick-preview-container')).toHaveAttribute(
+      'data-preview-phase',
+      'closing',
+    );
+    expect(screen.getByTestId('quick-preview-card')).toBeInTheDocument();
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'false');
     expect(sheet).toHaveAttribute('aria-hidden', 'false');
     expect(sheet).toHaveAttribute('data-sheet-mode', 'split');
     expect(handle).toHaveAttribute('tabindex', '0');
+
+    // Once Bottom Sheet restore transform transition ends, QuickPreview cleanly unmounts (`closed`)
+    dispatchTransformTransitionEnd(sheet);
+    expect(screen.queryByTestId('quick-preview-card')).not.toBeInTheDocument();
   });
 
-  it('restores exact pre-selection Bottom Sheet mode (map / split / list) and scrollTop after closing QuickPreview and handles rapid open/close cycles', async () => {
+  it('restores exact pre-selection Bottom Sheet mode (map / split / list) and scrollTop after closing QuickPreview and handles rapid mid-animation interruptions', async () => {
     const user = userEvent.setup();
 
     render(
@@ -80,7 +96,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     const handle = screen.getByTestId('sheet-drag-handle');
     const listPane = screen.getByTestId('list-pane');
 
-    // 1. From `list` mode with scrolled scrollTop=240 -> select -> switch -> close -> restores `list` & scrollTop=240
+    // 1. From `list` mode with scrolled scrollTop=240 -> select -> interrupt close mid-flight -> close -> restores `list` & scrollTop=240
     fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(sheet).toHaveAttribute('data-sheet-mode', 'list');
     listPane.scrollTop = 240;
@@ -90,15 +106,29 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'true');
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('A-bao 阿寶早午餐');
 
-    // Rapid close -> reopen -> close should never jam sheet visibility or mode
+    // Close mid-opening -> enters `closing` (sheet restores to `list` & scrollTop=240)
     await user.click(screen.getByTestId('quick-preview-close'));
+    expect(screen.getByTestId('mobile-quick-preview-container')).toHaveAttribute(
+      'data-preview-phase',
+      'closing',
+    );
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'false');
     expect(sheet).toHaveAttribute('data-sheet-mode', 'list');
     expect(listPane.scrollTop).toBe(240);
 
+    // Re-select another restaurant WHILE STILL `closing` -> reverses seamlessly to `opening` without unmounting!
     await user.click(screen.getByTestId('restaurant-card-ccu-dachi-8way'));
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'true');
+    expect(screen.getByTestId('mobile-quick-preview-container')).toHaveAttribute(
+      'data-preview-phase',
+      'opening',
+    );
+    expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('八方雲集');
+
+    // Close and finish transitionend -> cleanly unmounts and preserves `list` & scrollTop=240
     await user.click(screen.getByTestId('quick-preview-close'));
+    dispatchTransformTransitionEnd(sheet);
+    expect(screen.queryByTestId('quick-preview-card')).not.toBeInTheDocument();
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'false');
     expect(sheet).toHaveAttribute('data-sheet-mode', 'list');
     expect(listPane.scrollTop).toBe(240);
@@ -111,6 +141,8 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     fireEvent.click(screen.getByTestId('restaurant-card-ccu-dachi-chiviens'));
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'true');
     await user.click(screen.getByTestId('quick-preview-close'));
+    dispatchTransformTransitionEnd(sheet);
+    expect(screen.queryByTestId('quick-preview-card')).not.toBeInTheDocument();
     expect(sheet).toHaveAttribute('data-sheet-hidden', 'false');
     expect(sheet).toHaveAttribute('data-sheet-mode', 'map');
   });
@@ -164,17 +196,24 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
       'A-bao 阿寶早午餐（民雄中正大學店）',
     );
 
-    // Return to HomePage -> QuickPreview stays open & sheet stays cleanly hidden (zero overlap!)
+    // Return to HomePage -> QuickPreview starts settled `open` (zero re-animation!) & sheet stays cleanly hidden
     await user.click(screen.getByTestId('detail-back-link'));
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'list');
+    expect(screen.getByTestId('mobile-quick-preview-container')).toHaveAttribute(
+      'data-preview-phase',
+      'open',
+    );
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('A-bao 阿寶早午餐');
     expect(screen.getByTestId('mobile-bottom-sheet')).toHaveAttribute('data-sheet-hidden', 'true');
 
     // Closing QuickPreview after returning restores `list` mode AND exact scrollTop=180!
     await user.click(screen.getByTestId('quick-preview-close'));
-    expect(screen.getByTestId('mobile-bottom-sheet')).toHaveAttribute('data-sheet-hidden', 'false');
-    expect(screen.getByTestId('mobile-bottom-sheet')).toHaveAttribute('data-sheet-mode', 'list');
+    const restoredSheet = screen.getByTestId('mobile-bottom-sheet');
+    expect(restoredSheet).toHaveAttribute('data-sheet-hidden', 'false');
+    expect(restoredSheet).toHaveAttribute('data-sheet-mode', 'list');
     expect(screen.getByTestId('list-pane').scrollTop).toBe(180);
+    dispatchTransformTransitionEnd(restoredSheet);
+    expect(screen.queryByTestId('quick-preview-card')).not.toBeInTheDocument();
   });
 
   it('allows direct navigation to DetailPage from list card detail link without forcing QuickPreview', async () => {

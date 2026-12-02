@@ -1,7 +1,18 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type TransitionEvent,
+} from 'react';
 import { ChevronLeft, ChevronRight, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -12,6 +23,12 @@ import {
 import type { MapViewport, SelectionOrigin } from '@/features/map/CampusMap';
 import { getHomeViewSnapshot, updateHomeViewSnapshot } from '@/features/map/homeViewState';
 import { MobileBottomSheet } from '@/features/map/MobileBottomSheet';
+import {
+  PREVIEW_TRANSITION_FALLBACK_MS,
+  createInitialMobilePreviewState,
+  getQuickPreviewMotionStyle,
+  reduceMobilePreviewState,
+} from '@/features/map/previewTransition';
 import {
   loadCampusLandmarks,
   loadDiningZones,
@@ -35,12 +52,18 @@ export function HomePage({ theme }: HomePageProps) {
   const landmarks = useMemo(() => loadCampusLandmarks(), []);
   const diningZones = useMemo(() => loadDiningZones(), []);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const initialSnapshot = useMemo(() => getHomeViewSnapshot(), []);
 
   const [viewMode, setViewModeState] = useState<HomeViewMode>(initialSnapshot.viewMode);
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
   const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
+  const [mobilePreviewState, dispatchPreviewTransition] = useReducer(
+    reduceMobilePreviewState,
+    initialSnapshot.selectedRestaurantId,
+    createInitialMobilePreviewState,
+  );
   // Keep latest map viewport & scroll in refs so dragging/zooming/scrolling triggers ZERO React re-renders
   const mapViewportRef = useRef<MapViewport>(initialSnapshot.viewport);
   const desktopListScrollRef = useRef<HTMLDivElement | null>(null);
@@ -78,6 +101,79 @@ export function HomePage({ theme }: HomePageProps) {
     }
   }, [initialSnapshot.listScrollTop, isDesktop]);
 
+  // Reset mobile transition cleanly if viewport crosses to desktop mid-animation
+  useEffect(() => {
+    if (isDesktop) {
+      dispatchPreviewTransition({ type: 'SYNC_DESKTOP', isDesktop: true, selectedId });
+    }
+  }, [isDesktop, selectedId]);
+
+  // Immediately settle any in-flight mobile animation if the user enables reduced motion
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      dispatchPreviewTransition({
+        type: 'REDUCED_MOTION_CHANGED',
+        reducedMotion: true,
+        selectedId,
+      });
+    }
+  }, [prefersReducedMotion, selectedId]);
+
+  // Commit Frame 0 off-screen layout then trigger smooth upward glide on the very next paint frame
+  // (works reliably in both Chromium and WebKit/Safari without double-rAF latency).
+  useEffect(() => {
+    if (
+      isDesktop ||
+      prefersReducedMotion ||
+      mobilePreviewState.phase !== 'opening' ||
+      mobilePreviewState.isPreviewEntered
+    ) {
+      return undefined;
+    }
+
+    if (mobilePreviewRef.current) {
+      // Force browser to commit initial translate3d(0, calc(100% + 28px), 0) before starting transition
+      void mobilePreviewRef.current.offsetHeight;
+    }
+
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      dispatchPreviewTransition({ type: 'ENTER_FRAME_READY' });
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      dispatchPreviewTransition({ type: 'ENTER_FRAME_READY' });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [
+    isDesktop,
+    mobilePreviewState.isPreviewEntered,
+    mobilePreviewState.phase,
+    prefersReducedMotion,
+  ]);
+
+  // Safety backup ONLY if `transitionend` is dropped (e.g., tab backgrounded mid-transition)
+  useEffect(() => {
+    if (
+      isDesktop ||
+      prefersReducedMotion ||
+      (mobilePreviewState.phase !== 'opening' && mobilePreviewState.phase !== 'closing')
+    ) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      dispatchPreviewTransition({
+        type: mobilePreviewState.phase === 'opening' ? 'OPEN_COMPLETE' : 'CLOSE_COMPLETE',
+      });
+    }, PREVIEW_TRANSITION_FALLBACK_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [isDesktop, mobilePreviewState.phase, prefersReducedMotion]);
+
   const setViewMode = useCallback((nextMode: HomeViewMode) => {
     setViewModeState(nextMode);
     updateHomeViewSnapshot({ viewMode: nextMode });
@@ -88,19 +184,28 @@ export function HomePage({ theme }: HomePageProps) {
     [dataset.restaurants, selectedId],
   );
 
+  // Kept mounted across `opening`, `open`, and `closing` so exit slide-down animation completes cleanly
+  const mobileRenderedRestaurant = useMemo(
+    () =>
+      dataset.restaurants.find((item) => item.id === mobilePreviewState.renderedRestaurantId) ??
+      null,
+    [dataset.restaurants, mobilePreviewState.renderedRestaurantId],
+  );
+
   const isSheetTemporarilyHidden = shouldTemporarilyHideBottomSheet({
     isDesktop,
     hasSelection: Boolean(selectedRestaurant),
   });
 
-  // Measure live mobile QuickPreviewCard height so MapLibre attribution & camera padding stay cleanly above it
+  // Measure live mobile QuickPreviewCard height via offsetHeight (immune to CSS translate3d)
+  // so MapLibre attribution & camera padding stay cleanly above the card without jitter.
   useEffect(() => {
     if (!isSheetTemporarilyHidden) return;
     const el = mobilePreviewRef.current;
     if (!el) return;
 
     const measure = () => {
-      const nextHeight = Math.round(el.getBoundingClientRect().height);
+      const nextHeight = el.offsetHeight || Math.round(el.getBoundingClientRect().height);
       if (nextHeight > 0) {
         setMobilePreviewHeight(nextHeight);
       }
@@ -111,13 +216,28 @@ export function HomePage({ theme }: HomePageProps) {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [isSheetTemporarilyHidden, selectedId]);
+  }, [isSheetTemporarilyHidden, mobilePreviewState.renderedRestaurantId]);
 
-  const handleSelectRestaurant = useCallback((id: string | null, origin: SelectionOrigin) => {
-    setSelectedId(id);
-    setSelectionOrigin(id ? origin : null);
-    updateHomeViewSnapshot({ selectedRestaurantId: id });
-  }, []);
+  const handleSelectRestaurant = useCallback(
+    (id: string | null, origin: SelectionOrigin) => {
+      setSelectedId(id);
+      setSelectionOrigin(id ? origin : null);
+      updateHomeViewSnapshot({ selectedRestaurantId: id });
+      if (id) {
+        dispatchPreviewTransition({
+          type: 'SELECT',
+          restaurantId: id,
+          reducedMotion: prefersReducedMotion,
+        });
+      } else {
+        dispatchPreviewTransition({
+          type: 'CLOSE',
+          reducedMotion: prefersReducedMotion,
+        });
+      }
+    },
+    [prefersReducedMotion],
+  );
 
   const handleListSelect = useCallback(
     (id: string) => {
@@ -130,7 +250,27 @@ export function HomePage({ theme }: HomePageProps) {
     setSelectedId(null);
     setSelectionOrigin(null);
     updateHomeViewSnapshot({ selectedRestaurantId: null });
-  }, []);
+    dispatchPreviewTransition({
+      type: 'CLOSE',
+      reducedMotion: prefersReducedMotion,
+    });
+  }, [prefersReducedMotion]);
+
+  const handleMobilePreviewTransitionEnd = useCallback(
+    (event: TransitionEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+      if (mobilePreviewState.phase === 'opening' && mobilePreviewState.isPreviewEntered) {
+        dispatchPreviewTransition({ type: 'OPEN_COMPLETE' });
+      }
+    },
+    [mobilePreviewState.isPreviewEntered, mobilePreviewState.phase],
+  );
+
+  const handleBottomSheetRestoreTransitionEnd = useCallback(() => {
+    if (mobilePreviewState.phase === 'closing') {
+      dispatchPreviewTransition({ type: 'CLOSE_COMPLETE' });
+    }
+  }, [mobilePreviewState.phase]);
 
   const handleViewportChange = useCallback((nextViewport: MapViewport) => {
     mapViewportRef.current = nextViewport;
@@ -148,6 +288,16 @@ export function HomePage({ theme }: HomePageProps) {
   // On mobile, map stays mounted at 100% height behind the draggable bottom sheet (zero flicker!)
   const showDesktopMap = isDesktop ? viewMode !== 'list' : true;
   const showDesktopList = isDesktop && viewMode !== 'map';
+
+  const mobilePreviewMotion = useMemo(
+    () =>
+      getQuickPreviewMotionStyle({
+        phase: mobilePreviewState.phase,
+        isEntered: mobilePreviewState.isPreviewEntered,
+        reducedMotion: prefersReducedMotion,
+      }),
+    [mobilePreviewState.isPreviewEntered, mobilePreviewState.phase, prefersReducedMotion],
+  );
 
   // Mobile bottom inset keeps camera center & compact (i) attribution cleanly above either QuickPreviewCard or Bottom Sheet
   const mobileMapBottomInset = useMemo(
@@ -305,6 +455,8 @@ export function HomePage({ theme }: HomePageProps) {
             restaurantCount={dataset.restaurants.length}
             hasSelection={Boolean(selectedRestaurant)}
             isTemporarilyHidden={isSheetTemporarilyHidden}
+            previewPhase={mobilePreviewState.phase}
+            onRestoreTransitionEnd={handleBottomSheetRestoreTransitionEnd}
             initialScrollTop={initialSnapshot.listScrollTop}
             onScrollTopChange={handleListScrollTopChange}
           >
@@ -319,15 +471,31 @@ export function HomePage({ theme }: HomePageProps) {
           </MobileBottomSheet>
         )}
 
-        {/* Mobile Pinned Quick Preview (bottom sheet smoothly slides away so preview never overlaps list) */}
-        {!isDesktop && selectedRestaurant && (
+        {/* Mobile Animated Quick Preview (stays mounted across opening/open/closing for smooth bidirectional glide) */}
+        {!isDesktop && mobileRenderedRestaurant && mobilePreviewState.phase !== 'closed' && (
           <div
             ref={mobilePreviewRef}
             data-testid="mobile-quick-preview-container"
-            className="pb-safe pointer-events-none absolute right-3 bottom-3 left-3 z-30 mx-auto max-w-md transition-opacity duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            data-preview-phase={mobilePreviewState.phase}
+            data-preview-entered={mobilePreviewState.isPreviewEntered ? 'true' : 'false'}
+            aria-hidden={!mobilePreviewMotion.isInteractive}
+            onTransitionEnd={handleMobilePreviewTransitionEnd}
+            style={{
+              transform: mobilePreviewMotion.transform,
+              opacity: mobilePreviewMotion.opacity,
+              transition: mobilePreviewMotion.transition,
+            }}
+            className="pb-safe pointer-events-none absolute right-3 bottom-3 left-3 z-30 mx-auto max-w-md will-change-transform"
           >
-            <div className="pointer-events-auto">
-              <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
+            <div
+              className={
+                mobilePreviewMotion.isInteractive ? 'pointer-events-auto' : 'pointer-events-none'
+              }
+            >
+              <QuickPreviewCard
+                restaurant={mobileRenderedRestaurant}
+                onClose={handleClosePreview}
+              />
             </div>
           </div>
         )}

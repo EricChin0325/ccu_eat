@@ -150,11 +150,11 @@
 ## ADR-014：手機選取餐廳時 Bottom Sheet 衍生暫時隱藏與行動版縮放按鍵精簡
 - **狀態**：`[已確認]`（Task 002.2.1 實作）
 - **決策**：
-  1. **衍生暫時隱藏狀態（零第 4 種永久 Snap Point、零狀態衝突）**：
-     - 保留使用者實際選擇之 `viewMode`（`'map' | 'split' | 'list'`）與 `listScrollTop` 不被選取餐廳覆寫；以純函式 `shouldTemporarilyHideBottomSheet({ isDesktop, hasSelection })` 衍生手機暫時隱藏狀態。
-     - 選取餐廳時，[`MobileBottomSheet`](../src/features/map/MobileBottomSheet.tsx) 以 GPU `translate3d`（`240ms cubic-bezier(0.32, 0.72, 0, 1)`，支援 `prefers-reduced-motion`）平滑向下滑出 `<main class="overflow-clip">` 視窗並設 `pointer-events-none` / `aria-hidden="true"` / `tabIndex={-1}`，確保不攔截地圖觸控、不卸載 MapLibre、不重置清單捲動位置。
-     - 關閉快速預覽後自動平滑恢復原本 `viewMode` 與 `scrollTop`；經由快速預覽進入詳細頁再返回首頁時，預覽維持開啟且清單維持暫時隱藏不重疊，關閉預覽後亦能精確還原原模式與捲動位置。
-     - 以 `ResizeObserver` 即時量測手機快速預覽卡片高度並透過 `computeMobileMapBottomInset()` 動態調整 MapLibre `padding.bottom` 與精簡 `(i)` 署名高度，確保署名與選取標記皆清晰露出於卡片上方。
+  1. **衍生暫時隱藏狀態與四階段協調動畫（零第 4 種永久 Snap Point、零狀態衝突）**：
+     - 保留使用者實際選擇之 `viewMode`（`'map' | 'split' | 'list'`）與 `listScrollTop` 不被選取餐廳覆寫；以純函式 `shouldTemporarilyHideBottomSheet({ isDesktop, hasSelection })` 衍生手機暫時隱藏狀態，並以純狀態機 [`previewTransition.ts`](../src/features/map/previewTransition.ts) 管理暫態動畫生命週期（`'closed' | 'opening' | 'open' | 'closing'`），不新增第四種永久 Bottom Sheet 模式。
+     - 開啟預覽時，[`MobileBottomSheet`](../src/features/map/MobileBottomSheet.tsx) 立即以 `transform 400ms cubic-bezier(0.25, 0.8, 0.25, 1)` 平滑下滑，前 `260ms` 維持 `opacity: 1`（僅於離場尾段 `260–400ms` 柔和淡出）；`QuickPreviewCard` 透過首幀強制提交離場座標後於 `60ms` 時序差接續自畫面下方以相同 `400ms` 曲線滑入並設 `pointer-events-none` / `aria-hidden="true"` / `tabIndex={-1}` 於隱藏清單上。
+     - 關閉預覽時，`QuickPreviewCard` 維持掛載並保留最後選取餐廳於 `'closing'` 階段先向下平滑滑出（`400ms`，前 `260ms` 維持不透明），清單於 `60ms` 時序差以對稱 `400ms` 曲線平滑上滑還原原 `viewMode` 與 `scrollTop`，待 `transitionend`（輔以背景分頁安全備援）後才卸載預覽元件；快速中斷（開啟中關閉、關閉中重選）直接反轉目前進度，連續切換餐廳不重播清單收合動畫，系統啟用 `prefers-reduced-motion: reduce` 時則跳過過渡即時結算。
+     - 以 `ResizeObserver`（讀取不受 `translate3d` 影響的 `offsetHeight`）量測手機快速預覽卡片高度並透過 `computeMobileMapBottomInset()` 動態調整 MapLibre `padding.bottom` 與精簡 `(i)` 署名（同步 `400ms cubic-bezier(0.25, 0.8, 0.25, 1)` 過渡），確保署名與選取標記皆清晰露出於卡片上方。
   2. **依既有斷點（`min-width: 1024px`）精簡手機右上角縮放按鍵**：
      - [`CampusMap`](../src/features/map/CampusMap.tsx) 接收 `showZoomControls={isDesktop}`，行動版不掛載 `NavigationControl`（不留空白控制容器與不可見觸控層），完整保留原生雙指縮放、雙擊縮放、地圖拖曳、鍵盤縮放與地圖來源署名；桌面版維持右上角 `+`/`-` 按鍵與側邊清單不收合。
 
