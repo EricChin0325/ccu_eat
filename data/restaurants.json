@@ -94,23 +94,17 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "來源有差異：iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00；官方部落格另列平日分段時段，待實地確認。"
     },
-    "signatureDishes": [
-      "碗裝餐盒（Bowl）",
-      "墨西哥捲餅（Burrito）",
-      "沙拉盒（Salad）",
-      "蜂蜜檸檬氣泡飲",
-      "鮮奶油蛋塔"
-    ],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
           "id": "chiviens-bowl",
           "name": "碗裝餐盒（Bowl）",
           "category": "套餐組合",
-          "description": "依自選主食與配料加購計價（外送平台人氣第 1 名）",
+          "description": "依自選主食與配料加購計價",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（2026-12-01）",
           "lastVerifiedAt": "2026-12-01",
@@ -124,7 +118,7 @@
           "description": "依自選主食與配料加購計價",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（2026-12-01）",
           "lastVerifiedAt": "2026-12-01",
@@ -372,7 +366,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "Google 商家資訊標示週一至週四 11:30–13:30、16:30–19:00、週五 11:30–13:30；Uber Eats 曾顯示週一與週三 11:30–19:30，時段待實地核對。"
     },
-    "signatureDishes": ["招牌鍋貼", "招牌水餃", "韓式辣味鍋貼", "紅油珍珠抄手", "酸辣湯"],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
@@ -381,7 +375,7 @@
           "category": "鍋貼",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -395,7 +389,7 @@
           "category": "鍋貼",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -424,7 +418,7 @@
           "category": "水餃",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -452,7 +446,7 @@
           "category": "湯品",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda／Uber Eats（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -663,7 +657,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "Google 商家資訊標示每日 06:30–14:30；Uber Eats 外送接單時段為週日至週五 07:00–14:00、週六 07:30–14:00，現場時段待核對。"
     },
-    "signatureDishes": ["和風烤雞腿米香堡", "鄉村雞柳拼盤", "台式炒泡麵", "鍋燒意麵", "茄汁肉醬麵"],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
@@ -672,7 +666,7 @@
           "category": "米香堡類",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -700,7 +694,7 @@
           "category": "輕食拼盤",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -714,7 +708,7 @@
           "category": "麵類",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -1101,13 +1095,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "來源有差異：你訂 Nidin 門市頁標示 11:00–21:00，部分公開商家資訊標示 10:30–21:00，待實地確認。"
     },
-    "signatureDishes": [
-      "阿里山里佳甘露",
-      "日月潭紅玉",
-      "英倫奶霜",
-      "桃韻烏龍奶霜",
-      "經典伯爵可可歐蕾"
-    ],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
@@ -1116,7 +1104,7 @@
           "category": "特等茶",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -1130,7 +1118,7 @@
           "category": "特等茶",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -2199,7 +2187,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": ["經典義大利麵", "義式燉飯", "法式歐姆飯", "義式海鮮巧達鍋", "蜜糖吐司"],
+    "signatureDishes": [],
     "menu": null,
     "groupDiningSuitable": true,
     "groupDining": {
@@ -2349,7 +2337,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "跨午夜營業至凌晨 02:00；實際最後點餐時間待實地確認"
     },
-    "signatureDishes": ["鹹酥雞", "雞排", "魷魚", "雞軟骨", "甜不辣", "炸地瓜"],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
@@ -2358,7 +2346,7 @@
           "category": "人氣精選",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -2372,7 +2360,7 @@
           "category": "人氣精選",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -2386,7 +2374,7 @@
           "category": "人氣精選",
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
           "lastVerifiedAt": "2026-12-01",
@@ -2629,7 +2617,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊"
     },
-    "signatureDishes": ["脆皮煎餃", "各式炒麵"],
+    "signatureDishes": [],
     "menu": null,
     "groupDiningSuitable": null,
     "groupDining": {
@@ -3103,7 +3091,7 @@
       "verifiedAt": "2026-12-01",
       "sourceNote": "公開商家營業時間資訊，晚餐打烊時間（19:00）建議實地確認"
     },
-    "signatureDishes": ["大四喜牛肉麵", "正宗牛肉麵", "厚切豬排拉麵", "奶黃流沙包"],
+    "signatureDishes": [],
     "menu": {
       "items": [
         {
@@ -3114,7 +3102,7 @@
           "price": null,
           "options": [],
           "comboNote": "內用免費加湯續麵、免費泡菜與珍奶自助",
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "2024-07 公開食記參考",
           "lastVerifiedAt": "2026-12-01",
@@ -3129,7 +3117,7 @@
           "description": null,
           "price": null,
           "options": [],
-          "isSignature": true,
+          "isSignature": false,
           "isRecommended": false,
           "source": "2024-01 公開食記參考",
           "lastVerifiedAt": "2026-12-01",

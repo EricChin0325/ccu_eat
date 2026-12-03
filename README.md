@@ -6,7 +6,7 @@
 > **目前階段**：
 > - **Task 001 / 001.1 / 001.2**：已於 `main` 完成並通過產品負責人實體手機 **17/17 項全部驗收結案**（線上預覽：`https://ccu-eat.pages.dev/`）。
 > - **Task 002 / 002.1 / 002.2 / 002.2.1**（分支 `feat/task-002-restaurant-data`）：已完成真實餐廳資料系統、正式詳情頁、平滑 `@3x` Bézier 水滴圖釘與精簡 `displayName`（15/15 通過）、手機選取隱藏 Bottom Sheet／移除手機縮放按鈕／四階段 `400ms` 切換動畫（原始 17/17 + 動畫 6/6 通過）。
-> - **Task 002.3（含驗收修正）**（分支 `feat/task-002-restaurant-data`）：已完成精簡受控標籤（保留既有 27 + PO 核准新增 6 = 33，聚焦 10 核心公開非料理特色）、在地階層式料理分類提案（待 PO 審核）、Level 1/2/3 資料完整度分級、人工蒐集版 Excel `v1.1.0`（6 工作表、跨表新增店家連動）與工程版 Excel `v2.3.0`，等待料理分類審核與 Excel 最終人工驗收。
+> - **Task 002.3（最終收尾）**（分支 `feat/task-002-restaurant-data`）：已正式套用 PO 核准之 **11 大類＋15 料理細分類**（46 個受控標籤、`cafe`/`dessert` 沿用既有 ID、暫緩並阻斷 `便當`）、建立未來搜尋純函式契約、修正 15 家正式餐廳料理查證狀態與未查證招牌／人氣宣稱、升級人工蒐集版 Excel `v1.2.0`（6 工作表）與工程版 Excel `v2.4.0`（15 工作表），等待最終人工驗收。
 
 ---
 
@@ -26,12 +26,12 @@
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 002.2.1 與 002.3 紀錄） |
-| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、受控標籤與查證規範 |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 002.2.1 與 002.3 最終收尾紀錄） |
+| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、階層式料理分類與查證規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
-| [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
-| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向工程版 Excel（`.xlsx` v2.3.0）匯出、店內實價政策、`candidateId` 與 33 受控標籤治理指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-016）與方案取捨 |
+| [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（`v1.2.0`，6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
+| [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向工程版 Excel（`.xlsx` `v2.4.0`）匯出、店內實價政策、`candidateId` 與 46 受控標籤治理指南 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-017）與方案取捨 |
 
 ---
 
@@ -62,13 +62,13 @@ pnpm dev
 # 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
 pnpm validate:data
 
-# 匯出 6 工作表學生實地調查版 Excel（v1.1.0，輸出至 exports/CCU_Eats_人工資料蒐集版.xlsx）
+# 匯出 6 工作表學生實地調查版 Excel（v1.2.0，輸出至 exports/CCU_Eats_人工資料蒐集版.xlsx）
 pnpm export:data:fieldwork
 
 # 將單份或多份人工填寫工作簿安全轉換、檢查多人衝突並執行工程版 Dry-run（不直接覆寫正式 JSON）
 pnpm convert:data:fieldwork --input exports/CCU_Eats_人工資料蒐集版.xlsx
 
-# 匯出 15 工作表工程維護版 Excel 總表（v2.3.0，輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
+# 匯出 15 工作表工程維護版 Excel 總表（v2.4.0，輸出至 exports/CCU_Eats_餐廳資料總表.xlsx）
 pnpm export:data:xlsx
 
 # 將修改後的工程版 Excel 回寫至系統 JSON（預設 --dry-run，確認無誤再加 --apply）

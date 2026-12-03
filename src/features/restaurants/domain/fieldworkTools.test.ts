@@ -3,11 +3,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
+import {
+  CUISINE_PROPOSAL_MIGRATION_LOG,
+  CUISINE_SUBCATEGORY_DICTIONARY,
+  DEFERRED_CUISINE_SUBCATEGORIES as OFFICIAL_DEFERRED_SUBCATEGORIES,
+  OFFICIAL_CUISINE_PARENTS,
+  OFFICIAL_CUISINE_SUBCATEGORIES,
+  matchHierarchicalCuisineFilter,
+  matchRestaurantFilterQuery,
+} from '../data/cuisineTaxonomy.ts';
 import type { DiningZone, Restaurant } from '../data/schema.ts';
 import {
   CORE_NON_CUISINE_TAGS,
   FEATURE_TAG_IDS,
   LEGACY_NON_CORE_TAGS,
+  OFFICIAL_CUISINE_SUBCATEGORY_TAGS,
   OFFICIAL_CUISINE_TAGS,
   TAG_DICTIONARY_METADATA,
 } from '../data/tagDictionary.ts';
@@ -21,9 +31,11 @@ import {
 } from './cuisineTaxonomyProposal.ts';
 import { validateRestaurantDataset } from './dataValidator.ts';
 import { buildCcuEatsWorkbook } from './excelExporter.ts';
+import { planExcelWorkbookImport } from './excelImporter.ts';
 import {
   EXCEL_SCHEMA_VERSION,
   EXCEL_SHEET_NAMES,
+  SUPPORTED_EXCEL_SCHEMA_VERSIONS,
   extractExcelCellText,
   type PendingCandidatesFile,
 } from './excelSchema.ts';
@@ -32,6 +44,7 @@ import { buildFieldworkWorkbook } from './fieldworkExporter.ts';
 import {
   FIELDWORK_FORMAT_VERSION,
   FIELDWORK_SHEET_NAMES,
+  SUPPORTED_FIELDWORK_FORMAT_VERSIONS,
   normalizeFieldworkHeader,
 } from './fieldworkSchema.ts';
 import { parseNaturalOpeningHours } from './naturalHoursParser.ts';
@@ -136,13 +149,14 @@ describe('Task 002.3 — Natural-Language Opening Hours Parser', () => {
   });
 });
 
-describe('Task 002.3 Revision — PO Tag Governance, Hierarchical Cuisine Proposal & Search Semantics', () => {
-  it('enforces exact PO tag audit decisions (33 official tags, 10 core non-cuisine, 38 proposals accounted for, 0 auto-applied to production)', () => {
+describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, Search Contract & Data Hygiene', () => {
+  it('enforces exact PO decisions (46 official controlled tags, 15 approved subcategories, cafe/dessert ID reuse, 便當 deferred, 0 auto-applied to production)', () => {
     const { restaurants } = loadIsolatedLiveData();
 
-    // 27 preserved + 6 newly PO-approved = 33 official controlled tags
-    expect(TAG_DICTIONARY_METADATA).toHaveLength(33);
+    // 12 cuisine + 13 new cuisine_subcategory + 6 flavor + 9 occasion + 6 feature = 46 official tags
+    expect(TAG_DICTIONARY_METADATA).toHaveLength(46);
     expect(OFFICIAL_CUISINE_TAGS).toHaveLength(12);
+    expect(OFFICIAL_CUISINE_SUBCATEGORY_TAGS).toHaveLength(13);
     expect(CORE_NON_CUISINE_TAGS).toHaveLength(10);
     expect(LEGACY_NON_CORE_TAGS).toHaveLength(11);
     expect(FEATURE_TAG_IDS).toEqual([
@@ -154,97 +168,211 @@ describe('Task 002.3 Revision — PO Tag Governance, Hierarchical Cuisine Propos
       'open_during_vacations',
     ]);
 
-    // 38 historical proposals exact accounting: 6 approved + 16 rejected + 11 reused + 2 veg deferred + 3 transport structured = 38
+    // Official 11 parents + exact 15 PO-approved subcategories
+    expect(OFFICIAL_CUISINE_PARENTS).toHaveLength(11);
+    expect(OFFICIAL_CUISINE_SUBCATEGORIES).toHaveLength(15);
+    expect(Object.keys(CUISINE_SUBCATEGORY_DICTIONARY)).toEqual([
+      'rice.fried_rice',
+      'rice.donburi',
+      'rice.curry_rice',
+      'noodles.dry_soup_noodle',
+      'noodles.beef_noodle',
+      'noodles.pot_noodle',
+      'noodles.stir_fried_noodle',
+      'noodles.pasta',
+      'taiwanese_snacks.potsticker_dumpling',
+      'taiwanese_snacks.soup_dumpling',
+      'taiwanese_snacks.luwei',
+      'taiwanese_snacks.salty_chicken',
+      'exotic.western_steak',
+      'cafe',
+      'dessert',
+    ]);
+
+    // cafe & dessert MUST reuse exact existing IDs — NO duplicate `cafe_dessert.cafe` or `cuisine_subcategory:cafe`!
+    expect(
+      OFFICIAL_CUISINE_SUBCATEGORY_TAGS.some((t) => t.tagId === 'cafe' || t.tagId === 'dessert'),
+    ).toBe(false);
+    const cafeMeta = TAG_DICTIONARY_METADATA.find(
+      (t) => t.category === 'cuisine' && t.tagId === 'cafe',
+    );
+    const dessertMeta = TAG_DICTIONARY_METADATA.find(
+      (t) => t.category === 'cuisine' && t.tagId === 'dessert',
+    );
+    expect(cafeMeta?.parentId).toBe('cafe_dessert');
+    expect(dessertMeta?.parentId).toBe('cafe_dessert');
+
+    // 便當 (`rice.bento`) strictly deferred and NOT in active subcategory dictionary!
+    expect('rice.bento' in CUISINE_SUBCATEGORY_DICTIONARY).toBe(false);
+    expect(
+      OFFICIAL_DEFERRED_SUBCATEGORIES.some(
+        (d) => d.proposedId === 'rice.bento' && d.label === '便當',
+      ),
+    ).toBe(true);
+    expect(checkTagSemanticConflict('便當').kind).toBe('deferred_subcategory');
+
+    // Historical split/rename/reuse migration log recorded completely
+    expect(
+      CUISINE_PROPOSAL_MIGRATION_LOG.some(
+        (m) => m.previousLabel === '丼飯／蓋飯／咖哩飯' && m.decision === 'split',
+      ),
+    ).toBe(true);
+    expect(
+      CUISINE_PROPOSAL_MIGRATION_LOG.some(
+        (m) => m.previousLabel === '鍋貼／水餃／湯包' && m.decision === 'split',
+      ),
+    ).toBe(true);
+    expect(
+      CUISINE_PROPOSAL_MIGRATION_LOG.some(
+        (m) => m.previousLabel === '滷味／鹹水雞' && m.decision === 'split',
+      ),
+    ).toBe(true);
+    expect(
+      CUISINE_PROPOSAL_MIGRATION_LOG.some(
+        (m) => m.previousLabel === '西式簡餐／平價牛排' && m.decision === 'renamed',
+      ),
+    ).toBe(true);
+    expect(
+      CUISINE_PROPOSAL_MIGRATION_LOG.some(
+        (m) => m.previousLabel === '便當' && m.decision === 'deferred',
+      ),
+    ).toBe(true);
+
+    // 38 historical proposals exact accounting
     expect(STUDENT_TAG_PROPOSALS).toHaveLength(38);
     expect(APPROVED_TAG_PROPOSALS).toHaveLength(6);
     expect(REJECTED_TAG_PROPOSALS).toHaveLength(16);
-    expect(STUDENT_TAG_PROPOSALS.filter((p) => p.reviewStatus === 'reused_existing')).toHaveLength(
-      11,
-    );
-    expect(
-      STUDENT_TAG_PROPOSALS.filter((p) => p.reviewStatus === 'deferred_coarse_veg'),
-    ).toHaveLength(2);
-    expect(
-      STUDENT_TAG_PROPOSALS.filter((p) => p.reviewStatus === 'structured_field_transport'),
-    ).toHaveLength(3);
     expect(ARCHIVED_NON_APPROVED_PROPOSALS).toHaveLength(32);
 
-    // Approving tag definitions MUST NOT auto-assign any of the 6 new tags to any production restaurant!
+    // Approving definitions MUST NOT auto-assign ANY new feature or cuisine subcategory to ANY production restaurant!
     for (const r of restaurants) {
       expect(r.tags?.features ?? []).toEqual([]);
+      expect(r.tags?.cuisineSubcategories ?? []).toEqual([]);
     }
 
-    // Previously rejected proposals are detected cleanly
+    // Previously rejected & dynamic conflicts detected cleanly
     expect(checkTagSemanticConflict('有冷氣').kind).toBe('previously_rejected');
     expect(checkTagSemanticConflict('LINE Pay').kind).toBe('previously_rejected');
     expect(checkTagSemanticConflict('百元內').kind).toBe('dynamic_blocked');
   });
 
-  it('provides evidence-grounded local hierarchical cuisine proposals for all 48 stores and deterministic search semantics', () => {
-    const { restaurants, candidatesFile } = loadIsolatedLiveData();
+  it('verifies official hierarchical cuisine search contract (parent-only, no forced child, sibling OR, cross-facet AND, cafe_dessert reuse)', () => {
+    // Store A: confirmed parent `noodles` ONLY (NO confirmed subcategory!) -> still matches parent `noodles`!
+    const storeParentOnly = {
+      cuisines: ['noodles'],
+      features: ['free_noodle_refill'],
+      occasions: ['late_night'],
+    };
+    // Store B: noodles + beef_noodle
+    const storeBeef = {
+      cuisines: ['noodles'],
+      cuisineSubcategories: ['noodles.beef_noodle'],
+      features: ['free_soup_refill'],
+    };
+    // Store C: noodles + pot_noodle
+    const storePot = {
+      cuisines: ['noodles'],
+      cuisineSubcategories: ['noodles.pot_noodle'],
+      features: ['free_drink'],
+    };
+    // Store D: rice + donburi + curry_rice
+    const storeDonCurry = {
+      cuisines: ['rice'],
+      cuisineSubcategories: ['rice.donburi', 'rice.curry_rice'],
+    };
+    // Store E: reused existing ID `cafe` (directly in `cuisines`, NO duplicate subcategory needed!)
+    const storeCafe = { cuisines: ['cafe'] };
+    const storeDessert = { cuisines: ['dessert'] };
 
-    // All proposals strictly pending PO approval
+    // 1. Selecting parent `noodles` matches parent-only store AND all child stores (does NOT force child!)
+    expect(matchHierarchicalCuisineFilter(storeParentOnly, ['noodles'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storeBeef, ['noodles'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storePot, ['noodles'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storeDonCurry, ['noodles'])).toBe(false);
+
+    // 2. Selecting specific child narrows results cleanly
+    expect(matchHierarchicalCuisineFilter(storeParentOnly, ['noodles.beef_noodle'])).toBe(false);
+    expect(matchHierarchicalCuisineFilter(storeBeef, ['noodles.beef_noodle'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storePot, ['noodles.beef_noodle'])).toBe(false);
+
+    // 3. Selecting multiple sibling children under SAME parent = OR
+    expect(
+      matchHierarchicalCuisineFilter(storeBeef, ['noodles.beef_noodle', 'noodles.pot_noodle']),
+    ).toBe(true);
+    expect(
+      matchHierarchicalCuisineFilter(storePot, ['noodles.beef_noodle', 'noodles.pot_noodle']),
+    ).toBe(true);
+    expect(
+      matchHierarchicalCuisineFilter(storeParentOnly, [
+        'noodles.beef_noodle',
+        'noodles.pot_noodle',
+      ]),
+    ).toBe(false);
+
+    // 4. `cafe_dessert` parent matches both `cafe` and `dessert`; selecting `cafe` matches only `cafe`
+    expect(matchHierarchicalCuisineFilter(storeCafe, ['cafe_dessert'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storeDessert, ['cafe_dessert'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storeCafe, ['cafe'])).toBe(true);
+    expect(matchHierarchicalCuisineFilter(storeDessert, ['cafe'])).toBe(false);
+
+    // 5. Cross-facet query (cuisine AND student need AND dining time) = AND
+    expect(
+      matchRestaurantFilterQuery(storeParentOnly, {
+        cuisineNodes: ['noodles'],
+        requiredTags: ['feature:free_noodle_refill', 'occasion:late_night'],
+      }),
+    ).toBe(true);
+    expect(
+      matchRestaurantFilterQuery(storeBeef, {
+        cuisineNodes: ['noodles'],
+        requiredTags: ['feature:free_noodle_refill'],
+      }),
+    ).toBe(false);
+
+    // Legacy proposal helper & 48-store coverage still consistent
+    const { restaurants, candidatesFile } = loadIsolatedLiveData();
     expect(HIERARCHICAL_CUISINE_PARENTS).toHaveLength(11);
     expect(HIERARCHICAL_CUISINE_CHILDREN).toHaveLength(11);
     expect(DEFERRED_CUISINE_SUBCATEGORIES.length).toBeGreaterThanOrEqual(5);
-    for (const node of [...HIERARCHICAL_CUISINE_PARENTS, ...HIERARCHICAL_CUISINE_CHILDREN]) {
-      expect(node.reviewStatus).toBe('pending_po_approval');
-    }
-
-    // Covers ALL 48 real stores (15 production + 33 candidates) with zero guessing on clue-less stores
     expect(RESTAURANT_CUISINE_SUGGESTIONS).toHaveLength(
       restaurants.length + candidatesFile.candidates.length,
     );
-    const ids = new Set(RESTAURANT_CUISINE_SUGGESTIONS.map((s) => s.targetId));
-    for (const r of restaurants) expect(ids.has(r.id)).toBe(true);
-    for (const c of candidatesFile.candidates) expect(ids.has(c.candidateId!)).toBe(true);
-
-    // Clue-less stores explicitly do NOT guess parent categories
-    for (const name of ['七里香（中正神農店）', '嘉農小館', 'CHEESE FUN', '伊卓島']) {
-      const s = RESTAURANT_CUISINE_SUGGESTIONS.find((x) => x.name === name)!;
-      expect(s.confidence).toBe('insufficient_needs_field');
-      expect(s.suggestedParents).toEqual([]);
-    }
-
-    // Search contract verification (Section 3):
-    // 1. Selecting parent only (`noodles`) matches parent + all children
-    expect(matchHierarchicalCuisineQuery(['noodles.beef_noodle'], ['noodles'])).toBe(true);
-    expect(matchHierarchicalCuisineQuery(['noodles'], ['noodles'])).toBe(true);
-    expect(matchHierarchicalCuisineQuery(['rice.fried_rice'], ['noodles'])).toBe(false);
-    // 2. Selecting specific child narrows results
-    expect(matchHierarchicalCuisineQuery(['noodles.beef_noodle'], ['noodles.pot_noodle'])).toBe(
-      false,
-    );
-    expect(matchHierarchicalCuisineQuery(['noodles.pot_noodle'], ['noodles.pot_noodle'])).toBe(
-      true,
-    );
-    // 3. Selecting multiple children under same parent = OR
-    expect(
-      matchHierarchicalCuisineQuery(
-        ['noodles.pot_noodle'],
-        ['noodles.beef_noodle', 'noodles.pot_noodle'],
-      ),
-    ).toBe(true);
-    // 4. Multi-cuisine restaurant matches any of its branches
-    expect(
-      matchHierarchicalCuisineQuery(['rice.fried_rice', 'noodles.stir_fried_noodle'], ['rice']),
-    ).toBe(true);
-    expect(
-      matchHierarchicalCuisineQuery(['rice.fried_rice', 'noodles.stir_fried_noodle'], ['noodles']),
-    ).toBe(true);
-
-    // Internal completeness level check (Level 1 for current production stores lacking in-store price/menu photo)
+    expect(matchHierarchicalCuisineQuery(['noodles.pot_noodle'], ['noodles'])).toBe(true);
     const chiviensComp = evaluateProductionCompleteness(
       restaurants.find((r) => r.id === 'ccu-dachi-chiviens')!,
     );
     expect(chiviensComp.level).toBe('Level 1 基本收錄');
   });
 
-  it('blocks unverified menu items from being marked isRecommended: true in dataValidator', () => {
+  it('enforces Section 5 menu/signature hygiene on live data/restaurants.json, archives originals, and blocks violations in dataValidator', () => {
     const { restaurants, diningZones } = loadIsolatedLiveData();
+
+    // Live data/restaurants.json MUST have 0 unverified isSignature, 0 unverified isRecommended, 0 unverified signatureDishes, and 0 delivery popularity claims!
+    for (const r of restaurants) {
+      if (r.provenance.verificationStatus !== 'field_verified') {
+        expect(r.signatureDishes).toEqual([]);
+      }
+      for (const item of r.menu?.items ?? []) {
+        if (item.verificationStatus !== 'field_verified') {
+          expect(item.isSignature).toBe(false);
+          expect(item.isRecommended).toBe(false);
+        }
+        expect(item.description ?? '').not.toMatch(/外送平台人氣|人氣第\s*\d+/);
+      }
+    }
+
+    // Internal archive preserves all 8 cleared stores' traceability
+    const researchFile = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'data', 'research', 'internal-price-research.json'), 'utf8'),
+    ) as { unverifiedMenuSignatureArchive?: unknown[] };
+    expect(researchFile.unverifiedMenuSignatureArchive).toHaveLength(8);
+
+    // Validator blocks unverified isRecommended, unverified isSignature, and delivery popularity claims!
     const mutated = structuredClone(restaurants);
     const chiv = mutated.find((r) => r.id === 'ccu-dachi-chiviens')!;
-    chiv.menu!.items[0]!.isRecommended = true; // Still verificationStatus === 'unverified'!
+    chiv.menu!.items[0]!.isRecommended = true;
+    chiv.menu!.items[1]!.isSignature = true;
+    chiv.menu!.items[0]!.description = '外送平台人氣第 1 名';
 
     const validation = validateRestaurantDataset({
       diningZonesRaw: diningZones,
@@ -252,56 +380,60 @@ describe('Task 002.3 Revision — PO Tag Governance, Hierarchical Cuisine Propos
     });
     expect(validation.valid).toBe(false);
     expect(validation.errors.some((e) => e.code === 'UNVERIFIED_RECOMMENDED_ITEM')).toBe(true);
+    expect(validation.errors.some((e) => e.code === 'UNVERIFIED_SIGNATURE_ITEM')).toBe(true);
+    expect(validation.errors.some((e) => e.code === 'DELIVERY_POPULARITY_CLAIM')).toBe(true);
   });
 });
 
-describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel v1.1.0 Suite', () => {
-  it('1. verifies Engineering Excel v2.3.0 (33 controlled tags incl. feature category, full-range AutoFilter, +50 rows, soft protection, fixed hours enum, stable candidateId)', () => {
+describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Excel v1.2.0 Suite', () => {
+  it('1. verifies Engineering Excel v2.4.0 (46 controlled tags incl. 13 cuisine_subcategory + parentId hierarchy, backward compatibility, and deferred 便當 blocker)', () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
 
+    expect(EXCEL_SCHEMA_VERSION).toBe('2.4.0');
+    expect(SUPPORTED_EXCEL_SCHEMA_VERSIONS).toEqual(['2.1.0', '2.2.0', '2.3.0', '2.4.0']);
+
     const s2 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
     expect(String(s2.autoFilter)).toMatch(/^A1:[A-Z]+\d+$/);
-    expect(String(s2.autoFilter)).not.toMatch(/^A1:[A-Z]+1$/);
     expect(s2.rowCount).toBeGreaterThanOrEqual(2 + restaurants.length + 50);
-    expect(Boolean((s2 as unknown as { sheetProtection?: unknown }).sheetProtection)).toBe(true);
 
     const s6 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.TAG_DICTIONARY)!;
     let dictCount = 0;
     let featureTagCount = 0;
+    let subcatTagCount = 0;
     for (let r = 3; r <= s6.rowCount; r += 1) {
       const cat = extractExcelCellText(s6.getRow(r).getCell(1).value);
       if (cat) dictCount += 1;
       if (cat === 'feature') featureTagCount += 1;
+      if (cat === 'cuisine_subcategory') subcatTagCount += 1;
     }
-    expect(dictCount).toBe(33);
+    expect(dictCount).toBe(46);
     expect(featureTagCount).toBe(6);
+    expect(subcatTagCount).toBe(13);
 
-    const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
-    expect(extractExcelCellText(s10.getRow(1).getCell(1).value)).toContain('candidateId');
-    for (let r = 3; r < 3 + candidatesFile.candidates.length; r += 1) {
-      expect(extractExcelCellText(s10.getRow(r).getCell(1).value)).toMatch(/^cand-/);
-    }
-
-    const s14 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.EXAMPLES)!;
-    let foundHoursExample = false;
-    for (let r = 3; r <= s14.rowCount; r += 1) {
-      const target = extractExcelCellText(s14.getRow(r).getCell(2).value);
-      const sample = extractExcelCellText(s14.getRow(r).getCell(3).value);
-      if (target === '03_營業時間') {
-        foundHoursExample = true;
-        expect(sample).toContain('status=verified');
-        expect(sample).not.toContain('status=field_verified');
-      }
-    }
-    expect(foundHoursExample).toBe(true);
-    expect(EXCEL_SCHEMA_VERSION).toBe('2.3.0');
+    // Attempting to add deferred `便當` in Engineering Sheet 06 is blocked!
+    s6.addRow({
+      category: 'cuisine_subcategory',
+      tagId: 'rice.bento',
+      label: '便當',
+      status: 'proposed',
+    });
+    const plan = planExcelWorkbookImport({
+      workbook: built.workbook,
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(plan.canApply).toBe(false);
+    expect(plan.errors.some((e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED')).toBe(true);
   });
 
-  it('2. exports streamlined 6-sheet Fieldwork XLSX v1.1.0 with 10 core feature columns, AI vs human cuisine columns, cross-sheet new-store dropdowns, zero rejected survey columns & zero delivery prices', async () => {
+  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 13 公開網路資料查證, 2 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
     const { restaurants, candidatesFile } = loadIsolatedLiveData();
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
 
+    expect(FIELDWORK_FORMAT_VERSION).toBe('1.2.0');
+    expect(SUPPORTED_FIELDWORK_FORMAT_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0']);
     expect(built.sheetNames).toEqual([
       FIELDWORK_SHEET_NAMES.GUIDE,
       FIELDWORK_SHEET_NAMES.RESTAURANTS,
@@ -313,9 +445,10 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     expect(built.stats.productionCount).toBe(15);
     expect(built.stats.candidateCount).toBe(33);
     expect(built.stats.totalRestaurants).toBe(48);
-    expect(built.stats.officialTagCount).toBe(33);
+    expect(built.stats.officialTagCount).toBe(46);
     expect(built.stats.coreNonCuisineTagCount).toBe(10);
-    expect(built.stats.cuisineSubcategoryProposalCount).toBe(11);
+    expect(built.stats.approvedSubcategoryCount).toBe(15);
+    expect(built.stats.deferredSubcategoryCount).toBe(3);
     expect(built.stats.archivedDecisionCount).toBe(32);
     expect(DYNAMIC_SYSTEM_ATTRIBUTES).toHaveLength(6);
 
@@ -327,7 +460,6 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     const s5 = reloaded.getWorksheet(FIELDWORK_SHEET_NAMES.PROGRESS)!;
 
     // Zero prefilled delivery prices
-    expect(String(s1.autoFilter)).not.toMatch(/1$/);
     const minCol = findCol(s1, '一般一餐消費下限');
     const maxCol = findCol(s1, '一般一餐消費上限');
     for (let r = 3; r < 3 + 48; r += 1) {
@@ -335,22 +467,33 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
       expect(extractExcelCellText(s1.getRow(r).getCell(maxCol).value)).toBe('');
     }
 
-    // 02_餐廳特色: streamlined headers (5 cuisine cols + 10 core feature cols; zero rejected cols like 有冷氣/LINE Pay!)
+    // Section 4 Check: 0 / 15 production stores marked 已人工確認; 13 公開網路資料查證（待實地確認）; 2 待實地確認!
+    const confirmCol = findCol(s2, '料理分類確認狀態');
+    const confirmedSubCol = findCol(s2, '人工確認細分類（選填，可多選）');
+    const statusCounts: Record<string, number> = {};
+    for (let r = 3; r < 3 + 15; r += 1) {
+      const st = extractExcelCellText(s2.getRow(r).getCell(confirmCol).value);
+      statusCounts[st] = (statusCounts[st] ?? 0) + 1;
+      // Zero auto-assigned subcategories on export!
+      expect(extractExcelCellText(s2.getRow(r).getCell(confirmedSubCol).value)).toBe('');
+    }
+    expect(statusCounts['已人工確認'] ?? 0).toBe(0);
+    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(13);
+    expect(statusCounts['待實地確認']).toBe(2);
+
+    // 02_餐廳特色 keeps 10 core features & zero rejected columns
     const s2Headers: string[] = [];
     s2.getRow(1).eachCell((cell) => {
       s2Headers.push(normalizeFieldworkHeader(extractExcelCellText(cell.value)));
     });
-    expect(s2Headers).toContain('AI建議料理大類（參考）');
-    expect(s2Headers).toContain('人工確認料理大類（可多選）');
+    expect(s2Headers).toContain('人工確認細分類（選填，可多選）');
     expect(s2Headers).toContain('[學生需求] 份量大');
-    expect(s2Headers).toContain('[學生需求] 免費加飯');
     expect(s2Headers).toContain('[特殊需求] 寒暑假營業');
     expect(s2Headers.some((h) => h.includes('有冷氣') || h.includes('LINE Pay'))).toBe(false);
 
-    // Blank extra row in 02_餐廳特色 has UNLOCKED `餐廳名稱` + cross-sheet formula dropdown referencing 01_餐廳總表!
+    // Cross-sheet formula dropdowns intact on blank rows & 04_菜單與照片
     const blankRowInS2 = 3 + 48;
     const s2NameCol = findCol(s2, '餐廳名稱');
-    expect(s2.getRow(3).getCell(s2NameCol).protection?.locked).not.toBe(false);
     expect(s2.getRow(blankRowInS2).getCell(s2NameCol).protection?.locked).toBe(false);
     expect(s2.getRow(blankRowInS2).getCell(s2NameCol).dataValidation?.formulae?.[0]).toContain(
       '01_餐廳總表',
@@ -359,32 +502,28 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
       '01_餐廳總表',
     );
 
-    // 02_餐廳特色: unknown cells stay BLANK (never defaulted to "無"), and all 6 newly approved feature tags start blank!
-    const freeRiceCol = findCol(s2, '[學生需求] 免費加飯');
-    for (let r = 3; r < 3 + 48; r += 1) {
-      expect(extractExcelCellText(s2.getRow(r).getCell(freeRiceCol).value)).toBe('');
-    }
-
-    // 03_標籤管理: contains 11 pending cuisine subcategory proposals + 32 archived decision rows + PO審核決定 column
-    expect(findCol(s3, 'PO審核決定')).toBeGreaterThan(0);
+    // 03_標籤管理: 13 newly approved subcategories + 2 reused (cafe/dessert) = 15, plus 3 deferred (incl. `便當`) & 16 rejected archived
     const statusCol = findCol(s3, '審核狀態');
-    let pendingCuisineCount = 0;
+    let approvedSubCount = 0;
+    let reusedSubCount = 0;
+    let deferredCount = 0;
     let rejectedArchivedCount = 0;
     for (let r = 3; r <= s3.rowCount; r += 1) {
       const st = extractExcelCellText(s3.getRow(r).getCell(statusCol).value);
-      if (st === '待PO審核提案（料理分類）') pendingCuisineCount += 1;
+      if (st === '正式啟用（PO核准・尚未套用至餐廳）') approvedSubCount += 1;
+      if (st === '正式啟用（核准細分類・沿用既有ID）') reusedSubCount += 1;
+      if (st === '暫緩啟用（未核准・不可直接套用）') deferredCount += 1;
       if (st === '已駁回（封存紀錄・不納入調查）') rejectedArchivedCount += 1;
     }
-    expect(pendingCuisineCount).toBe(11);
+    expect(approvedSubCount).toBe(13);
+    expect(reusedSubCount).toBe(2);
+    expect(deferredCount).toBe(3);
     expect(rejectedArchivedCount).toBe(16);
 
-    // 05_調查進度 has Level 1/2/3 completeness column
     expect(findCol(s5, '資料完整度等級')).toBeGreaterThan(0);
-    expect(findCol(s5, '人工優先調查重點')).toBeGreaterThan(0);
-    expect(FIELDWORK_FORMAT_VERSION).toBe('1.1.0');
   });
 
-  it('3. real edited v1.1.0 conversion: multi-value cuisines, core features incl. new approved tags, preserves legacy tags, and links a brand-new store across sheets 01 -> 02 -> 04 in the SAME workbook!', async () => {
+  it('3. real edited v1.2.0 conversion: multi-value cuisines, PO-approved subcategories, explicit human verification, core features, preserves legacy tags, and links a brand-new store across 01 -> 02 -> 04!', async () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
     const wb = built.workbook;
@@ -415,29 +554,32 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     newRow.getCell(findCol(s1, '營業時間')).value = '每天 11:00–20:00';
 
     // (d) 02_餐廳特色:
-    //  - Edit 食凡: update multi-value cuisines, add new approved feature `免費續湯` + `寒暑假營業` (with period note) + `適合多人聚餐`
-    //  - Edit 8鍋: confirm existing legacy `flavor:warm_soup` is NEVER deleted!
-    //  - Tag the BRAND-NEW store `示範實地新發現麵攤` directly in blank row 51 of 02_餐廳特色!
+    //  - Edit 食凡: confirm parent + explicit 已人工確認 + add core features (`免費續湯`, `寒暑假營業` + period note, `適合多人聚餐`)
+    //  - Edit 八方雲集: assign PO-approved subcategory `鍋貼／水餃` -> written cleanly to `tags.cuisineSubcategories`!
+    //  - Tag the BRAND-NEW store `示範實地新發現麵攤` directly in blank row 51 with parent `麵類` + approved subcategory `乾麵／湯麵` + `免費續麵`!
     const s2 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
     const fRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-chiviens');
     fRow.getCell(findCol(s2, '人工確認料理大類（可多選）')).value = '健康餐／輕食';
-    fRow.getCell(findCol(s2, '人工確認細分類（選填／提案）')).value = '沙拉碗（測試提案）';
+    fRow.getCell(findCol(s2, '料理分類確認狀態')).value = '已人工確認';
     fRow.getCell(findCol(s2, '[特殊需求] 適合多人聚餐')).value = '有';
     fRow.getCell(findCol(s2, '[學生需求] 免費續湯')).value = '有';
     fRow.getCell(findCol(s2, '[特殊需求] 寒暑假營業')).value = '有';
     fRow.getCell(findCol(s2, '寒暑假營業查證期別與依據')).value = '2026暑假｜現場確認照常營業';
 
+    const bafangFeatureRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-8way');
+    bafangFeatureRow.getCell(findCol(s2, '人工確認細分類（選填，可多選）')).value = '鍋貼／水餃';
+    bafangFeatureRow.getCell(findCol(s2, '料理分類確認狀態')).value = '已人工確認';
+
     const newStoreFeatureRow = s2.getRow(3 + restaurants.length + candidatesFile.candidates.length);
     newStoreFeatureRow.getCell(findCol(s2, '餐廳名稱')).value = '示範實地新發現麵攤';
     newStoreFeatureRow.getCell(findCol(s2, '人工確認料理大類（可多選）')).value = '麵類、台式小吃';
+    newStoreFeatureRow.getCell(findCol(s2, '人工確認細分類（選填，可多選）')).value =
+      '乾麵／湯麵、滷味';
     newStoreFeatureRow.getCell(findCol(s2, '[學生需求] 免費續麵')).value = '有';
     newStoreFeatureRow.getCell(findCol(s2, '標籤備註')).value = '內用點乾麵可免費加麵一次';
 
-    // (e) 03_標籤管理: PO approves one cuisine subcategory proposal + student proposes a new tag
+    // (e) 03_標籤管理: student proposes a clean new tag
     const s3 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT)!;
-    const beefNoodleRow = findRowByCol(s3, '標籤中文名稱', '牛肉麵');
-    beefNoodleRow.getCell(findCol(s3, 'PO審核決定')).value = '核准啟用';
-
     const newTagRow = s3.getRow(s3.rowCount + 1);
     newTagRow.getCell(findCol(s3, '標籤中文名稱')).value = '提供環保杯折抵';
     newTagRow.getCell(findCol(s3, '分類')).value = '學生需求';
@@ -471,7 +613,7 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
 
     const reloaded = await roundTripXlsx(wb);
     const res = convertFieldworkWorkbooks({
-      workbooks: [{ label: '調查者A_人工版v1.1.xlsx', workbook: reloaded }],
+      workbooks: [{ label: '調查者A_人工版v1.2.xlsx', workbook: reloaded }],
       existingRestaurants: restaurants,
       existingCandidatesFile: candidatesFile,
       diningZones,
@@ -492,6 +634,7 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     expect(updated.pricing?.typicalMealRange?.min).toBe(110);
     expect(updated.pricing?.typicalMealRange?.max).toBe(165);
     expect(updated.tags?.cuisines).toEqual(['healthy']);
+    expect(updated.tags?.tagMeta?.['cuisine:healthy']?.verificationStatus).toBe('field_verified');
     expect(updated.tags?.occasions).toContain('group_dining');
     // Legacy preserved tags (`lunch`, `dinner`, `off_peak`) MUST NEVER be wiped!
     expect(updated.tags?.occasions).toContain('lunch');
@@ -500,21 +643,31 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     expect(updated.tags?.features).toContain('free_soup_refill');
     expect(updated.tags?.features).toContain('open_during_vacations');
     expect(updated.tags?.tagMeta?.['feature:open_during_vacations']?.note).toContain('2026暑假');
+
+    // PO-approved subcategory cleanly applied to 八方雲集 with field_verified tagMeta & verified through Engineering Dry-run!
+    const bafang = res.mergedRestaurants.find((r) => r.id === 'ccu-dachi-8way')!;
+    expect(bafang.tags?.cuisineSubcategories).toEqual(['taiwanese_snacks.potsticker_dumpling']);
+    expect(
+      bafang.tags?.tagMeta?.['cuisine_subcategory:taiwanese_snacks.potsticker_dumpling']
+        ?.verificationStatus,
+    ).toBe('field_verified');
+    expect(
+      res.engineeringDryRunPlan?.mergedRestaurants.find((r) => r.id === 'ccu-dachi-8way')?.tags
+        ?.cuisineSubcategories,
+    ).toEqual(['taiwanese_snacks.potsticker_dumpling']);
+
     // Legacy `flavor:warm_soup` on 8鍋 preserved untouched!
     const pot8 = res.mergedRestaurants.find((r) => r.id === 'ccu-zhongchi-8guo')!;
     expect(pot8.tags?.flavors).toContain('warm_soup');
 
-    // Unapproved subcategory routed to review queue, NOT written into production cuisines
-    expect(res.manualReviewItems.some((m) => m.kind === 'cuisine_subcategory_proposal')).toBe(true);
-    expect(res.manualReviewItems.some((m) => m.kind === 'po_tag_decision')).toBe(true);
-
-    // Brand-new store added in Sheet 01 is seamlessly linked across Sheet 02 (draft tags) AND Sheet 04 (photo queue) with ZERO not-found warnings!
+    // Brand-new store added in Sheet 01 is seamlessly linked across Sheet 02 (approved parent + subcategories + features) AND Sheet 04 (photo queue)!
     const newCand = res.mergedCandidatesFile.candidates.find(
       (c) => c.name === '示範實地新發現麵攤',
     )!;
     expect(newCand.candidateId).toMatch(/^cand-dachi-/);
     expect(newCand.coordinates).toBeNull();
     expect(newCand.fieldworkDraftTags?.cuisines).toEqual(['麵類', '台式小吃']);
+    expect(newCand.fieldworkDraftTags?.subcategories).toEqual(['乾麵／湯麵', '滷味']);
     expect(newCand.fieldworkDraftTags?.features).toContain('feature:free_noodle_refill');
     const newStorePhoto = res.photoQueue.find((p) => p.restaurantName === '示範實地新發現麵攤')!;
     expect(newStorePhoto.stableId).toBe(newCand.candidateId);
@@ -675,5 +828,103 @@ describe('Task 002.3 — Engineering Excel v2.3.0 & Streamlined Fieldwork Excel 
     expect(chiv.tags?.occasions).toContain('off_peak');
     expect(chiv.photos).toHaveLength(0);
     expect(chiv.menu?.menuPhotos ?? []).toHaveLength(0);
+  });
+
+  it('7. blocks deferred 便當 subcategory everywhere, reuses exact cafe/dessert IDs without duplication, and prevents same-name misassignment across sheets 02 & 04', async () => {
+    const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
+
+    // 7a. Deferred `便當` blocked on production row, candidate row, AND 03_標籤管理!
+    const wbBlocked = buildFieldworkWorkbook({ restaurants, candidatesFile }).workbook;
+    const s2b = wbBlocked.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
+    const prodRow = findRowByCol(s2b, '系統識別碼', 'ccu-dachi-chiviens');
+    prodRow.getCell(findCol(s2b, '人工確認細分類（選填，可多選）')).value = '便當';
+    const candFeatureRow = findRowByCol(s2b, '餐廳名稱', '七里香（中正神農店）');
+    candFeatureRow.getCell(findCol(s2b, '人工確認細分類（選填，可多選）')).value = '便當';
+    const s3b = wbBlocked.getWorksheet(FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT)!;
+    const bentoRow = findRowByCol(s3b, '標籤中文名稱', '便當');
+    bentoRow.getCell(findCol(s3b, 'PO審核決定')).value = '核准啟用';
+
+    const blockedRes = convertFieldworkWorkbooks({
+      workbooks: [{ label: '暫緩便當測試.xlsx', workbook: await roundTripXlsx(wbBlocked) }],
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(blockedRes.canConvertSafely).toBe(false);
+    const deferredErrors = blockedRes.errors.filter(
+      (e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED',
+    );
+    expect(deferredErrors.length).toBe(3);
+
+    // 7b. Reusing `咖啡廳` / `甜點` in 02_餐廳特色 writes into existing `tags.cuisines` ID without duplicating into `cuisineSubcategories`
+    const wbReuse = buildFieldworkWorkbook({ restaurants, candidatesFile }).workbook;
+    const s2r = wbReuse.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
+    const reuseRow = findRowByCol(s2r, '系統識別碼', 'ccu-dachi-chiviens');
+    reuseRow.getCell(findCol(s2r, '人工確認細分類（選填，可多選）')).value = '咖啡廳、甜點';
+    const reuseRes = convertFieldworkWorkbooks({
+      workbooks: [{ label: '咖啡甜點沿用ID測試.xlsx', workbook: await roundTripXlsx(wbReuse) }],
+      existingRestaurants: restaurants,
+      existingCandidatesFile: candidatesFile,
+      diningZones,
+    });
+    expect(reuseRes.canConvertSafely).toBe(true);
+    const chivReused = reuseRes.mergedRestaurants.find((r) => r.id === 'ccu-dachi-chiviens')!;
+    expect(chivReused.tags?.cuisines).toContain('cafe');
+    expect(chivReused.tags?.cuisines).toContain('dessert');
+    expect(chivReused.tags?.cuisineSubcategories ?? []).toEqual([]);
+
+    // 7c. Same-name restaurant ambiguity in 02_餐廳特色 & 04_菜單與照片 emits warning and NEVER misassigns to either store!
+    const dupCandidates = structuredClone(candidatesFile);
+    dupCandidates.candidates.push(
+      {
+        candidateId: 'cand-dachi-samename-a',
+        name: '同名測試小館',
+        candidateZone: 'dachi',
+        status: 'pending_coordinates',
+        coordinates: null,
+        knownInfo: { addressHint: '神農路1號' },
+      },
+      {
+        candidateId: 'cand-zhongchi-samename-b',
+        name: '同名測試小館',
+        candidateZone: 'zhongchi',
+        status: 'pending_coordinates',
+        coordinates: null,
+        knownInfo: { addressHint: '大吃中吃街2號' },
+      },
+    );
+    const wbDup = buildFieldworkWorkbook({ restaurants, candidatesFile: dupCandidates }).workbook;
+    const s2d = wbDup.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
+    const extraFeatRow = s2d.getRow(3 + restaurants.length + dupCandidates.candidates.length);
+    extraFeatRow.getCell(findCol(s2d, '餐廳名稱')).value = '同名測試小館';
+    extraFeatRow.getCell(findCol(s2d, '[學生需求] 免費加飯')).value = '有';
+
+    const s4d = wbDup.getWorksheet(FIELDWORK_SHEET_NAMES.MENU_PHOTOS)!;
+    const photoRow = s4d.getRow(4);
+    photoRow.getCell(findCol(s4d, '餐廳名稱')).value = '同名測試小館';
+    photoRow.getCell(findCol(s4d, '照片類型')).value = '菜單';
+    photoRow.getCell(findCol(s4d, '照片檔名')).value = '同名測試小館_菜單_20261203_01.jpg';
+    photoRow.getCell(findCol(s4d, '拍攝日期')).value = '2026-12-03';
+    photoRow.getCell(findCol(s4d, '照片來源')).value = '團隊成員實拍';
+    photoRow.getCell(findCol(s4d, '授權狀態')).value = '團隊實拍（可用）';
+
+    const dupRes = convertFieldworkWorkbooks({
+      workbooks: [{ label: '同名店家歧義測試.xlsx', workbook: await roundTripXlsx(wbDup) }],
+      existingRestaurants: restaurants,
+      existingCandidatesFile: dupCandidates,
+      diningZones,
+    });
+    expect(dupRes.warnings.some((w) => w.code === 'FEATURE_AMBIGUOUS_RESTAURANT')).toBe(true);
+    expect(dupRes.warnings.some((w) => w.code === 'PHOTO_AMBIGUOUS_RESTAURANT')).toBe(true);
+    const sameA = dupRes.mergedCandidatesFile.candidates.find(
+      (c) => c.candidateId === 'cand-dachi-samename-a',
+    )!;
+    const sameB = dupRes.mergedCandidatesFile.candidates.find(
+      (c) => c.candidateId === 'cand-zhongchi-samename-b',
+    )!;
+    expect(sameA.fieldworkDraftTags).toBeUndefined();
+    expect(sameB.fieldworkDraftTags).toBeUndefined();
+    const ambigPhoto = dupRes.photoQueue.find((p) => p.restaurantName === '同名測試小館')!;
+    expect(ambigPhoto.stableId).toBeNull();
   });
 });

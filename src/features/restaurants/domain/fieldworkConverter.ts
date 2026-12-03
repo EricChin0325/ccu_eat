@@ -1,4 +1,8 @@
 import type ExcelJS from 'exceljs';
+import {
+  getSubcategoryOfficialCuisineParent,
+  type CuisineSubcategoryId,
+} from '../data/cuisineTaxonomy.ts';
 import type { DiningZone, Restaurant, TagProvenance } from '../data/schema.ts';
 import {
   CORE_NON_CUISINE_TAGS,
@@ -30,11 +34,13 @@ import {
   enumPriceSourceToZh,
   enumZoneToZh,
   formatOfficialCuisinesZh,
+  formatOfficialSubcategoriesZh,
   getCoreFeatureHeaderLabel,
   getTagMatrixColKey,
   normalizeFieldworkHeader,
   parseFieldworkCellAction,
   parseZhCuisineParents,
+  parseZhCuisineSubcategories,
   zhOperatingStatusToEnum,
   zhPhotoLicenseToEnum,
   zhPhotoTypeToEnum,
@@ -291,6 +297,9 @@ function getTagHeaderName(cat: ControlledTagCategory, label: string): string {
 
 function restaurantHasTag(r: Restaurant, cat: ControlledTagCategory, tagId: string): boolean {
   if (cat === 'cuisine') return r.tags?.cuisines.includes(tagId as never) ?? false;
+  if (cat === 'cuisine_subcategory') {
+    return r.tags?.cuisineSubcategories?.includes(tagId as never) ?? false;
+  }
   if (cat === 'flavor') return r.tags?.flavors.includes(tagId as never) ?? false;
   if (cat === 'occasion') return r.tags?.occasions.includes(tagId as never) ?? false;
   return r.tags?.features?.includes(tagId as never) ?? false;
@@ -319,14 +328,14 @@ const EDITABLE_S1_FIELDS = [
 ] as const;
 
 /**
- * Safely converts one or more student-edited `CCU_Eats_人工資料蒐集版.xlsx` workbooks (v1.0.0 & v1.1.0):
+ * Safely converts one or more student-edited `CCU_Eats_人工資料蒐集版.xlsx` workbooks (v1.0.0 / v1.1.0 / v1.2.0):
  * 1. Verifies export version & dataHash (blocks stale overwrites unless explicitly overridden).
  * 2. Performs deterministic 3-way multi-workbook merge against baseline (detects same-field conflicts).
  * 3. Applies strict In-Store Price Policy, natural-language hours parsing (with manual review fallback),
- *    streamlined multi-value cuisines + 10 core feature tags (preserving legacy tags!),
- *    same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`), tag proposal/PO decision workflow,
- *    duplicate detection, and photo/menu intake.
- * 4. Runs the resulting data through the existing Engineering Excel importer Dry-run & Data Validator!
+ *    official hierarchical cuisine parents + 15 PO-approved subcategories (blocking deferred `便當`!),
+ *    10 core feature tags (preserving legacy tags!), same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`),
+ *    tag proposal/PO decision workflow, duplicate detection, and photo/menu intake.
+ * 4. Runs the resulting data through the existing Engineering Excel importer (v2.4.0) Dry-run & Data Validator!
  */
 export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): FieldworkConversionResult {
   const currentDataHash = computeDatasetHash(
@@ -1250,13 +1259,15 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
     if (c.candidateId) registerFeatureLookupName(c.name, c.candidateId);
   }
 
-  // 5. Process Sheet 2 (02_餐廳特色 — supports both v1.1.0 streamlined 10 core features + multi-value cuisines AND legacy v1.0.0 27-col matrix!)
+  // 5. Process Sheet 2 (02_餐廳特色 — supports v1.2.0 official 11 parents + 15 approved subcategories + 10 core features AND legacy v1.1.0/v1.0.0!)
   const tagEditsByTarget = new Map<string, Map<string, FieldEdit[]>>();
   const cuisineEditsByTarget = new Map<string, FieldEdit[]>();
+  const cuisineSubcatEditsByTarget = new Map<string, FieldEdit[]>();
+  const cuisineConfirmStatusEditsByTarget = new Map<string, FieldEdit[]>();
   const vacationBasisByTarget = new Map<string, { workbookLabel: string; value: string }>();
   const tagNoteByTarget = new Map<string, { workbookLabel: string; value: string }>();
 
-  // Pre-build accepted header lookup for every official tag (v1.1.0 core header + legacy v1.0.0 header)
+  // Pre-build accepted header lookup for every official tag (v1.2.0/v1.1.0 core header + legacy v1.0.0 header)
   const tagHeadersByKey = new Map<string, string[]>();
   for (const tag of TAG_DICTIONARY_METADATA) {
     const key = `${tag.category}:${tag.tagId}`;
@@ -1309,7 +1320,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
 
       const prod = mergedById.get(resolvedId);
       const cand = candById.get(resolvedId);
-      const targetDisplayName = prod?.name ?? cand?.name ?? rowName;
       if (!prod && !cand) continue;
 
       // Capture optional vacation basis note & general tag note
@@ -1322,7 +1332,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         tagNoteByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: tagNote });
       }
 
-      // v1.1.0 Multi-value confirmed cuisine parents (`人工確認料理大類（可多選）`)
+      // Multi-value confirmed cuisine parents (`人工確認料理大類（可多選）`)
       const cuisineParentsAct = parseFieldworkCellAction(row.cells['人工確認料理大類（可多選）']);
       if (prod && cuisineParentsAct.kind !== 'blank') {
         const baselineCuisineStr = formatOfficialCuisinesZh(
@@ -1349,16 +1359,57 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         }
       }
 
-      // v1.1.0 Optional cuisine subcategory input (`人工確認細分類（選填／提案）`) -> NEVER auto-write unapproved subcategory IDs to production JSON; route to review queue!
-      const subcatRaw = extractExcelCellText(row.cells['人工確認細分類（選填／提案）']);
-      if (subcatRaw) {
-        manualReviewItems.push({
-          kind: 'cuisine_subcategory_proposal',
-          target: targetDisplayName,
-          workbookLabel: wbItem.label,
-          summary: `人工填寫細分類參考「${subcatRaw}」（待階層式料理字典經 PO 核准後寫入正式細分類欄位）`,
-          rawInput: subcatRaw,
-        });
+      // v1.2.0 PO-approved cuisine subcategories (`人工確認細分類（選填，可多選）` + legacy v1.1.0 header)
+      const subcatCellVal =
+        '人工確認細分類（選填，可多選）' in row.cells
+          ? row.cells['人工確認細分類（選填，可多選）']
+          : row.cells['人工確認細分類（選填／提案）'];
+      const subcatAct = parseFieldworkCellAction(subcatCellVal);
+      if (prod && subcatAct.kind !== 'blank') {
+        const baselineSubcatStr = formatOfficialSubcategoriesZh(
+          (prod.tags?.cuisineSubcategories ?? []) as CuisineSubcategoryId[],
+        );
+        if (subcatAct.kind === 'value' && subcatAct.value !== baselineSubcatStr) {
+          const list = cuisineSubcatEditsByTarget.get(resolvedId) ?? [];
+          list.push({
+            workbookLabel: wbItem.label,
+            rowNumber: row.rowNumber,
+            kind: 'value',
+            value: subcatAct.value,
+          });
+          cuisineSubcatEditsByTarget.set(resolvedId, list);
+        } else if (subcatAct.kind === 'clear' && baselineSubcatStr !== '') {
+          const list = cuisineSubcatEditsByTarget.get(resolvedId) ?? [];
+          list.push({
+            workbookLabel: wbItem.label,
+            rowNumber: row.rowNumber,
+            kind: 'clear',
+            value: '[CLEAR]',
+          });
+          cuisineSubcatEditsByTarget.set(resolvedId, list);
+        }
+      }
+
+      // Explicit human confirmation of cuisine classification (`料理分類確認狀態 === '已人工確認'`)
+      const confirmStatusVal = extractExcelCellText(row.cells['料理分類確認狀態']);
+      if (prod && confirmStatusVal === '已人工確認') {
+        const alreadyFieldVerified =
+          prod.provenance.verificationStatus === 'field_verified' ||
+          Object.entries(prod.tags?.tagMeta ?? {}).some(
+            ([k, m]) =>
+              (k.startsWith('cuisine:') || k.startsWith('cuisine_subcategory:')) &&
+              m.verificationStatus === 'field_verified',
+          );
+        if (!alreadyFieldVerified) {
+          const list = cuisineConfirmStatusEditsByTarget.get(resolvedId) ?? [];
+          list.push({
+            workbookLabel: wbItem.label,
+            rowNumber: row.rowNumber,
+            kind: 'value',
+            value: confirmStatusVal,
+          });
+          cuisineConfirmStatusEditsByTarget.set(resolvedId, list);
+        }
       }
 
       // If this row belongs to a candidate (existing OR newly added in Step 4!), capture draft fieldwork tags!
@@ -1370,12 +1421,33 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
                 .map((s) => s.trim())
                 .filter(Boolean)
             : [];
-        const draftSubcats = subcatRaw
-          ? subcatRaw
-              .split(/[、,，|｜\n]/)
-              .map((s) => s.trim())
-              .filter(Boolean)
-          : [];
+        let draftSubcats: string[] = [];
+        if (subcatAct.kind === 'value') {
+          const parsedSub = parseZhCuisineSubcategories(subcatAct.value);
+          if (parsedSub.deferredTokens.length > 0) {
+            errors.push({
+              severity: 'error',
+              code: 'DEFERRED_SUBCATEGORY_PROHIBITED',
+              workbookLabel: wbItem.label,
+              sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+              row: row.rowNumber,
+              target: `${cand.name}.人工確認細分類（選填，可多選）`,
+              message: `「${parsedSub.deferredTokens.join('、')}」細分類目前為 PO 暫緩項目，尚未核准啟用，禁止直接套用至餐廳（候選店請先標註所屬大類「飯類」即可）`,
+            });
+          } else if (parsedSub.unknownTokens.length > 0) {
+            errors.push({
+              severity: 'error',
+              code: 'INVALID_CUISINE_SUBCATEGORY',
+              workbookLabel: wbItem.label,
+              sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+              row: row.rowNumber,
+              target: `${cand.name}.人工確認細分類（選填，可多選）`,
+              message: `無法辨識料理細分類「${parsedSub.unknownTokens.join('、')}」，僅允許填寫 15 個 PO 核准細分類`,
+            });
+          } else {
+            draftSubcats = formatOfficialSubcategoriesZh(parsedSub.ids).split('、').filter(Boolean);
+          }
+        }
         const draftFeatures: string[] = [];
 
         for (const tag of CORE_NON_CUISINE_TAGS) {
@@ -1583,10 +1655,182 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         });
         prod.tags.cuisines = parsed.ids;
         prod.cuisineTypes = [...parsed.ids];
+        if (!prod.tags.tagMeta) prod.tags.tagMeta = {};
+        for (const cId of parsed.ids) {
+          prod.tags.tagMeta[`cuisine:${cId}`] = {
+            source: `人工料理分類確認（${edit.workbookLabel}）`,
+            verificationStatus: 'field_verified',
+            lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
+            note: tagNoteByTarget.get(stableId)?.value ?? null,
+          };
+        }
         tagChanges += 1;
         modifiedRestaurantIds.add(stableId);
       }
     }
+  }
+
+  // Apply v1.2.0 PO-approved cuisine subcategory edits (with 3-way conflict check & deferred blocker!)
+  for (const [stableId, edits] of cuisineSubcatEditsByTarget.entries()) {
+    const prod = mergedById.get(stableId);
+    if (!prod) continue;
+    const uniqueVals = new Set(edits.map((e) => `${e.kind}:${e.value}`));
+    if (uniqueVals.size > 1) {
+      conflicts.push({
+        targetId: stableId,
+        targetName: prod.name,
+        sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+        field: '人工確認細分類（選填，可多選）',
+        baselineValue: formatOfficialSubcategoriesZh(
+          (prod.tags?.cuisineSubcategories ?? []) as CuisineSubcategoryId[],
+        ),
+        entries: edits.map((e) => ({ workbookLabel: e.workbookLabel, value: e.value })),
+        reason: `多份工作簿對「${prod.name}」之料理細分類填寫不一致，已停止自動合併`,
+      });
+      errors.push({
+        severity: 'error',
+        code: 'MULTI_WORKBOOK_CONFLICT',
+        workbookLabel: edits.map((e) => e.workbookLabel).join(' vs. '),
+        sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+        row: edits[0]!.rowNumber,
+        target: `${prod.name}.人工確認細分類（選填，可多選）`,
+        message: `多份工作簿對「${prod.name}」之料理細分類修改衝突，已停止自動合併`,
+      });
+      continue;
+    }
+
+    const edit = edits[0]!;
+    if (!prod.tags) prod.tags = { cuisines: [], flavors: [], occasions: [] };
+    if (edit.kind === 'clear') {
+      const prevSubs = [...(prod.tags.cuisineSubcategories ?? [])];
+      if (prevSubs.length > 0) {
+        diffs.push({
+          category: 'tag_remove',
+          targetId: stableId,
+          targetName: prod.name,
+          field: 'tags.cuisineSubcategories',
+          oldValue: prevSubs,
+          newValue: [],
+          sourceWorkbook: edit.workbookLabel,
+        });
+        prod.tags.cuisineSubcategories = [];
+        tagChanges += 1;
+        modifiedRestaurantIds.add(stableId);
+      }
+    } else {
+      const parsed = parseZhCuisineSubcategories(edit.value);
+      if (parsed.deferredTokens.length > 0) {
+        errors.push({
+          severity: 'error',
+          code: 'DEFERRED_SUBCATEGORY_PROHIBITED',
+          workbookLabel: edit.workbookLabel,
+          sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+          row: edit.rowNumber,
+          target: `${prod.name}.人工確認細分類（選填，可多選）`,
+          message: `「${parsed.deferredTokens.join('、')}」細分類目前為 PO 暫緩項目，尚未核准啟用，禁止直接套用至餐廳（請僅標註大類「飯類」即可）`,
+        });
+        continue;
+      }
+      if (parsed.unknownTokens.length > 0) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_CUISINE_SUBCATEGORY',
+          workbookLabel: edit.workbookLabel,
+          sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+          row: edit.rowNumber,
+          target: `${prod.name}.人工確認細分類（選填，可多選）`,
+          message: `無法辨識料理細分類「${parsed.unknownTokens.join('、')}」，僅允許 15 個 PO 核准細分類`,
+        });
+        continue;
+      }
+
+      if (!prod.tags.tagMeta) prod.tags.tagMeta = {};
+      const nextSubcats: CuisineSubcategoryId[] = [];
+      for (const subId of parsed.ids) {
+        const parentCuisineId = getSubcategoryOfficialCuisineParent(subId);
+        // Ensure parent cuisine ID (or exact reused `cafe`/`dessert` ID) is present in `tags.cuisines`!
+        if (!prod.tags.cuisines.includes(parentCuisineId)) {
+          prod.tags.cuisines.push(parentCuisineId);
+        }
+        if (!prod.cuisineTypes.includes(parentCuisineId)) {
+          prod.cuisineTypes.push(parentCuisineId);
+        }
+
+        if (subId === 'cafe' || subId === 'dessert') {
+          // Reuse exact existing ID in `tags.cuisines` without creating a duplicate ID!
+          prod.tags.tagMeta[`cuisine:${subId}`] = {
+            source: `人工料理細分類確認（${edit.workbookLabel}）`,
+            verificationStatus: 'field_verified',
+            lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
+            note: tagNoteByTarget.get(stableId)?.value ?? null,
+          };
+        } else {
+          nextSubcats.push(subId);
+          prod.tags.tagMeta[`cuisine_subcategory:${subId}`] = {
+            source: `人工料理細分類確認（${edit.workbookLabel}）`,
+            verificationStatus: 'field_verified',
+            lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
+            note: tagNoteByTarget.get(stableId)?.value ?? null,
+          };
+        }
+      }
+
+      const prevSubs = prod.tags.cuisineSubcategories ?? [];
+      if (JSON.stringify(prevSubs) !== JSON.stringify(nextSubcats)) {
+        diffs.push({
+          category: 'tag_add',
+          targetId: stableId,
+          targetName: prod.name,
+          field: 'tags.cuisineSubcategories',
+          oldValue: [...prevSubs],
+          newValue: [...nextSubcats],
+          sourceWorkbook: edit.workbookLabel,
+        });
+        prod.tags.cuisineSubcategories = nextSubcats;
+        tagChanges += 1;
+        modifiedRestaurantIds.add(stableId);
+      } else if (parsed.ids.some((id) => id === 'cafe' || id === 'dessert')) {
+        diffs.push({
+          category: 'tag_add',
+          targetId: stableId,
+          targetName: prod.name,
+          field: 'tags.cuisines',
+          oldValue: [...prod.tags.cuisines],
+          newValue: [...prod.tags.cuisines],
+          sourceWorkbook: edit.workbookLabel,
+        });
+        tagChanges += 1;
+        modifiedRestaurantIds.add(stableId);
+      }
+    }
+  }
+
+  // Record field_verified provenance when user explicitly upgrades `料理分類確認狀態` -> `已人工確認`
+  for (const [stableId, edits] of cuisineConfirmStatusEditsByTarget.entries()) {
+    const prod = mergedById.get(stableId);
+    if (!prod || !prod.tags || prod.tags.cuisines.length === 0) continue;
+    const edit = edits[0]!;
+    if (!prod.tags.tagMeta) prod.tags.tagMeta = {};
+    for (const cId of prod.tags.cuisines) {
+      if (prod.tags.tagMeta[`cuisine:${cId}`]?.verificationStatus !== 'field_verified') {
+        prod.tags.tagMeta[`cuisine:${cId}`] = {
+          source: `人工實地確認料理分類（${edit.workbookLabel}）`,
+          verificationStatus: 'field_verified',
+          lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
+          note: tagNoteByTarget.get(stableId)?.value ?? null,
+        };
+      }
+    }
+    diffs.push({
+      category: 'source_change',
+      targetId: stableId,
+      targetName: prod.name,
+      field: 'tags.tagMeta.cuisine_verification',
+      oldValue: '公開網路資料查證（待實地確認）',
+      newValue: '已人工確認',
+      sourceWorkbook: edit.workbookLabel,
+    });
+    modifiedRestaurantIds.add(stableId);
   }
 
   // Apply 4-state feature/occasion/flavor/legacy matrix edits
@@ -1768,6 +2012,22 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       if (!label) continue;
       if (tagKey.startsWith('dynamic:') || tagKey.startsWith('archived:')) continue;
 
+      // Deferred cuisine subcategories (e.g. 便當) MUST NOT be directly activated via Excel!
+      if (tagKey.startsWith('deferred-cuisine:')) {
+        if (poDecision && poDecision !== '暫緩保留提案' && poDecision !== '待審核') {
+          errors.push({
+            severity: 'error',
+            code: 'DEFERRED_SUBCATEGORY_PROHIBITED',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT,
+            row: row.rowNumber,
+            target: `${label} (${tagKey})`,
+            message: `暫緩細分類「${label}」尚未獲正式啟用授權，禁止直接變更為「${poDecision}」並啟用`,
+          });
+        }
+        continue;
+      }
+
       // PO recorded a decision on a pending cuisine subcategory proposal (`prop-cuisine:*`)
       if (tagKey.startsWith('prop-cuisine:') && poDecision && poDecision !== '待審核') {
         tagProposals += 1;
@@ -1801,6 +2061,18 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             row: row.rowNumber,
             target: label,
             message: `「${label}」屬於系統動態屬性（由時間／價格／距離即時計算），禁止新增為靜態人工標籤`,
+          });
+          continue;
+        }
+        if (conflict.kind === 'deferred_subcategory') {
+          errors.push({
+            severity: 'error',
+            code: 'DEFERRED_SUBCATEGORY_PROHIBITED',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT,
+            row: row.rowNumber,
+            target: label,
+            message: `「${label}」為 PO 決定暫緩啟用之料理細分類（${conflict.matchedRef}），不可直接提案啟用`,
           });
           continue;
         }

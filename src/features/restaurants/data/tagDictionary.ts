@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  CUISINE_SUBCATEGORY_DICTIONARY,
+  OFFICIAL_CUISINE_SUBCATEGORIES,
+  getCuisineSubcategoryLabel,
+} from './cuisineTaxonomy.ts';
 
 /**
  * Controlled tag dictionaries for CCU Eats.
@@ -76,10 +81,12 @@ export const FEATURE_TAG_IDS = Object.keys(FEATURE_TAG_DICTIONARY) as [
 ];
 export const FeatureTagIdSchema = z.enum(FEATURE_TAG_IDS);
 
-export type ControlledTagCategory = 'cuisine' | 'flavor' | 'occasion' | 'feature';
+export type ControlledTagCategory =
+  'cuisine' | 'cuisine_subcategory' | 'flavor' | 'occasion' | 'feature';
 
 export type TagPublicFacet =
   | 'cuisine'
+  | 'cuisine_subcategory'
   | 'student_need'
   | 'dining_time'
   | 'special_need'
@@ -101,6 +108,10 @@ export interface TagDictionaryMetadataEntry {
   category: ControlledTagCategory;
   tagId: string;
   label: string;
+  /** Parent taxonomy ID when part of hierarchical cuisine classification (e.g. `rice`, `noodles`, `cafe_dessert`). */
+  parentId?: string | null;
+  /** Existing official ID preserved for migration/compatibility (e.g. `cafe`, `dessert`). */
+  existingIdMapping?: string | null;
   definition: string;
   synonyms: readonly string[];
   assignmentCriteria: string;
@@ -113,11 +124,11 @@ export interface TagDictionaryMetadataEntry {
 }
 
 /**
- * Rich controlled tag metadata (33 official tags = 27 original preserved + 6 PO-approved in Task 002.3 revision).
- * Used by data governance, Engineering Excel (`06_標籤字典`), Student Fieldwork Excel (`02_餐廳特色` / `03_標籤管理`),
- * and import guardrails. Existing historical tags & IDs are NEVER deleted.
+ * Rich controlled tag metadata (46 official entries = 12 cuisine + 13 newly approved cuisine_subcategory
+ * [with cafe & dessert reusing exact existing cuisine IDs under parent cafe_dessert] + 6 flavor + 9 occasion + 6 feature).
+ * Existing historical tags & IDs are NEVER deleted.
  */
-export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
+const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
   // =========================================================================
   // A. 食物種類 — 12 existing official cuisine IDs (preserved for compatibility)
   // =========================================================================
@@ -237,6 +248,8 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     category: 'cuisine',
     tagId: 'dessert',
     label: CUISINE_TAG_DICTIONARY.dessert,
+    parentId: 'cafe_dessert',
+    existingIdMapping: 'dessert',
     definition: '主打蛋糕、塔派、蜜糖吐司、豆花或甜湯冰品之甜點店家',
     synonyms: ['甜點', '蛋糕', '冰品', '甜湯', '點心'],
     assignmentCriteria: '甜點為店家主要賣點或專屬類別',
@@ -245,12 +258,15 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     publicFacet: 'cuisine',
     lifecycleStatus: 'active_core',
     surveyStrategy: 'ai_plus_human_confirm',
-    dispositionNote: '保留正式 ID；階層提案建議於公開大類整併為「咖啡與甜點」下之子類「甜點」',
+    dispositionNote:
+      '2026-12-02 PO 核准：嚴格沿用既有穩定 ID `dessert`，掛載於「咖啡與甜點 (`cafe_dessert`)」大類下作為細分類，不重複建立新代碼',
   },
   {
     category: 'cuisine',
     tagId: 'cafe',
     label: CUISINE_TAG_DICTIONARY.cafe,
+    parentId: 'cafe_dessert',
+    existingIdMapping: 'cafe',
     definition: '主打現煮咖啡、輕食並提供內用休憩空間之咖啡館',
     synonyms: ['咖啡店', '咖啡館', 'coffee'],
     assignmentCriteria: '以咖啡飲品為主並具咖啡廳空間型態',
@@ -259,7 +275,8 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     publicFacet: 'cuisine',
     lifecycleStatus: 'active_core',
     surveyStrategy: 'ai_plus_human_confirm',
-    dispositionNote: '保留正式 ID；階層提案建議於公開大類整併為「咖啡與甜點」下之子類「咖啡廳」',
+    dispositionNote:
+      '2026-12-02 PO 核准：嚴格沿用既有穩定 ID `cafe`，掛載於「咖啡與甜點 (`cafe_dessert`)」大類下作為細分類，不重複建立新代碼',
   },
   {
     category: 'cuisine',
@@ -614,6 +631,33 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
   },
 ] as const;
 
+export const OFFICIAL_CUISINE_SUBCATEGORY_TAGS: readonly TagDictionaryMetadataEntry[] =
+  /*#__PURE__*/ (() =>
+    OFFICIAL_CUISINE_SUBCATEGORIES.filter((sub) => sub.existingOfficialId === null).map(
+      (sub): TagDictionaryMetadataEntry => ({
+        category: 'cuisine_subcategory',
+        tagId: sub.id,
+        label: sub.label,
+        parentId: sub.parentId,
+        existingIdMapping: sub.parentOfficialCuisineId,
+        definition: sub.definition,
+        synonyms: sub.synonyms,
+        assignmentCriteria: sub.assignmentCriteria,
+        assignmentMode: 'manual',
+        status: 'active',
+        publicFacet: 'cuisine_subcategory',
+        lifecycleStatus: 'active_approved_unassigned',
+        surveyStrategy: 'ai_plus_human_confirm',
+        dispositionNote:
+          sub.migrationNote ?? '2026-12-02 PO 核准細分類；定義核准不等於已套用至任何餐廳',
+      }),
+    ))();
+
+export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = /*#__PURE__*/ (() => [
+  ...BASE_TAG_DICTIONARY_METADATA,
+  ...OFFICIAL_CUISINE_SUBCATEGORY_TAGS,
+])();
+
 /**
  * The 10 core public non-cuisine feature tags in canonical B / C / D order:
  * - B. 學生需求 (6): large_portion, free_rice_refill, free_noodle_refill, free_soup_refill, free_drink, vegetarian_friendly
@@ -686,8 +730,11 @@ export function getFeatureLabel(id: string): string {
   return (FEATURE_TAG_DICTIONARY as Record<string, string>)[id] ?? id;
 }
 
+export { getCuisineSubcategoryLabel };
+
 export function isValidControlledTag(category: ControlledTagCategory, tagId: string): boolean {
   if (category === 'cuisine') return tagId in CUISINE_TAG_DICTIONARY;
+  if (category === 'cuisine_subcategory') return tagId in CUISINE_SUBCATEGORY_DICTIONARY;
   if (category === 'flavor') return tagId in FLAVOR_TAG_DICTIONARY;
   if (category === 'occasion') return tagId in DINING_OCCASION_DICTIONARY;
   return tagId in FEATURE_TAG_DICTIONARY;

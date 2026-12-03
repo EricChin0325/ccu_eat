@@ -574,7 +574,18 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
 
     s06.addRow({ category: 'occasion', tagId: 'under_100', label: '百元內', status: 'proposed' });
     s06.addRow({ category: 'cuisine', tagId: 'hotpot', label: '鍋物', status: 'proposed' });
-    s06.addRow({ category: 'cuisine', tagId: 'bento_box', label: '便當', status: 'proposed' });
+    s06.addRow({
+      category: 'cuisine',
+      tagId: 'salty_fried_syn',
+      label: '鹽酥雞',
+      status: 'proposed',
+    });
+    s06.addRow({
+      category: 'cuisine_subcategory',
+      tagId: 'rice.bento',
+      label: '便當',
+      status: 'proposed',
+    });
     s06.addRow({
       category: 'cuisine',
       tagId: 'japanese_donburi',
@@ -592,7 +603,10 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(plan.canApply).toBe(false);
     expect(plan.tagProposals.find((p) => p.tagId === 'under_100')?.status).toBe('rejected_dynamic');
     expect(plan.tagProposals.find((p) => p.tagId === 'hotpot')?.status).toBe('rejected_duplicate');
-    expect(plan.tagProposals.find((p) => p.tagId === 'bento_box')?.status).toBe('rejected_synonym');
+    expect(plan.tagProposals.find((p) => p.tagId === 'salty_fried_syn')?.status).toBe(
+      'rejected_synonym',
+    );
+    expect(plan.errors.some((e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED')).toBe(true);
     expect(plan.tagProposals.find((p) => p.tagId === 'japanese_donburi')?.status).toBe(
       'accepted_for_review',
     );

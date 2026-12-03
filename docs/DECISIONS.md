@@ -190,3 +190,27 @@
   3. **Level 1 / 2 / 3 資料完整度分級與人工版 `v1.1.0` / 工程版 `v2.3.0` 升級**：
      - 定義內部資料完整度三層級（非公開評分），明確區隔 AI 整理與人工 Level 2 優先任務；`02_餐廳特色` 改以多值料理欄位（區分 AI 建議與人工確認）＋ 10 欄核心特色矩陣；`02_餐廳特色` 底部空白列與 `04_菜單與照片` 之 `餐廳名稱` 掛載 `'01_餐廳總表'!$A$3:$A$100` 柔性下拉，新增店家可在同一份工作簿一次補齊特色與照片並由轉換器以同一 `candidateId` 自動連動。
      - 於 [`dataValidator.ts`](../src/features/restaurants/domain/dataValidator.ts) 增設 `UNVERIFIED_RECOMMENDED_ITEM` 錯誤防護，阻斷未經實地查證之外送／食記品項被標示為 `isRecommended: true`。
+
+---
+
+## ADR-017：正式階層式料理分類定案（11 大類 ＋ 15 核准細分類）、查證狀態修正與未查證招牌清理（Excel v2.4.0 / v1.2.0）
+- **狀態**：`[已確認]`（Task 002.3 最終收尾）
+- **背景**：產品負責人完成料理細分類審核，核准 15 個細分類、要求 `咖啡廳`／`甜點` 沿用既有穩定 ID、暫緩 `便當` 細分類，並要求誠實呈現 15 家正式餐廳之網路查證狀態與清理未查證招牌品項／外送人氣宣稱，以達成 Task 002.3 最終結案並銜接未來 Task 003 搜尋篩選。
+- **決策**：
+  1. **正式階層式料理字典（[`cuisineTaxonomy.ts`](../src/features/restaurants/data/cuisineTaxonomy.ts)、[`tagDictionary.ts`](../src/features/restaurants/data/tagDictionary.ts)）**：
+     - 沿用 **11 個料理大類**（`rice`、`noodles`、`breakfast`、`hotpot`、`stir_fry`、`taiwanese_snacks`、`fried_food`、`exotic`、`beverages`、`cafe_dessert`、`healthy`）並正式啟用 **15 個 PO 核准細分類**：
+       - 飯類（3）：`rice.fried_rice`（炒飯）、`rice.donburi`（丼飯／蓋飯）、`rice.curry_rice`（咖哩飯）；**`便當`（`rice.bento`）嚴格維持 `deferred` 暫緩狀態，系統阻斷直接啟用或套用**。
+       - 麵類（5）：`noodles.dry_soup_noodle`（乾麵／湯麵）、`noodles.beef_noodle`（牛肉麵）、`noodles.pot_noodle`（鍋燒麵）、`noodles.stir_fried_noodle`（炒麵）、`noodles.pasta`（義大利麵）。
+       - 台式小吃（4）：`taiwanese_snacks.potsticker_dumpling`（鍋貼／水餃）、`taiwanese_snacks.soup_dumpling`（湯包）、`taiwanese_snacks.luwei`（滷味）、`taiwanese_snacks.salty_chicken`（鹹水雞）。
+       - 異國料理（1）：`exotic.western_steak`（西式排餐／牛排）。
+       - 咖啡與甜點（2）：**直接沿用既有穩定 ID `cafe`（咖啡廳）與 `dessert`（甜點）**，絕不建立重複 ID。
+     - 正式受控字典共 **46 個標籤**（`12 cuisine + 13 cuisine_subcategory + 6 flavor + 9 occasion + 6 feature`）；完整記錄歷史提案拆分（`丼飯／咖哩／蓋飯` 拆 2、`鍋貼／水餃／湯包` 拆 2、`滷味／鹹水雞` 拆 2）與改名（`西式簡餐／平價牛排` → `西式排餐／牛排`）對照。核准定義不等於自動套用至任何餐廳（目前 15 家正式餐廳 `tags.cuisineSubcategories` 皆為空）。
+  2. **未來搜尋階層式篩選純函式契約（不先做搜尋 UI）**：
+     - 實作 `matchHierarchicalCuisineFilter()` 與 `matchRestaurantFilterQuery()`：選大類涵蓋大類與其全部子類（且不強迫選細類，僅確認大類之店家仍可正確被大類篩出）；同大類多選細分類為 `OR`；與 10 項核心學生／時段／特殊標籤跨面向組合為 `AND`；`cafe_dessert` 同時對應既有 `cafe` 與 `dessert`。
+  3. **料理分類確認狀態誠實呈現（Section 4）**：
+     - 修正先前將 13 家僅具 `web_verified` 公開網路來源之正式餐廳誤標為 `已人工確認` 之問題；新增 **`公開網路資料查證（待實地確認）`** 狀態，僅當 `provenance.verificationStatus === 'field_verified'` 或 `tags.tagMeta` 具實地核對紀錄時才標為 `已人工確認`（目前 15 家正式餐廳：`0` 家 `已人工確認`、`13` 家 `公開網路資料查證（待實地確認）`、`2` 家 `待實地確認`）。
+  4. **未查證招牌品項與外送人氣排名清理（Section 5）**：
+     - 清理 `data/restaurants.json` 中 16 筆未查證 `isSignature: true`、8 家共 37 筆未查證 `signatureDishes` 及 1 筆「外送平台人氣第 1 名」描述（零改動已驗收 UI），並將全數原資料完整封存於 `data/research/internal-price-research.json`（`unverifiedMenuSignatureArchive`）以供追溯；於 [`dataValidator.ts`](../src/features/restaurants/domain/dataValidator.ts) 增設 `UNVERIFIED_SIGNATURE_ITEM`（Error）、`DELIVERY_POPULARITY_CLAIM`（Error）與 `UNVERIFIED_SIGNATURE_DISHES`（Warning）。
+  5. **雙軌 Excel 升級（工程版 `v2.4.0` / 人工版 `v1.2.0`）**：
+     - 工程版 `v2.4.0`（向下相容 `v2.1.0`/`v2.2.0`/`v2.3.0`）新增 `cuisine_subcategory` 分類與 `06_標籤字典` `parentId` 階層欄位；人工版 `v1.2.0`（向下相容 `v1.0.0`/`v1.1.0`）支援 15 核准細分類安全回寫 `tags.cuisineSubcategories`、於各表全面以 `DEFERRED_SUBCATEGORY_PROHIBITED` 阻斷未核准 `便當` 細分類，並保留 6 工作表與 10 核心特色低負擔架構。
+

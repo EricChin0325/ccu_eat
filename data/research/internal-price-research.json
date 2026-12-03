@@ -635,5 +635,225 @@
       "originalPriceNote": "自由時報 2026-11-17 報導提及套餐約 $130 起（免費加麵與玉米濃湯飲料自助），尚未核對精確門牌與現行完整菜單",
       "movedMenuItems": []
     }
+  ],
+  "unverifiedMenuSignatureArchive": [
+    {
+      "restaurantId": "ccu-dachi-chiviens",
+      "restaurantName": "食凡（起點店）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": [
+        "碗裝餐盒（Bowl）",
+        "墨西哥捲餅（Burrito）",
+        "沙拉盒（Salad）",
+        "蜂蜜檸檬氣泡飲",
+        "鮮奶油蛋塔"
+      ],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "chiviens-bowl",
+          "name": "碗裝餐盒（Bowl）",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（2026-12-01）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "chiviens-burrito",
+          "name": "墨西哥捲餅（Burrito）",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（2026-12-01）",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": {
+        "itemId": "chiviens-bowl",
+        "name": "碗裝餐盒（Bowl）",
+        "previousDescription": "依自選主食與配料加購計價（外送平台人氣第 1 名）"
+      }
+    },
+    {
+      "restaurantId": "ccu-dachi-8way",
+      "restaurantName": "八方雲集（嘉義中大店）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": ["招牌鍋貼", "招牌水餃", "韓式辣味鍋貼", "紅油珍珠抄手", "酸辣湯"],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "8way-potsticker-sig",
+          "name": "招牌鍋貼（10 顆）",
+          "previousIsSignature": true,
+          "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "8way-potsticker-spicy",
+          "name": "韓式辣味鍋貼（10 顆）",
+          "previousIsSignature": true,
+          "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "8way-dumpling-sig",
+          "name": "招牌水餃（10 顆）",
+          "previousIsSignature": true,
+          "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "8way-soup-hot-sour",
+          "name": "酸辣湯",
+          "previousIsSignature": true,
+          "source": "Foodpanda／Uber Eats（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-dachi-lamorning",
+      "restaurantName": "晨間廚房（民雄中正大學店）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": [
+        "和風烤雞腿米香堡",
+        "鄉村雞柳拼盤",
+        "台式炒泡麵",
+        "鍋燒意麵",
+        "茄汁肉醬麵"
+      ],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "lamorning-riceburger",
+          "name": "和風烤雞腿米香堡",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "lamorning-chickenplatter",
+          "name": "鄉村雞柳拼盤",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "lamorning-stirnoodle",
+          "name": "台式炒泡麵",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-dachi-presotea",
+      "restaurantName": "鮮茶道（中正大學店）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": [
+        "阿里山里佳甘露",
+        "日月潭紅玉",
+        "英倫奶霜",
+        "桃韻烏龍奶霜",
+        "經典伯爵可可歐蕾"
+      ],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "presotea-alishan",
+          "name": "阿里山里佳甘露（L）",
+          "previousIsSignature": true,
+          "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "presotea-ruby",
+          "name": "日月潭紅玉（L）",
+          "previousIsSignature": true,
+          "source": "Foodpanda 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-zhongchi-samira",
+      "restaurantName": "三米藍（Samira）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": [
+        "經典義大利麵",
+        "義式燉飯",
+        "法式歐姆飯",
+        "義式海鮮巧達鍋",
+        "蜜糖吐司"
+      ],
+      "previousUnverifiedSignatureItems": [],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-xiaochi-caige",
+      "restaurantName": "財哥鹹酥雞",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": ["鹹酥雞", "雞排", "魷魚", "雞軟骨", "甜不辣", "炸地瓜"],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "caige-chicken",
+          "name": "鹹酥雞",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "caige-chop",
+          "name": "雞排",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "caige-squid",
+          "name": "魷魚",
+          "previousIsSignature": true,
+          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-xiaochi-123breakfast",
+      "restaurantName": "123活力早餐屋",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": ["脆皮煎餃", "各式炒麵"],
+      "previousUnverifiedSignatureItems": [],
+      "previousPopularityDescription": null
+    },
+    {
+      "restaurantId": "ccu-ext-dasixi",
+      "restaurantName": "中正大四喜牛肉麵（旗艦店）",
+      "archivedAt": "2026-12-02",
+      "reason": "Task 002.3 最終收尾資料可信度複核：未經實地查證之外送平台品項、人氣排名及歷史食記資訊不得公開為已查證店內招牌餐點，移存內部研究檔保留追溯性。",
+      "previousSignatureDishes": ["大四喜牛肉麵", "正宗牛肉麵", "厚切豬排拉麵", "奶黃流沙包"],
+      "previousUnverifiedSignatureItems": [
+        {
+          "itemId": "dasixi-signature",
+          "name": "大四喜牛肉麵",
+          "previousIsSignature": true,
+          "source": "2024-07 公開食記參考",
+          "verificationStatus": "unverified"
+        },
+        {
+          "itemId": "dasixi-porkchop-ramen",
+          "name": "厚切豬排拉麵",
+          "previousIsSignature": true,
+          "source": "2024-01 公開食記參考",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "previousPopularityDescription": null
+    }
   ]
 }

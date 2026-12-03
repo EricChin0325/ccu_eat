@@ -9,6 +9,7 @@ import {
 import {
   TAG_DICTIONARY_METADATA,
   getCuisineLabel,
+  getCuisineSubcategoryLabel,
   getFeatureLabel,
   getFlavorLabel,
   getOccasionLabel,
@@ -1454,7 +1455,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   for (const r of input.restaurants) {
     const metaMap = r.tags?.tagMeta ?? {};
     const addTagRow = (
-      category: 'cuisine' | 'flavor' | 'occasion' | 'feature',
+      category: 'cuisine' | 'cuisine_subcategory' | 'flavor' | 'occasion' | 'feature',
       tagId: string,
       label: string,
     ) => {
@@ -1475,6 +1476,9 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       });
     };
     for (const c of r.tags?.cuisines ?? []) addTagRow('cuisine', c, getCuisineLabel(c));
+    for (const sub of r.tags?.cuisineSubcategories ?? []) {
+      addTagRow('cuisine_subcategory', sub, getCuisineSubcategoryLabel(sub));
+    }
     for (const f of r.tags?.flavors ?? []) addTagRow('flavor', f, getFlavorLabel(f));
     for (const o of r.tags?.occasions ?? []) addTagRow('occasion', o, getOccasionLabel(o));
     for (const feat of r.tags?.features ?? []) addTagRow('feature', feat, getFeatureLabel(feat));
@@ -1486,40 +1490,54 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     textColumns: ['restaurantId', 'tagId', 'lastVerifiedAt'],
     wrapColumns: ['tagSource', 'reviewNote'],
     dropdowns: {
-      tagCategory: ['cuisine', 'flavor', 'occasion', 'feature'],
+      tagCategory: ['cuisine', 'cuisine_subcategory', 'flavor', 'occasion', 'feature'],
       action: ['keep', 'remove'],
       verificationStatus: ['field_verified', 'web_verified', 'unverified', 'conflict'],
     },
   });
 
   // =========================================================================
-  // Sheet 06: 06_標籤字典 (33 Official Controlled Tags = 27 original + 6 PO-approved)
+  // Sheet 06: 06_標籤字典 (46 Official Controlled Tags incl. 15 PO-approved cuisine subcategories)
   // =========================================================================
   const s06Cols: SheetColumnDef[] = [
     {
       header: '標籤分類 (category)',
       key: 'category',
-      width: 14,
-      help: '[下拉選單] cuisine / flavor / occasion / feature',
+      width: 19,
+      help: '[下拉選單] cuisine / cuisine_subcategory / flavor / occasion / feature',
     },
     {
       header: '標籤代碼 (tagId)',
       key: 'tagId',
-      width: 24,
-      help: '[系統唯讀] 既有不可改（提案新標籤請填英文底線）',
+      width: 30,
+      help: '[系統唯讀] 既有不可改（咖啡廳/甜點沿用 cafe/dessert）',
     },
     { header: '中文名稱 (label)', key: 'label', width: 18, help: '[可編輯] 正式中文顯示名稱' },
+    {
+      header: '父分類 (parentId)',
+      key: 'parentId',
+      width: 16,
+      help: '[階層料理用] 所屬料理大類代碼（例：rice / noodles / taiwanese_snacks / exotic / cafe_dessert）',
+      readOnly: true,
+    },
+    {
+      header: '既有ID對照 (existingIdMapping)',
+      key: 'existingIdMapping',
+      width: 22,
+      help: '[系統參考] 對應既有正式 cuisine ID（確保零破壞相容）',
+      readOnly: true,
+    },
     {
       header: '狀態 (status)',
       key: 'status',
       width: 14,
-      help: '[下拉選單] existing / proposed（新標籤請選 proposed）',
+      help: '[下拉選單] existing / proposed（新標籤請選 proposed；便當細分類暫緩不可直接啟用）',
     },
     {
       header: '公開角色 (publicRole)',
       key: 'publicRole',
-      width: 22,
-      help: '[系統參考] 核心公開（料理／學生需求／時段／特殊需求）或既有保留（隱藏／營業時間推導）',
+      width: 24,
+      help: '[系統參考] 核心公開（料理大類／核准細分類／學生需求／時段／特殊需求）或既有保留',
       readOnly: true,
     },
     {
@@ -1556,14 +1574,15 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     {
       header: '治理備註 (dispositionNote)',
       key: 'dispositionNote',
-      width: 36,
-      help: '[系統參考] Task 002.3 處置與相容性說明',
+      width: 38,
+      help: '[系統參考] Task 002.3 核准／拆分／改名與相容性說明',
       readOnly: true,
     },
   ];
   const s06 = initTableSheet(workbook, EXCEL_SHEET_NAMES.TAG_DICTIONARY, s06Cols);
   const publicFacetLabels: Record<string, string> = {
-    cuisine: 'A. 食物種類（核心公開）',
+    cuisine: 'A. 食物種類大類（核心公開）',
+    cuisine_subcategory: 'A. 食物種類細分類（PO核准・選填）',
     student_need: 'B. 學生需求（核心公開）',
     dining_time: 'C. 適合用餐時段（核心公開）',
     special_need: 'D. 特殊需求（核心公開）',
@@ -1576,6 +1595,8 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       category: meta.category,
       tagId: meta.tagId,
       label: meta.label,
+      parentId: meta.parentId ?? '',
+      existingIdMapping: meta.existingIdMapping ?? '',
       status: 'existing',
       publicRole: publicFacetLabels[meta.publicFacet] ?? meta.publicFacet,
       assignmentMode: meta.assignmentMode,
@@ -1590,9 +1611,10 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     freezeRows: 2,
     freezeCols: 3,
     statusColumns: ['status', 'assignmentMode'],
+    textColumns: ['tagId', 'parentId', 'existingIdMapping'],
     wrapColumns: ['definition', 'synonyms', 'criteria', 'dispositionNote'],
     dropdowns: {
-      category: ['cuisine', 'flavor', 'occasion', 'feature'],
+      category: ['cuisine', 'cuisine_subcategory', 'flavor', 'occasion', 'feature'],
       status: ['existing', 'proposed'],
       assignmentMode: ['manual', 'semi_auto'],
     },

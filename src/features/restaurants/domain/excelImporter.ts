@@ -22,6 +22,10 @@ import {
   type WeekdayKey,
 } from '../data/schema.ts';
 import {
+  DEFERRED_CUISINE_SUBCATEGORIES,
+  type CuisineSubcategoryId,
+} from '../data/cuisineTaxonomy.ts';
+import {
   DYNAMIC_NON_TAG_KEYWORDS,
   TAG_DICTIONARY_METADATA,
   isValidControlledTag,
@@ -2037,7 +2041,7 @@ export function planExcelWorkbookImport(input: {
     if (!target) continue;
 
     if (
-      !['cuisine', 'flavor', 'occasion', 'feature'].includes(cat) ||
+      !['cuisine', 'cuisine_subcategory', 'flavor', 'occasion', 'feature'].includes(cat) ||
       !isValidControlledTag(cat, tagId)
     ) {
       errors.push({
@@ -2066,6 +2070,14 @@ export function planExcelWorkbookImport(input: {
         target.tags.cuisines = target.tags.cuisines.filter((x) => x !== tagId);
         target.cuisineTypes = target.cuisineTypes.filter((x) => x !== tagId);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisines', tagId, null, 'remove');
+      } else if (
+        cat === 'cuisine_subcategory' &&
+        target.tags.cuisineSubcategories?.includes(tagId as CuisineSubcategoryId)
+      ) {
+        target.tags.cuisineSubcategories = target.tags.cuisineSubcategories.filter(
+          (x) => x !== tagId,
+        );
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisineSubcategories', tagId, null, 'remove');
       } else if (cat === 'flavor' && target.tags.flavors.includes(tagId as FlavorTagId)) {
         target.tags.flavors = target.tags.flavors.filter((x) => x !== tagId);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.flavors', tagId, null, 'remove');
@@ -2088,6 +2100,13 @@ export function planExcelWorkbookImport(input: {
         target.tags.cuisines.push(id);
         if (!target.cuisineTypes.includes(id)) target.cuisineTypes.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisines', null, id, 'add');
+      }
+    } else if (cat === 'cuisine_subcategory') {
+      const id = tagId as CuisineSubcategoryId;
+      if (!target.tags.cuisineSubcategories) target.tags.cuisineSubcategories = [];
+      if (!target.tags.cuisineSubcategories.includes(id)) {
+        target.tags.cuisineSubcategories.push(id);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.cuisineSubcategories', null, id, 'add');
       }
     } else if (cat === 'flavor') {
       const id = tagId as FlavorTagId;
@@ -2189,6 +2208,11 @@ export function planExcelWorkbookImport(input: {
     }
   }
   const dynamicBlocked = new Set(DYNAMIC_NON_TAG_KEYWORDS.map(normalizeTagToken));
+  const deferredSubcats = new Map<string, string>();
+  for (const d of DEFERRED_CUISINE_SUBCATEGORIES) {
+    deferredSubcats.set(normalizeTagToken(d.proposedId), d.label);
+    deferredSubcats.set(normalizeTagToken(d.label), d.label);
+  }
 
   for (const row of readSheetRows(s06)) {
     const rNum = row.rowNumber;
@@ -2204,7 +2228,11 @@ export function planExcelWorkbookImport(input: {
     const normId = normalizeTagToken(tagId);
     const normLabel = normalizeTagToken(label);
 
-    if (!['cuisine', 'flavor', 'occasion', 'feature'].includes(cat) || !tagId || !label) {
+    if (
+      !['cuisine', 'cuisine_subcategory', 'flavor', 'occasion', 'feature'].includes(cat) ||
+      !tagId ||
+      !label
+    ) {
       tagProposals.push({
         category: cat,
         tagId,
@@ -2219,6 +2247,21 @@ export function planExcelWorkbookImport(input: {
         row: rNum,
         target: tagId || label,
         message: '新標籤提案缺少有效 category / tagId / label',
+      });
+      continue;
+    }
+
+    const matchedDeferred = deferredSubcats.get(normId) ?? deferredSubcats.get(normLabel);
+    if (matchedDeferred) {
+      const reason = `細分類「${matchedDeferred}」目前為 PO 決議暫緩狀態（deferred），禁止直接啟用`;
+      tagProposals.push({ category: cat, tagId, label, status: 'rejected_invalid', reason });
+      errors.push({
+        severity: 'error',
+        code: 'DEFERRED_SUBCATEGORY_PROHIBITED',
+        sheet: EXCEL_SHEET_NAMES.TAG_DICTIONARY,
+        row: rNum,
+        target: `${cat}:${tagId}`,
+        message: reason,
       });
       continue;
     }

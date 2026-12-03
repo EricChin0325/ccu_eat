@@ -1,7 +1,9 @@
+import { DEFERRED_CUISINE_SUBCATEGORIES } from '../data/cuisineTaxonomy.ts';
 import { TAG_DICTIONARY_METADATA } from '../data/tagDictionary.ts';
 
 export type FieldworkTagGroup =
   | '食物種類大類'
+  | '食物種類細分類'
   | '食物種類細分類（提案）'
   | '學生需求'
   | '適合用餐時段'
@@ -12,6 +14,7 @@ export type FieldworkTagGroup =
 
 export const FIELDWORK_TAG_GROUPS: readonly FieldworkTagGroup[] = [
   '食物種類大類',
+  '食物種類細分類',
   '食物種類細分類（提案）',
   '學生需求',
   '適合用餐時段',
@@ -676,6 +679,7 @@ export const ARCHIVED_NON_APPROVED_PROPOSALS = STUDENT_TAG_PROPOSALS.filter(
 export function checkTagSemanticConflict(label: string): {
   kind:
     | 'dynamic_blocked'
+    | 'deferred_subcategory'
     | 'official_exact'
     | 'official_synonym'
     | 'previously_rejected'
@@ -689,6 +693,19 @@ export function checkTagSemanticConflict(label: string): {
   const dyn = DYNAMIC_SYSTEM_ATTRIBUTES.find((d) => d.label.toLowerCase() === norm);
   if (dyn) {
     return { kind: 'dynamic_blocked', matchedRef: dyn.label };
+  }
+
+  const deferred = DEFERRED_CUISINE_SUBCATEGORIES.find(
+    (d) =>
+      d.label.toLowerCase() === norm ||
+      d.proposedId.toLowerCase() === norm ||
+      d.synonyms.some((syn) => syn.toLowerCase() === norm),
+  );
+  if (deferred) {
+    return {
+      kind: 'deferred_subcategory',
+      matchedRef: `${deferred.proposedId}（${deferred.label}，${deferred.decisionDate} PO 暫緩啟用）`,
+    };
   }
 
   for (const entry of TAG_DICTIONARY_METADATA) {

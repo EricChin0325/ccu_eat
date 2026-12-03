@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CuisineSubcategoryIdSchema } from './cuisineTaxonomy.ts';
 import {
   CuisineTagIdSchema,
   DiningOccasionIdSchema,
@@ -342,6 +343,7 @@ export type TagProvenance = z.infer<typeof TagProvenanceSchema>;
 
 export const RestaurantTagsSchema = z.object({
   cuisines: z.array(CuisineTagIdSchema).default([]),
+  cuisineSubcategories: z.array(CuisineSubcategoryIdSchema).optional(),
   flavors: z.array(FlavorTagIdSchema).default([]),
   occasions: z.array(DiningOccasionIdSchema).default([]),
   features: z.array(FeatureTagIdSchema).optional(),

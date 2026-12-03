@@ -1,16 +1,21 @@
 import ExcelJS from 'exceljs';
+import {
+  DEFERRED_CUISINE_SUBCATEGORIES,
+  OFFICIAL_CUISINE_PARENTS,
+  OFFICIAL_CUISINE_SUBCATEGORIES,
+  type CuisineSubcategoryId,
+} from '../data/cuisineTaxonomy.ts';
 import type { Restaurant } from '../data/schema.ts';
 import {
   CORE_NON_CUISINE_TAGS,
   LEGACY_NON_CORE_TAGS,
+  OFFICIAL_CUISINE_SUBCATEGORY_TAGS,
   OFFICIAL_CUISINE_TAGS,
   TAG_DICTIONARY_METADATA,
   type ControlledTagCategory,
   type CuisineTagId,
 } from '../data/tagDictionary.ts';
 import {
-  HIERARCHICAL_CUISINE_CHILDREN,
-  HIERARCHICAL_CUISINE_PARENTS,
   evaluateCandidateCompleteness,
   evaluateProductionCompleteness,
   getCuisineSuggestionForTarget,
@@ -47,6 +52,7 @@ import {
   enumPriceSourceToZh,
   enumZoneToZh,
   formatOfficialCuisinesZh,
+  formatOfficialSubcategoriesZh,
   getCoreFeatureHeaderLabel,
   getTagMatrixColKey,
 } from './fieldworkSchema.ts';
@@ -76,7 +82,8 @@ export interface BuildFieldworkWorkbookResult {
     totalRestaurants: number;
     officialTagCount: number;
     coreNonCuisineTagCount: number;
-    cuisineSubcategoryProposalCount: number;
+    approvedSubcategoryCount: number;
+    deferredSubcategoryCount: number;
     archivedDecisionCount: number;
     highPrioritySurveyCount: number;
   };
@@ -389,20 +396,47 @@ function restaurantHasOfficialTag(
   tagId: string,
 ): boolean {
   if (cat === 'cuisine') return r.tags?.cuisines.includes(tagId as never) ?? false;
+  if (cat === 'cuisine_subcategory') {
+    return r.tags?.cuisineSubcategories?.includes(tagId as never) ?? false;
+  }
   if (cat === 'flavor') return r.tags?.flavors.includes(tagId as never) ?? false;
   if (cat === 'occasion') return r.tags?.occasions.includes(tagId as never) ?? false;
   return r.tags?.features?.includes(tagId as never) ?? false;
 }
 
+function computeProductionCuisineConfirmStatus(
+  r: Restaurant,
+  suggestion: ReturnType<typeof getCuisineSuggestionForTarget>,
+): string {
+  const hasFieldVerifiedCuisineMeta = Object.entries(r.tags?.tagMeta ?? {}).some(
+    ([key, meta]) =>
+      (key.startsWith('cuisine:') || key.startsWith('cuisine_subcategory:')) &&
+      meta.verificationStatus === 'field_verified',
+  );
+  if (r.provenance.verificationStatus === 'field_verified' || hasFieldVerifiedCuisineMeta) {
+    return '已人工確認';
+  }
+  if (
+    !suggestion ||
+    suggestion.confidence === 'partial_clue' ||
+    suggestion.confidence === 'insufficient_needs_field' ||
+    (r.tags?.cuisines?.length ?? 0) === 0
+  ) {
+    return '待實地確認';
+  }
+  return '公開網路資料查證（待實地確認）';
+}
+
 /**
- * Generates the streamlined student-friendly `CCU_Eats_人工資料蒐集版.xlsx` (6 worksheets, format v1.1.0)
- * directly from live JSON datasets with low manual survey burden and zero fabricated data.
+ * Generates the streamlined student-friendly `CCU_Eats_人工資料蒐集版.xlsx` (6 worksheets, format v1.2.0)
+ * directly from live JSON datasets with PO-approved 11 parents + 15 cuisine subcategories,
+ * honest verification statuses, low manual survey burden, and zero fabricated data.
  */
 export function buildFieldworkWorkbook(
   input: BuildFieldworkWorkbookInput,
 ): BuildFieldworkWorkbookResult {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'CCU Eats Fieldwork Exporter v1.1.0';
+  workbook.creator = 'CCU Eats Fieldwork Exporter v1.2.0';
   workbook.created = new Date();
 
   const exportedAt = input.exportedAt ?? new Date().toISOString();
@@ -430,6 +464,22 @@ export function buildFieldworkWorkbook(
     ['exportedAt', exportedAt, '匯出時間（UTC ISO）'],
     ['dataHash', dataHash, '正式與候選資料指紋（偵測版本衝突用）'],
     ['gitCommit', input.gitCommit ?? 'unknown', '匯出當下程式碼版本'],
+    ['——— 正式階層式料理分類（11 大類 ＋ 15 核准細分類） ———', '', ''],
+    [
+      '11 個正式料理大類',
+      '飯類、麵類、早餐／早午餐、鍋物、熱炒／合菜、台式小吃、炸物、異國料理、飲料、咖啡與甜點、健康餐／輕食（選大類不強迫填細分類）',
+      '咖啡廳／甜點沿用既有穩定 ID',
+    ],
+    [
+      '15 個 PO 核准細分類',
+      '飯類：炒飯、丼飯／蓋飯、咖哩飯｜麵類：乾麵／湯麵、牛肉麵、鍋燒麵、炒麵、義大利麵｜台式小吃：鍋貼／水餃、湯包、滷味、鹹水雞｜異國料理：西式排餐／牛排｜咖啡與甜點：咖啡廳、甜點',
+      '「便當」細分類目前暫緩，禁止直接填用！',
+    ],
+    [
+      '料理分類確認狀態原則',
+      '僅有實地人工核對紀錄者才標為「已人工確認」；依公開網路菜單整理者標示為「公開網路資料查證（待實地確認）」；線索不足者標為「待實地確認」。',
+      '絕不偽造人工實地確認紀錄',
+    ],
     ['——— 資料完整度三層級（內部維護指標，非公開評分） ———', '', ''],
     [
       'Level 1：基本收錄',
@@ -458,8 +508,8 @@ export function buildFieldworkWorkbook(
       '嚴禁填寫 Uber Eats / Foodpanda 外送價！',
     ],
     [
-      '步驟 3：勾選精簡 10 項核心特色',
-      '在「02_餐廳特色」核對 AI 建議料理大類（可多選），並依實際觀察填寫 10 項核心特色（6 學生需求＋2 用餐時段＋2 特殊需求）。未知留空，切勿預設「無」。',
+      '步驟 3：勾選料理分類與 10 項核心特色',
+      '在「02_餐廳特色」核對料理大類與（選填）15 個已核准細分類，並依實際觀察填寫 10 項核心特色（6 學生需求＋2 用餐時段＋2 特殊需求）。未知留空，切勿預設「無」。',
       '非正餐／宵夜須確認實際供餐；寒暑假須記年度期別',
     ],
     [
@@ -797,10 +847,10 @@ export function buildFieldworkWorkbook(
       headerBg: FILL_HEADER_CUISINE,
     },
     {
-      header: 'AI建議細分類（提案參考）',
+      header: 'AI建議細分類（核准字典參考）',
       key: 'aiCuisineChildren',
       width: 24,
-      help: '【AI提案・唯讀】對應待PO審核之在地細分類字典；無足夠依據或暫不細分者留空',
+      help: '【AI參考・唯讀】對應 15 個 PO 核准細分類字典；無足夠依據或暫不細分者留空（不會自動套用）',
       readOnly: true,
       headerBg: FILL_HEADER_CUISINE,
     },
@@ -812,17 +862,17 @@ export function buildFieldworkWorkbook(
       headerBg: FILL_HEADER_CUISINE,
     },
     {
-      header: '人工確認細分類（選填／提案）',
+      header: '人工確認細分類（選填，可多選）',
       key: 'confirmedCuisineChildren',
-      width: 24,
-      help: '【選填／待PO審核】例：牛肉麵、鍋燒麵、滷味／鹹水雞；選大類不強迫填細分類',
+      width: 26,
+      help: '【選填・限15個PO核准細類】炒飯、丼飯／蓋飯、咖哩飯、乾麵／湯麵、牛肉麵、鍋燒麵、炒麵、義大利麵、鍋貼／水餃、湯包、滷味、鹹水雞、西式排餐／牛排、咖啡廳、甜點（便當暫緩禁止填用）',
       headerBg: FILL_HEADER_CUISINE,
     },
     {
       header: '料理分類確認狀態',
       key: 'cuisineConfirmStatus',
-      width: 19,
-      help: '【中文下拉】未確認（僅AI建議） / 已人工確認 / 待實地確認 / 有爭議待審',
+      width: 26,
+      help: '【中文下拉】未確認（僅AI建議） / 公開網路資料查證（待實地確認） / 已人工確認 / 待實地確認 / 有爭議待審',
       headerBg: FILL_HEADER_CUISINE,
     },
     // --- B / C / D. 10 Core Public Non-Cuisine Feature Tags ---
@@ -874,6 +924,7 @@ export function buildFieldworkWorkbook(
   for (const r of input.restaurants) {
     const suggestion = getCuisineSuggestionForTarget(r.id);
     const officialCuisines = (r.tags?.cuisines ?? []) as CuisineTagId[];
+    const officialSubcategories = (r.tags?.cuisineSubcategories ?? []) as CuisineSubcategoryId[];
     const rowObj: Record<string, string> = {
       name: r.name,
       zone: enumZoneToZh(r.zone),
@@ -887,8 +938,8 @@ export function buildFieldworkWorkbook(
           ? suggestion.suggestedSubcategories.join('、')
           : '（暫無細分類）',
       confirmedCuisineParents: formatOfficialCuisinesZh(officialCuisines),
-      confirmedCuisineChildren: '',
-      cuisineConfirmStatus: suggestion?.confidence === 'partial_clue' ? '待實地確認' : '已人工確認',
+      confirmedCuisineChildren: formatOfficialSubcategoriesZh(officialSubcategories),
+      cuisineConfirmStatus: computeProductionCuisineConfirmStatus(r, suggestion),
       vacationBasis: r.tags?.tagMeta?.['feature:open_during_vacations']?.note ?? '',
       tagNote: '',
       stableId: r.id,
@@ -1150,56 +1201,89 @@ export function buildFieldworkWorkbook(
     });
   }
 
-  // 3.2 Official 12 top-level cuisine IDs
+  // 3.2 Official 12 top-level cuisine IDs (cafe & dessert also serve as approved subcategories under 咖啡與甜點!)
+  const parentLabelById = new Map<string, string>(
+    OFFICIAL_CUISINE_PARENTS.map((p) => [p.id, p.label]),
+  );
   for (const tag of OFFICIAL_CUISINE_TAGS) {
     const usageCount = input.restaurants.filter((r) =>
       restaurantHasOfficialTag(r, tag.category, tag.tagId),
     ).length;
-    const parentProposal = HIERARCHICAL_CUISINE_PARENTS.find((p) =>
+    const parentNode = OFFICIAL_CUISINE_PARENTS.find((p) =>
       p.existingOfficialIds.includes(tag.tagId as CuisineTagId),
     );
+    const isCafeDessertSub = parentNode?.id === 'cafe_dessert';
     s3.addRow({
       label: tag.label,
-      group: '食物種類大類',
-      parentLabel:
-        parentProposal && parentProposal.nodeId === 'cafe_dessert' ? '咖啡與甜點（提案整併）' : '—',
+      group: isCafeDessertSub ? '食物種類細分類' : '食物種類大類',
+      parentLabel: isCafeDessertSub ? '咖啡與甜點（沿用既有ID）' : '—',
       definition: tag.definition,
       criteria: tag.assignmentCriteria,
       synonyms: tag.synonyms.join('、'),
-      evidence: parentProposal
-        ? parentProposal.matchedStores.join('、')
-        : `正式套用 ${usageCount} 家`,
+      evidence: isCafeDessertSub
+        ? `沿用既有正式 ID (${tag.tagId})，不重複建立；正式套用 ${usageCount} 家`
+        : `正式料理大類（正式套用 ${usageCount} 家）`,
       isDynamic: '否',
-      reviewStatus: '正式啟用（核心公開）',
+      reviewStatus: isCafeDessertSub
+        ? '正式啟用（核准細分類・沿用既有ID）'
+        : '正式啟用（核心公開）',
       usageCount,
       action: '保留',
-      poDecision: '核准啟用',
+      poDecision: isCafeDessertSub ? '核准並合併至既有ID' : '核准啟用',
       notes: tag.dispositionNote,
       tagKey: `${tag.category}:${tag.tagId}`,
     });
   }
 
-  // 3.3 Proposed Local Hierarchical Cuisine Subcategories (ALL pending PO approval!)
-  const parentLabelById = new Map(HIERARCHICAL_CUISINE_PARENTS.map((p) => [p.nodeId, p.label]));
-  for (const child of HIERARCHICAL_CUISINE_CHILDREN) {
+  // 3.3 Newly Approved 13 Official Cuisine Subcategories (plus cafe/dessert above = exact 15 PO-approved!)
+  const officialSubNodeById = new Map(OFFICIAL_CUISINE_SUBCATEGORIES.map((n) => [n.id, n]));
+  for (const tag of OFFICIAL_CUISINE_SUBCATEGORY_TAGS) {
+    const subNode = officialSubNodeById.get(tag.tagId as CuisineSubcategoryId);
+    const usageCount = input.restaurants.filter((r) =>
+      restaurantHasOfficialTag(r, 'cuisine_subcategory', tag.tagId),
+    ).length;
     s3.addRow({
-      label: child.label,
-      group: '食物種類細分類（提案）',
-      parentLabel: child.parentNodeId
-        ? (parentLabelById.get(child.parentNodeId) ?? child.parentNodeId)
-        : '—',
-      definition: child.definition,
-      criteria: child.assignmentCriteria,
-      synonyms: child.existingOfficialIds.map((id) => `對應既有:${id}`).join('、'),
-      evidence: `${child.matchedStores.join('、')}｜依據：${child.evidenceBasis}`,
+      label: tag.label,
+      group: '食物種類細分類',
+      parentLabel: tag.parentId ? (parentLabelById.get(tag.parentId) ?? tag.parentId) : '—',
+      definition: tag.definition,
+      criteria: tag.assignmentCriteria,
+      synonyms: tag.synonyms.join('、'),
+      evidence:
+        usageCount > 0
+          ? `2026-12-02 PO 核准（正式套用 ${usageCount} 家）`
+          : '2026-12-02 PO 核准定義（尚未自動套用至任何餐廳）',
       isDynamic: '否',
-      reviewStatus: '待PO審核提案（料理分類）',
-      usageCount: 0,
-      action: '新增提案',
-      poDecision: '待審核',
-      notes: `尚待確認：${child.openQuestions}`,
-      tagKey: `prop-cuisine:${child.nodeId}`,
+      reviewStatus:
+        usageCount > 0 ? '正式啟用（PO核准細分類）' : '正式啟用（PO核准・尚未套用至餐廳）',
+      usageCount,
+      action: '保留',
+      poDecision: '核准啟用',
+      notes: subNode?.migrationNote ?? tag.dispositionNote,
+      tagKey: `cuisine_subcategory:${tag.tagId}`,
     });
+  }
+
+  // 3.4 Deferred Cuisine Subcategories (e.g., 便當 — strictly NOT activatable without future PO approval!)
+  const deferredRows: number[] = [];
+  for (const def of DEFERRED_CUISINE_SUBCATEGORIES) {
+    const row = s3.addRow({
+      label: def.label,
+      group: '食物種類細分類（提案）',
+      parentLabel: parentLabelById.get(def.parentId) ?? def.parentId,
+      definition: `暫緩細分類提案（原提案代碼 ${def.proposedId}）`,
+      criteria: def.triggerCondition,
+      synonyms: def.synonyms.join('、'),
+      evidence: `暫緩原因：${def.reason}`,
+      isDynamic: '否',
+      reviewStatus: '暫緩啟用（未核准・不可直接套用）',
+      usageCount: 0,
+      action: '保留',
+      poDecision: '暫緩保留提案',
+      notes: `[${def.decisionDate}] PO 決定暫緩，系統已阻斷直接啟用或套用至餐廳。`,
+      tagKey: `deferred-cuisine:${def.proposedId}`,
+    });
+    deferredRows.push(row.number);
   }
 
   // 3.4 Existing 11 non-core legacy tags (preserved, NOT deleted, removed from daily matrix!)
@@ -1298,7 +1382,7 @@ export function buildFieldworkWorkbook(
     },
     extraRows: 30,
     demoRowNumbers: dynamicDemoRows,
-    archivedRowNumbers: archivedRows,
+    archivedRowNumbers: [...deferredRows, ...archivedRows],
   });
 
   // =========================================================================
@@ -1726,7 +1810,8 @@ export function buildFieldworkWorkbook(
       totalRestaurants: input.restaurants.length + input.candidatesFile.candidates.length,
       officialTagCount: TAG_DICTIONARY_METADATA.length,
       coreNonCuisineTagCount: CORE_NON_CUISINE_TAGS.length,
-      cuisineSubcategoryProposalCount: HIERARCHICAL_CUISINE_CHILDREN.length,
+      approvedSubcategoryCount: OFFICIAL_CUISINE_SUBCATEGORIES.length,
+      deferredSubcategoryCount: DEFERRED_CUISINE_SUBCATEGORIES.length,
       archivedDecisionCount: ARCHIVED_NON_APPROVED_PROPOSALS.length,
       highPrioritySurveyCount,
     },

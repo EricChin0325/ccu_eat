@@ -8,6 +8,12 @@ import {
   type PriceSourceType,
 } from '../data/schema.ts';
 import {
+  CUISINE_SUBCATEGORY_DICTIONARY,
+  DEFERRED_CUISINE_SUBCATEGORIES,
+  OFFICIAL_CUISINE_SUBCATEGORIES,
+  type CuisineSubcategoryId,
+} from '../data/cuisineTaxonomy.ts';
+import {
   CUISINE_TAG_DICTIONARY,
   type ControlledTagCategory,
   type CuisineTagId,
@@ -20,8 +26,8 @@ import {
   type CellAction,
 } from './excelSchema.ts';
 
-export const FIELDWORK_FORMAT_VERSION = '1.1.0';
-export const SUPPORTED_FIELDWORK_FORMAT_VERSIONS: readonly string[] = ['1.0.0', '1.1.0'];
+export const FIELDWORK_FORMAT_VERSION = '1.2.0';
+export const SUPPORTED_FIELDWORK_FORMAT_VERSIONS: readonly string[] = ['1.0.0', '1.1.0', '1.2.0'];
 export const FIELDWORK_ENGINEERING_SCHEMA_VERSION = EXCEL_SCHEMA_VERSION;
 export const FIELDWORK_DEMO_ROW_MARKER = '【填寫示範－系統自動略過】';
 export const FIELDWORK_CLEAR_TOKEN_ZH = '[清除]';
@@ -71,6 +77,7 @@ export type FieldworkTagMatrixValue = (typeof FIELDWORK_TAG_MATRIX_OPTIONS)[numb
 
 export const FIELDWORK_CUISINE_CONFIRM_STATUS_OPTIONS = [
   '未確認（僅AI建議）',
+  '公開網路資料查證（待實地確認）',
   '已人工確認',
   '待實地確認',
   '有爭議待審',
@@ -262,6 +269,69 @@ export function parseZhCuisineParents(raw: string): {
   }
 
   return { ids, unknownTokens, notes };
+}
+
+const SUBCAT_ZH_LOOKUP = new Map<string, CuisineSubcategoryId>();
+for (const sub of OFFICIAL_CUISINE_SUBCATEGORIES) {
+  SUBCAT_ZH_LOOKUP.set(sub.id, sub.id);
+  SUBCAT_ZH_LOOKUP.set(sub.id.toLowerCase(), sub.id);
+  SUBCAT_ZH_LOOKUP.set(sub.label, sub.id);
+  SUBCAT_ZH_LOOKUP.set(sub.label.replace(/／/g, '/'), sub.id);
+  for (const syn of sub.synonyms) {
+    SUBCAT_ZH_LOOKUP.set(syn, sub.id);
+    SUBCAT_ZH_LOOKUP.set(syn.toLowerCase(), sub.id);
+  }
+}
+
+const DEFERRED_SUBCAT_LOOKUP = new Map<string, string>();
+for (const def of DEFERRED_CUISINE_SUBCATEGORIES) {
+  DEFERRED_SUBCAT_LOOKUP.set(def.proposedId.toLowerCase(), def.label);
+  DEFERRED_SUBCAT_LOOKUP.set(def.label, def.label);
+  for (const syn of def.synonyms) {
+    DEFERRED_SUBCAT_LOOKUP.set(syn, def.label);
+    DEFERRED_SUBCAT_LOOKUP.set(syn.toLowerCase(), def.label);
+  }
+}
+
+export function formatOfficialSubcategoriesZh(ids: readonly CuisineSubcategoryId[]): string {
+  return ids.map((id) => CUISINE_SUBCATEGORY_DICTIONARY[id] ?? id).join('、');
+}
+
+/**
+ * Parses a multi-value Traditional Chinese cuisine subcategory cell into the 15 PO-approved
+ * `CuisineSubcategoryId`s. Strictly separates deferred subcategories (e.g. `便當`) so the
+ * converter can block them from direct activation!
+ */
+export function parseZhCuisineSubcategories(raw: string): {
+  ids: CuisineSubcategoryId[];
+  deferredTokens: string[];
+  unknownTokens: string[];
+} {
+  const tokens = raw
+    .split(/[、,，|｜\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const ids: CuisineSubcategoryId[] = [];
+  const deferredTokens: string[] = [];
+  const unknownTokens: string[] = [];
+
+  for (const tok of tokens) {
+    const matched = SUBCAT_ZH_LOOKUP.get(tok) ?? SUBCAT_ZH_LOOKUP.get(tok.toLowerCase());
+    if (matched) {
+      if (!ids.includes(matched)) ids.push(matched);
+      continue;
+    }
+    const deferred =
+      DEFERRED_SUBCAT_LOOKUP.get(tok) ?? DEFERRED_SUBCAT_LOOKUP.get(tok.toLowerCase());
+    if (deferred) {
+      if (!deferredTokens.includes(tok)) deferredTokens.push(tok);
+      continue;
+    }
+    unknownTokens.push(tok);
+  }
+
+  return { ids, deferredTokens, unknownTokens };
 }
 
 /**

@@ -332,6 +332,40 @@ export function validateRestaurantDataset(input: {
               message: `菜單品項「${item.name}」尚未實地查證（verificationStatus=${item.verificationStatus ?? '未填'}），禁止標示為正式推薦（isRecommended）`,
             });
           }
+
+          if (item.isSignature && item.verificationStatus !== 'field_verified') {
+            errors.push({
+              severity: 'error',
+              code: 'UNVERIFIED_SIGNATURE_ITEM',
+              target,
+              message: `菜單品項「${item.name}」尚未實地查證（verificationStatus=${item.verificationStatus ?? '未填'}），禁止將外送平台或歷史食記品項標示為正式招牌（isSignature）`,
+            });
+          }
+
+          if (
+            item.description &&
+            /外送平台人氣|人氣第\s*\d+|uber\s*eats.*人氣|foodpanda.*人氣/i.test(item.description)
+          ) {
+            errors.push({
+              severity: 'error',
+              code: 'DELIVERY_POPULARITY_CLAIM',
+              target,
+              message: `菜單品項「${item.name}」描述含外送平台人氣排名宣稱（「${item.description}」），不得公開為店內正式介紹`,
+            });
+          }
+        }
+      }
+
+      if (r.signatureDishes.length > 0 && r.provenance.verificationStatus !== 'field_verified') {
+        const hasFieldVerifiedMenu =
+          r.menu?.items.some((i) => i.verificationStatus === 'field_verified') ?? false;
+        if (!hasFieldVerifiedMenu) {
+          warnings.push({
+            severity: 'warning',
+            code: 'UNVERIFIED_SIGNATURE_DISHES',
+            target,
+            message: `餐廳尚未完成實地菜單查證卻列有 ${r.signatureDishes.length} 筆 signatureDishes，請確認非未查證之外送或舊食記清單`,
+          });
         }
       }
 

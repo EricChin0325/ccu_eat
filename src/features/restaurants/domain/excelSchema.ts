@@ -1,8 +1,13 @@
 import crypto from 'node:crypto';
 import type { MenuItem, Restaurant, SpecialDateHours, TimeSlot } from '../data/schema.ts';
 
-export const EXCEL_SCHEMA_VERSION = '2.3.0';
-export const SUPPORTED_EXCEL_SCHEMA_VERSIONS: readonly string[] = ['2.1.0', '2.2.0', '2.3.0'];
+export const EXCEL_SCHEMA_VERSION = '2.4.0';
+export const SUPPORTED_EXCEL_SCHEMA_VERSIONS: readonly string[] = [
+  '2.1.0',
+  '2.2.0',
+  '2.3.0',
+  '2.4.0',
+];
 export const EXCEL_CLEAR_TOKEN = '[CLEAR]';
 export const EXCEL_HELP_ROW_MARKER = '[欄位說明]';
 
