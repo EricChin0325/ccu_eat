@@ -477,7 +477,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       await page.getByTestId('zone-dropdown-trigger').tap();
       await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
-      await page.mouse.click(vp.width - 24, 72);
+      const canvasBox = await page.locator('.maplibregl-canvas').boundingBox();
+      expect(canvasBox).not.toBeNull();
+      await page.mouse.click(
+        (canvasBox?.x ?? 0) + (canvasBox?.width ?? vp.width) - 24,
+        (canvasBox?.y ?? 96) + 24,
+      );
       await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 
       // 2. Compact AttributionControl starts collapsed & opens cleanly above sheet

@@ -1,0 +1,608 @@
+import { describe, expect, it } from 'vitest';
+import { loadProductionRestaurants } from '../data/restaurantRepository';
+import type { Restaurant } from '../data/schema';
+import type { CuisineSubcategoryId } from '../data/cuisineTaxonomy';
+import {
+  classifyEmptySearchReason,
+  computeAvailableCuisineTaxonomy,
+  countActiveFilterConditions,
+  createDefaultSearchState,
+  filterAndSortRestaurants,
+  hasConfirmedCoreFeature,
+  isRestaurantCurrentlyOpen,
+  matchesRestaurantTextQuery,
+  normalizeSearchText,
+  toggleCoreTagInState,
+  toggleCuisineParentInState,
+  toggleCuisineSubcategoryInState,
+  type RestaurantSearchState,
+} from './searchEngine';
+
+const PRODUCTION_RESTAURANTS = loadProductionRestaurants().restaurants;
+
+function makeFixtureRestaurant(
+  overrides: Partial<Restaurant> & { id: string; name: string },
+): Restaurant {
+  const base = structuredClone(PRODUCTION_RESTAURANTS[0]!);
+  return {
+    ...base,
+    ...overrides,
+    slug: overrides.slug ?? overrides.id,
+    displayName: overrides.displayName ?? overrides.name,
+    aliases: overrides.aliases ?? [],
+    tags: overrides.tags ?? {
+      cuisines: ['rice'],
+      cuisineSubcategories: [],
+      flavors: [],
+      occasions: [],
+      features: [],
+      tagMeta: {},
+    },
+    cuisineTypes: overrides.cuisineTypes ?? overrides.tags?.cuisines ?? ['rice'],
+    pricing: overrides.pricing ?? null,
+    typicalMealPrice: overrides.typicalMealPrice ?? null,
+    servesLateNight: overrides.servesLateNight ?? false,
+    groupDiningSuitable: overrides.groupDiningSuitable ?? null,
+    groupDining: overrides.groupDining ?? { status: 'unknown', hint: null, source: null },
+  };
+}
+
+describe('searchEngine — Task 003 pure domain rules', () => {
+  describe('Text search normalization, verified-only tokens & multi-term AND', () => {
+    it('normalizes NFKC fullwidth/halfwidth, uppercase/lowercase, spaces, and punctuation', () => {
+      expect(normalizeSearchText('Ａ－ＢＡＯ　阿寶（民雄）')).toBe('a bao 阿寶 民雄');
+      const abao = PRODUCTION_RESTAURANTS.find((r) => r.id === 'ccu-zhongchi-abao')!;
+      expect(matchesRestaurantTextQuery(abao, 'a-bao')).toBe(true);
+      expect(matchesRestaurantTextQuery(abao, 'ＡＢＡＯ')).toBe(true);
+      expect(matchesRestaurantTextQuery(abao, '阿寶')).toBe(true);
+      expect(matchesRestaurantTextQuery(abao, '早餐')).toBe(true);
+      // Multi-term AND
+      expect(matchesRestaurantTextQuery(abao, '阿寶 早餐')).toBe(true);
+      expect(matchesRestaurantTextQuery(abao, '阿寶 牛肉麵')).toBe(false);
+    });
+
+    it('matches official name, displayName, aliases, confirmed cuisine/feature synonyms, and NEVER matches unverified menu items', () => {
+      const store = makeFixtureRestaurant({
+        id: 'fixture-menu-guard',
+        name: '測試小館（中正店）',
+        displayName: '測試小館',
+        aliases: ['中正私房館'],
+        tags: {
+          cuisines: ['rice'],
+          cuisineSubcategories: ['rice.fried_rice'],
+          flavors: [],
+          occasions: [],
+          features: ['free_rice_refill'],
+          tagMeta: {},
+        },
+        menu: {
+          items: [
+            {
+              id: 'fx-item-1',
+              name: '限定隱藏松露和牛丼',
+              category: '主餐',
+              price: null,
+              priceSource: null,
+              verificationStatus: 'unverified',
+              isSignature: false,
+              isRecommended: false,
+              options: [],
+            },
+          ],
+          menuPhotos: [],
+        },
+      });
+
+      expect(matchesRestaurantTextQuery(store, '中正私房館')).toBe(true);
+      expect(matchesRestaurantTextQuery(store, '炒飯')).toBe(true);
+      expect(matchesRestaurantTextQuery(store, '免費續飯')).toBe(true);
+      // Must NOT match unverified menu highlight names!
+      expect(matchesRestaurantTextQuery(store, '松露和牛')).toBe(false);
+      // Must NOT match tags the store does NOT have
+      expect(matchesRestaurantTextQuery(store, '免費續麵')).toBe(false);
+    });
+  });
+
+  describe('Hierarchical cuisine filtering & empty subcategory hiding', () => {
+    const friedRiceWithFreeRice = makeFixtureRestaurant({
+      id: 'fx-fried-rice',
+      name: '大吃炒飯店',
+      tags: {
+        cuisines: ['rice'],
+        cuisineSubcategories: ['rice.fried_rice'],
+        flavors: [],
+        occasions: [],
+        features: ['free_rice_refill'],
+        tagMeta: {},
+      },
+    });
+    const plainRiceNoSub = makeFixtureRestaurant({
+      id: 'fx-plain-rice',
+      name: '只有大類的飯食店',
+      tags: {
+        cuisines: ['rice'],
+        cuisineSubcategories: [],
+        flavors: [],
+        occasions: [],
+        features: ['free_rice_refill'],
+        tagMeta: {},
+      },
+    });
+    const beefNoodleWithFreeRice = makeFixtureRestaurant({
+      id: 'fx-beef-noodle',
+      name: '中吃牛肉麵',
+      tags: {
+        cuisines: ['noodles'],
+        cuisineSubcategories: ['noodles.beef_noodle'],
+        flavors: [],
+        occasions: [],
+        features: ['free_rice_refill'],
+        tagMeta: {},
+      },
+    });
+    const beefNoodleNoFreeRice = makeFixtureRestaurant({
+      id: 'fx-beef-noodle-plain',
+      name: '一般牛肉麵',
+      tags: {
+        cuisines: ['noodles'],
+        cuisineSubcategories: ['noodles.beef_noodle'],
+        flavors: [],
+        occasions: [],
+        features: [],
+        tagMeta: {},
+      },
+    });
+    const cafeOnly = makeFixtureRestaurant({
+      id: 'fx-cafe',
+      name: '校園咖啡館',
+      tags: {
+        cuisines: ['cafe'],
+        cuisineSubcategories: [],
+        flavors: [],
+        occasions: [],
+        features: [],
+        tagMeta: {},
+      },
+    });
+    const dessertOnly = makeFixtureRestaurant({
+      id: 'fx-dessert',
+      name: '手工甜點屋',
+      tags: {
+        cuisines: ['dessert'],
+        cuisineSubcategories: [],
+        flavors: [],
+        occasions: [],
+        features: [],
+        tagMeta: {},
+      },
+    });
+    const fixtureList = [
+      friedRiceWithFreeRice,
+      plainRiceNoSub,
+      beefNoodleWithFreeRice,
+      beefNoodleNoFreeRice,
+      cafeOnly,
+      dessertOnly,
+    ];
+
+    it('supports (炒飯 OR 麵類) AND 免費加飯 with exact cross-facet AND and branch OR semantics', () => {
+      let state = createDefaultSearchState();
+      state = toggleCuisineParentInState(state, 'rice');
+      state = toggleCuisineSubcategoryInState(state, 'rice.fried_rice');
+      state = toggleCuisineParentInState(state, 'noodles');
+      state = toggleCoreTagInState(state, 'feature:free_rice_refill');
+
+      const matched = filterAndSortRestaurants(fixtureList, state);
+      expect(matched.map((r) => r.id)).toEqual(['fx-fried-rice', 'fx-beef-noodle']);
+    });
+
+    it('matches parent-only restaurants when selecting parent without narrowing to subcategory', () => {
+      const state = toggleCuisineParentInState(createDefaultSearchState(), 'rice');
+      const matched = filterAndSortRestaurants(fixtureList, state);
+      expect(matched.map((r) => r.id)).toEqual(['fx-fried-rice', 'fx-plain-rice']);
+    });
+
+    it('reuses existing official IDs cafe and dessert under parent cafe_dessert cleanly', () => {
+      const parentState = toggleCuisineParentInState(createDefaultSearchState(), 'cafe_dessert');
+      expect(filterAndSortRestaurants(fixtureList, parentState).map((r) => r.id)).toEqual([
+        'fx-cafe',
+        'fx-dessert',
+      ]);
+
+      const cafeSubState = toggleCuisineSubcategoryInState(parentState, 'cafe');
+      expect(filterAndSortRestaurants(fixtureList, cafeSubState).map((r) => r.id)).toEqual([
+        'fx-cafe',
+      ]);
+    });
+
+    it('hides 0-restaurant subcategories by default and automatically reveals them once real store associations appear', () => {
+      // Production dataset currently has 0 stores with rice/noodles subcategories, while cafe_dessert reuses cafe/dessert
+      const prodTaxonomy = computeAvailableCuisineTaxonomy(PRODUCTION_RESTAURANTS);
+      expect(prodTaxonomy).toHaveLength(11);
+      const riceProd = prodTaxonomy.find((p) => p.id === 'rice')!;
+      expect(riceProd.availableSubcategories).toHaveLength(0);
+
+      // Once fixture data has rice.fried_rice & noodles.beef_noodle, they surface automatically!
+      const fxTaxonomy = computeAvailableCuisineTaxonomy(fixtureList);
+      expect(
+        fxTaxonomy.find((p) => p.id === 'rice')!.availableSubcategories.map((s) => s.id),
+      ).toEqual(['rice.fried_rice']);
+      expect(
+        fxTaxonomy.find((p) => p.id === 'noodles')!.availableSubcategories.map((s) => s.id),
+      ).toEqual(['noodles.beef_noodle']);
+      expect(
+        fxTaxonomy.find((p) => p.id === 'cafe_dessert')!.availableSubcategories.map((s) => s.id),
+      ).toEqual(['cafe', 'dessert']);
+
+      // Currently selected subcategory stays visible even if 0 stores match so user can deselect it
+      const keptSelected = computeAvailableCuisineTaxonomy(PRODUCTION_RESTAURANTS, [
+        'rice.curry_rice',
+      ]);
+      expect(
+        keptSelected.find((p) => p.id === 'rice')!.availableSubcategories.map((s) => s.id),
+      ).toEqual(['rice.curry_rice']);
+    });
+  });
+
+  describe('10 core features, vacation verification expiry, budget upper-bound, open-now & stable price sort', () => {
+    it('never treats unknown as true and rejects expired or unverified open_during_vacations', () => {
+      const now = new Date('2026-12-03T12:00:00+08:00');
+      const freshVacation = makeFixtureRestaurant({
+        id: 'fx-vac-fresh',
+        name: '當期查證店',
+        tags: {
+          cuisines: ['rice'],
+          cuisineSubcategories: [],
+          flavors: [],
+          occasions: [],
+          features: ['open_during_vacations'],
+          tagMeta: {
+            'feature:open_during_vacations': {
+              source: 'field_survey',
+              verificationStatus: 'field_verified',
+              lastVerifiedAt: '2026-11-15',
+            },
+          },
+        },
+      });
+      const expiredVacation = makeFixtureRestaurant({
+        id: 'fx-vac-expired',
+        name: '過期查證店',
+        tags: {
+          cuisines: ['rice'],
+          cuisineSubcategories: [],
+          flavors: [],
+          occasions: [],
+          features: ['open_during_vacations'],
+          tagMeta: {
+            'feature:open_during_vacations': {
+              source: 'field_survey',
+              verificationStatus: 'field_verified',
+              lastVerifiedAt: '2025-01-10',
+            },
+          },
+        },
+      });
+      const unverifiedVacation = makeFixtureRestaurant({
+        id: 'fx-vac-unverified',
+        name: '未查證店',
+        tags: {
+          cuisines: ['rice'],
+          cuisineSubcategories: [],
+          flavors: [],
+          occasions: [],
+          features: ['open_during_vacations'],
+          tagMeta: {
+            'feature:open_during_vacations': {
+              source: 'ai_assisted',
+              verificationStatus: 'unverified',
+              lastVerifiedAt: '2026-11-20',
+            },
+          },
+        },
+      });
+
+      expect(hasConfirmedCoreFeature(freshVacation, 'feature:open_during_vacations', now)).toBe(
+        true,
+      );
+      expect(hasConfirmedCoreFeature(expiredVacation, 'feature:open_during_vacations', now)).toBe(
+        false,
+      );
+      expect(
+        hasConfirmedCoreFeature(unverifiedVacation, 'feature:open_during_vacations', now),
+      ).toBe(false);
+    });
+
+    it('enforces upper-bound budget rule (typicalMealRange.max <= budget) and excludes unknown/delivery from finite budgets', () => {
+      const store80to120 = makeFixtureRestaurant({
+        id: 'fx-80-120',
+        name: '八十到一百二',
+        pricing: {
+          currency: 'TWD',
+          typicalMealRange: {
+            min: 80,
+            max: 120,
+            isEstimated: false,
+            priceSource: 'field_menu_photo',
+          },
+        },
+      });
+      const store60to95 = makeFixtureRestaurant({
+        id: 'fx-60-95',
+        name: '平價百元內',
+        pricing: {
+          currency: 'TWD',
+          typicalMealRange: {
+            min: 60,
+            max: 95,
+            isEstimated: false,
+            priceSource: 'official_store_menu',
+          },
+        },
+      });
+      const storeDelivery = makeFixtureRestaurant({
+        id: 'fx-delivery',
+        name: '外送參考店',
+        pricing: {
+          currency: 'TWD',
+          typicalMealRange: {
+            min: 50,
+            max: 85,
+            isEstimated: true,
+            priceSource: 'delivery_reference',
+          },
+        },
+      });
+      const storeUnknown = makeFixtureRestaurant({
+        id: 'fx-unknown',
+        name: '待查證價店',
+        pricing: null,
+      });
+
+      const list = [storeUnknown, store80to120, storeDelivery, store60to95];
+
+      // Unlimited includes all 4
+      expect(filterAndSortRestaurants(list, createDefaultSearchState())).toHaveLength(4);
+
+      // <= $100: ONLY 60–95 matches (80–120 excluded, delivery excluded, unknown excluded)
+      expect(
+        filterAndSortRestaurants(list, { ...createDefaultSearchState(), maxBudget: 100 }).map(
+          (r) => r.id,
+        ),
+      ).toEqual(['fx-60-95']);
+
+      // <= $150: both 60–95 and 80–120 match
+      expect(
+        filterAndSortRestaurants(list, { ...createDefaultSearchState(), maxBudget: 150 }).map(
+          (r) => r.id,
+        ),
+      ).toEqual(['fx-80-120', 'fx-60-95']);
+
+      // Price ascending sort puts verified cheap -> verified higher -> unknown/delivery preserving original order
+      const sorted = filterAndSortRestaurants(list, {
+        ...createDefaultSearchState(),
+        sortBy: 'price_asc',
+      });
+      expect(sorted.map((r) => r.id)).toEqual([
+        'fx-60-95',
+        'fx-80-120',
+        'fx-unknown',
+        'fx-delivery',
+      ]);
+    });
+
+    it('evaluates open-now across Asia/Taipei, midnight rollover, and strictly excludes unknown/conflict/closed', () => {
+      const emptyWeek = {
+        '0': null,
+        '1': null,
+        '2': null,
+        '3': null,
+        '4': null,
+        '5': null,
+        '6': null,
+      };
+      const overnightOpen = makeFixtureRestaurant({
+        id: 'fx-midnight',
+        name: '跨夜宵夜攤',
+        operatingStatus: 'open',
+        openingHours: {
+          timezone: 'Asia/Taipei',
+          status: 'verified',
+          regular: {
+            ...emptyWeek,
+            '4': [{ open: '18:00', close: '02:00' }],
+          },
+          specialDates: [],
+          sourceNote: '實地確認',
+        },
+      });
+      const unknownHours = makeFixtureRestaurant({
+        id: 'fx-unknown-hours',
+        name: '營業時間待查店',
+        operatingStatus: 'open',
+        openingHours: {
+          timezone: 'Asia/Taipei',
+          status: 'unknown',
+          regular: null,
+          specialDates: [],
+          sourceNote: null,
+        },
+      });
+      const conflictHours = makeFixtureRestaurant({
+        id: 'fx-conflict-hours',
+        name: '資訊衝突店',
+        operatingStatus: 'open',
+        openingHours: {
+          timezone: 'Asia/Taipei',
+          status: 'conflict',
+          regular: {
+            ...emptyWeek,
+            '4': [{ open: '00:00', close: '23:59' }],
+          },
+          specialDates: [],
+          sourceNote: '多來源衝突',
+        },
+      });
+      const pausedStore = makeFixtureRestaurant({
+        id: 'fx-paused',
+        name: '暫停營業店',
+        operatingStatus: 'temporarily_closed',
+        openingHours: {
+          timezone: 'Asia/Taipei',
+          status: 'verified',
+          regular: {
+            ...emptyWeek,
+            '4': [{ open: '00:00', close: '23:59' }],
+          },
+          specialDates: [],
+          sourceNote: null,
+        },
+      });
+
+      // Friday 2026-12-04 01:00+08:00 -> within Thursday 18:00–02:00 rollover!
+      const friday1am = new Date('2026-12-04T01:00:00+08:00');
+      expect(isRestaurantCurrentlyOpen(overnightOpen, friday1am)).toBe(true);
+      expect(isRestaurantCurrentlyOpen(unknownHours, friday1am)).toBe(false);
+      expect(isRestaurantCurrentlyOpen(conflictHours, friday1am)).toBe(false);
+      expect(isRestaurantCurrentlyOpen(pausedStore, friday1am)).toBe(false);
+
+      // Friday 2026-12-04 03:00+08:00 -> closed
+      const friday3am = new Date('2026-12-04T03:00:00+08:00');
+      expect(isRestaurantCurrentlyOpen(overnightOpen, friday3am)).toBe(false);
+    });
+  });
+
+  describe('Honest 5-case empty search diagnostics', () => {
+    it('distinguishes price_data_insufficient, feature_data_pending, opening_hours_unverified, no_text_match, and combined_filters_empty', () => {
+      // 1. Price data insufficient on production 15 stores
+      const priceDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
+        ...createDefaultSearchState(),
+        maxBudget: 150,
+      });
+      expect(priceDiag.kind).toBe('price_data_insufficient');
+      expect(priceDiag.relaxPatch).toEqual({ maxBudget: null });
+
+      // 2. Feature data pending (e.g. free_rice_refill has 0 confirmed stores currently)
+      const featureDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
+        ...createDefaultSearchState(),
+        selectedCoreTags: ['feature:free_rice_refill'],
+      });
+      expect(featureDiag.kind).toBe('feature_data_pending');
+      expect(featureDiag.relaxPatch).toEqual({ selectedCoreTags: [] });
+
+      // 3. Open now at 04:00 AM Taipei when 0 stores are confirmed open
+      const openDiag = classifyEmptySearchReason(
+        PRODUCTION_RESTAURANTS,
+        { ...createDefaultSearchState(), openNowOnly: true },
+        new Date('2026-12-03T04:00:00+08:00'),
+      );
+      expect(openDiag.kind).toBe('opening_hours_unverified');
+      expect(openDiag.relaxPatch).toEqual({ openNowOnly: false });
+
+      // 4. No text match
+      const textDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
+        ...createDefaultSearchState(),
+        query: '完全不存在的神秘關鍵字XYZ',
+      });
+      expect(textDiag.kind).toBe('no_text_match');
+      expect(textDiag.relaxPatch).toEqual({ query: '' });
+
+      // 5. Combined conditions empty (each condition alone has matches, together = 0)
+      const combinedDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
+        ...createDefaultSearchState(),
+        query: '阿寶',
+        selectedCuisineParents: ['hotpot'],
+      });
+      expect(combinedDiag.kind).toBe('combined_filters_empty');
+    });
+  });
+
+  describe('Scale & growth regression test (isolated 60-restaurant test fixture — NEVER bundled in production)', () => {
+    it('handles 60 restaurants with diverse subcategories, prices, and features smoothly under 50ms', () => {
+      const subcatRotation: CuisineSubcategoryId[] = [
+        'rice.fried_rice',
+        'rice.donburi',
+        'rice.curry_rice',
+        'noodles.dry_soup_noodle',
+        'noodles.beef_noodle',
+        'noodles.pot_noodle',
+        'noodles.stir_fried_noodle',
+        'noodles.pasta',
+        'taiwanese_snacks.potsticker_dumpling',
+        'taiwanese_snacks.soup_dumpling',
+        'taiwanese_snacks.luwei',
+        'taiwanese_snacks.salty_chicken',
+        'exotic.western_steak',
+        'cafe',
+        'dessert',
+      ];
+
+      const sixtyStores: Restaurant[] = Array.from({ length: 60 }, (_, idx) => {
+        const sub = subcatRotation[idx % subcatRotation.length]!;
+        const parentCuisine =
+          sub === 'cafe'
+            ? 'cafe'
+            : sub === 'dessert'
+              ? 'dessert'
+              : (sub.split('.')[0] as 'rice' | 'noodles' | 'taiwanese_snacks' | 'exotic');
+        const hasPrice = idx % 3 !== 0; // 40 priced + 20 unknown
+        const minPrice = 70 + (idx % 6) * 20;
+        const maxPrice = minPrice + 35;
+
+        return makeFixtureRestaurant({
+          id: `scale-store-${idx + 1}`,
+          name: `規模測試餐廳 ${idx + 1}`,
+          tags: {
+            cuisines: [parentCuisine],
+            cuisineSubcategories: sub === 'cafe' || sub === 'dessert' ? [] : [sub],
+            flavors: idx % 5 === 0 ? ['vegetarian_friendly'] : [],
+            occasions: idx % 4 === 0 ? ['late_night'] : [],
+            features: idx % 2 === 0 ? ['free_rice_refill', 'free_drink'] : [],
+            tagMeta: {},
+          },
+          pricing: hasPrice
+            ? {
+                currency: 'TWD',
+                typicalMealRange: {
+                  min: minPrice,
+                  max: maxPrice,
+                  isEstimated: false,
+                  priceSource: 'field_menu_photo',
+                },
+              }
+            : null,
+        });
+      });
+
+      const t0 = performance.now();
+      const taxonomy = computeAvailableCuisineTaxonomy(sixtyStores);
+      const totalVisibleSubcats = taxonomy.reduce(
+        (sum, p) => sum + p.availableSubcategories.length,
+        0,
+      );
+      expect(totalVisibleSubcats).toBe(15);
+
+      const queryState: RestaurantSearchState = {
+        query: '',
+        selectedCuisineParents: ['rice', 'noodles'],
+        selectedCuisineSubcategories: ['rice.fried_rice'],
+        openNowOnly: false,
+        maxBudget: 150,
+        selectedCoreTags: ['feature:free_rice_refill'],
+        sortBy: 'price_asc',
+      };
+      const results = filterAndSortRestaurants(sixtyStores, queryState);
+      const elapsedMs = performance.now() - t0;
+
+      expect(results.length).toBeGreaterThan(0);
+      expect(countActiveFilterConditions(queryState)).toBe(5);
+      // Verify strictly ascending max price across all matched results
+      for (let i = 1; i < results.length; i += 1) {
+        const prevMax = results[i - 1]!.pricing!.typicalMealRange!.max;
+        const currMax = results[i]!.pricing!.typicalMealRange!.max;
+        expect(currMax).toBeGreaterThanOrEqual(prevMax);
+      }
+      expect(elapsedMs).toBeLessThan(50);
+    });
+  });
+});

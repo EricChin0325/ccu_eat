@@ -821,7 +821,7 @@ export function CampusMap({
     return () => window.cancelAnimationFrame(rafId);
   }, [isVisible]);
 
-  // Update native GeoJSON source when restaurants or selection change (zero DOM churn)
+  // 1. Update native GeoJSON source whenever filtered restaurants or selection change (zero DOM churn, zero map reset)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -830,20 +830,37 @@ export function CampusMap({
     if (source) {
       source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId));
     }
+  }, [restaurants, selectedRestaurantId]);
 
-    if (!selectedRestaurantId || !isVisible) return;
-    const selected = restaurants.find((item) => item.id === selectedRestaurantId);
+  // 2. Ease camera ONLY when user actively selects a restaurant from the list — never re-pan during search/filter/sort!
+  const lastEasedSelectionKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedRestaurantId || !isVisible) {
+      if (!selectedRestaurantId) {
+        lastEasedSelectionKeyRef.current = null;
+      }
+      return;
+    }
+    if (selectionOrigin !== 'list') {
+      lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:${selectionOrigin ?? 'none'}`;
+      return;
+    }
+
+    const selectionKey = `${selectedRestaurantId}:list`;
+    if (lastEasedSelectionKeyRef.current === selectionKey) return;
+
+    const selected = restaurantsRef.current.find((item) => item.id === selectedRestaurantId);
     if (!selected) return;
 
-    if (selectionOrigin === 'list') {
-      map.easeTo({
-        center: [selected.coordinates.lng, selected.coordinates.lat],
-        zoom: Math.max(map.getZoom(), 15.8),
-        padding: { top: 0, right: 0, left: 0, bottom: bottomInsetRef.current },
-        duration: 420,
-      });
-    }
-  }, [restaurants, selectedRestaurantId, selectionOrigin, isVisible]);
+    lastEasedSelectionKeyRef.current = selectionKey;
+    map.easeTo({
+      center: [selected.coordinates.lng, selected.coordinates.lat],
+      zoom: Math.max(map.getZoom(), 15.8),
+      padding: { top: 0, right: 0, left: 0, bottom: bottomInsetRef.current },
+      duration: 420,
+    });
+  }, [selectedRestaurantId, selectionOrigin, isVisible]);
 
   const isUnavailable = health.status === 'unavailable';
 
@@ -858,6 +875,7 @@ export function CampusMap({
       data-map-renderer="webgl-symbol-layer"
       data-marker-tier={getMarkerDisplayTier(viewportRef.current.zoom)}
       data-selected-restaurant-id={selectedRestaurantId ?? ''}
+      data-rendered-restaurant-count={String(restaurants.length)}
       data-map-center={`${viewportRef.current.center[0]},${viewportRef.current.center[1]}`}
       data-map-zoom={String(viewportRef.current.zoom)}
     >

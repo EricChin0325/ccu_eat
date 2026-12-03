@@ -217,4 +217,24 @@
   - 工程提交 `f5046d2`｜Excel 交付提交 `e1f6733`｜人工版 `v1.2.0`｜工程版 `v2.4.0`｜`dataHash: 6f96ba90524089c5`｜單元與整合測試 **115/115**｜E2E **14/14**｜產品負責人最終人工驗收 **10/10 全部通過**。
   - 完整鎖定現有資料契約、46 受控標籤字典、階層式料理搜尋純函式契約與已驗收網站 UI，作為後續 Task 003 正式開發基線。
 
+---
+
+## ADR-018：首頁移除獨立品牌橫幅、精簡搜尋列與全螢幕草稿態篩選架構（Task 003）
+- **狀態**：`[實作完成，待產品負責人實機驗收]`（Task 003 Rev.2）
+- **背景**：在 `375px` 手機上同時保留獨立 `57px` 品牌橫幅、搜尋輸入框、快速篩選與底部餐廳面板會嚴重壓縮地圖可用高度；同時需在不更動既有正式餐廳資料／Excel（`dataHash: 6f96ba90524089c5`）前提下，落地精準且誠實的搜尋、階層式料理篩選、10 核心特色篩選、預算篩選、即時營業判定與穩定排序。
+- **決策**：
+  1. **移除首頁視覺品牌橫幅，改以 `sr-only` `<h1>` 與緊湊控制列取代**：
+     - 手機版頂部搜尋與單行橫向捲動快速篩選列總高壓縮至約 **`87px`**（不含 `safe-area-inset-top`），且快速篩選列嚴格維持單行（`flex-nowrap`）不換行、零水平溢出；電腦版將搜尋、快速篩選、全部篩選與檢視切換整合於單一 **`57px`** 工具列，桌面地圖高度零縮水（`743px`）。
+     - 保留 `<title>`、favicon、詳情頁導覽列與 `sr-only` 頁面標題，兼顧無障礙語意與首頁視覺空間。
+  2. **手機全螢幕篩選面板（獨立草稿態）＋ 桌面置中 Dialog**：
+     - 手機點擊「篩選」改開啟全螢幕覆蓋層（[`FilterModal.tsx`](../src/features/search/FilterModal.tsx)）而非疊加第二層 Bottom Sheet，並以純狀態機（[`filterModalTransition.ts`](../src/features/search/filterModalTransition.ts)）驅動 `340ms cubic-bezier(0.25, 0.8, 0.25, 1)` GPU 動畫與中斷反轉。
+     - 面板內採獨立 `draftState` 即時預覽符合筆數；「清除全部」僅清草稿、「關閉／取消／Esc」捨棄草稿、「套用篩選」才一次性同步地圖與清單；首頁快速篩選則維持即時套用。
+  3. **純函式單一來源搜尋引擎（[`searchEngine.ts`](../src/features/restaurants/domain/searchEngine.ts)）與誠實原則**：
+     - **文字搜尋**：比對正式名稱、`displayName`、別稱、已確認料理大類／細分類與已確認核心特色同義詞，支援 NFKC 全半形正規化、大小寫／標點容錯與中文輸入法 IME 組字保護；**嚴格不比對未查證菜單品項或內部外送研究資料**。
+     - **階層式料理篩選**：完整套用 11 大類＋15 PO 核准細分類契約（沿用 `cafe`/`dessert`、`便當` 維持暫緩），**目前 0 家正式餐廳的細分類預設隱藏**，但保留字典與已選取態，未來資料補入即自動浮現。
+     - **預算上限規則（`typicalMealRange.max <= maxBudget`）**：同步更新 [`pricePolicy.ts`](../src/features/restaurants/domain/pricePolicy.ts)，僅以已查證店內實價上限比對（例：`$80–$120` 不符 `100 元以內`、符合 `150 元以內`），未知與外送價永不納入有限預算；價格排序依 `max` 升冪（同上限再比 `min` 並維持原順序穩定度），未知價固定置底且不強制重移地圖視角。
+     - **單一來源地圖／清單同步與 5 種誠實空結果診斷**：`CampusMap`、`MobileBottomSheet` 與桌面 `RestaurantList` 共用同一 `filteredRestaurants` 陣列，且篩選更新僅呼叫 `source.setData()` 而不重建 MapLibre 或重置鏡頭；若已選取店家被篩除則自動平滑關閉 QuickPreview；無結果時誠實區分店內價格待補充、特色待確認、目前無確認營業中、無關鍵字匹配與條件交集為空，絕不自動清除條件或回填不符店家。
+  4. **Vite Vendor 拆包（[`vite.config.ts`](../vite.config.ts)）**：新增 `react` 獨立 chunk 維持主應用 `index-*.js` 輕量且不影響 `CampusMap`／`maplibre` 懶載入策略。
+
+
 

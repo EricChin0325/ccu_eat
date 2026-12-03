@@ -94,9 +94,11 @@ export function isPublicMenuItemPrice(
 }
 
 /**
- * Future Task 003 budget filter helper:
- * - Only evaluates valid public in-store meal price ranges.
- * - Unknown or delivery-sourced prices NEVER match any budget filter and are NEVER treated as $0.
+ * Task 003 budget filter helper (PO-confirmed upper-bound rule):
+ * - Evaluates ONLY valid public in-store meal price ranges (`getPublicMealRange`).
+ * - Compares `typicalMealRange.max <= budget.max` (inclusive); a restaurant whose range is $80–$120
+ *   matches "$150 內" and "$120 內", but does NOT match "$100 內".
+ * - Unknown or delivery-sourced prices NEVER match any finite budget filter and are NEVER treated as $0.
  */
 export function matchesPublicBudgetFilter(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
@@ -104,15 +106,16 @@ export function matchesPublicBudgetFilter(
 ): boolean {
   const range = getPublicMealRange(restaurant);
   if (!range) return false;
-  if (typeof budget.max === 'number' && range.min > budget.max) return false;
+  if (typeof budget.max === 'number' && range.max > budget.max) return false;
   if (typeof budget.min === 'number' && range.max < budget.min) return false;
   return true;
 }
 
 /**
- * Future Task 003 price comparator:
+ * Task 003 price comparator (aligned with budget upper-bound rule):
  * - Always places restaurants with unknown / non-public prices AFTER restaurants with known public prices,
  *   regardless of ascending or descending sort order.
+ * - Sorts known prices by `typicalMealRange.max`, with `typicalMealRange.min` as secondary tie-breaker.
  */
 export function compareRestaurantsByPublicPrice(
   a: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
@@ -125,9 +128,12 @@ export function compareRestaurantsByPublicPrice(
   if (!rangeA) return 1;
   if (!rangeB) return -1;
 
-  const midA = (rangeA.min + rangeA.max) / 2;
-  const midB = (rangeB.min + rangeB.max) / 2;
-  return direction === 'asc' ? midA - midB : midB - midA;
+  const maxDiff = rangeA.max - rangeB.max;
+  if (maxDiff !== 0) {
+    return direction === 'asc' ? maxDiff : -maxDiff;
+  }
+  const minDiff = rangeA.min - rangeB.min;
+  return direction === 'asc' ? minDiff : -minDiff;
 }
 
 /**

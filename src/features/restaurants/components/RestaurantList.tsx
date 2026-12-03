@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, RotateCcw, SearchX } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../data/restaurantRepository';
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
 import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
+import type { EmptySearchDiagnostic, RestaurantSearchState } from '../domain/searchEngine';
 
 interface RestaurantListProps {
   restaurants: readonly Restaurant[];
@@ -20,6 +21,12 @@ interface RestaurantListProps {
   warnings?: readonly string[];
   /** Controls whether selecting an item scrolls the enclosing list container. Disabled in collapsed mobile map mode. */
   isVisible?: boolean;
+  /** Shared live timestamp so opening badges stay aligned with the open-now filter. */
+  now?: Date;
+  /** Honest diagnostic explaining why the current search/filter combination yielded 0 stores. */
+  emptyDiagnostic?: EmptySearchDiagnostic | null;
+  onClearAllFilters?: () => void;
+  onApplyRelaxPatch?: (patch: Partial<RestaurantSearchState>) => void;
 }
 
 export function RestaurantList({
@@ -29,6 +36,10 @@ export function RestaurantList({
   layout = 'column',
   warnings = [],
   isVisible = true,
+  now,
+  emptyDiagnostic = null,
+  onClearAllFilters,
+  onApplyRelaxPatch,
 }: RestaurantListProps) {
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
 
@@ -68,13 +79,50 @@ export function RestaurantList({
   }, [selectedRestaurantId, isVisible]);
 
   if (restaurants.length === 0) {
+    const title = emptyDiagnostic?.title ?? '目前沒有可顯示的餐廳資料';
+    const description = emptyDiagnostic?.description ?? '請確認資料來源或稍後再試。';
+    const showFilterActions =
+      Boolean(emptyDiagnostic && emptyDiagnostic.kind !== 'dataset_empty') &&
+      Boolean(onClearAllFilters || (emptyDiagnostic?.relaxPatch && onApplyRelaxPatch));
+
     return (
       <div
         data-testid="restaurant-list-empty"
-        className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-elevated p-8 text-center"
+        data-empty-reason={emptyDiagnostic?.kind ?? 'dataset_empty'}
+        className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-elevated px-6 py-8 text-center"
       >
-        <p className="text-sm font-medium text-ink">目前沒有可顯示的餐廳資料</p>
-        <p className="mt-1 text-xs text-ink-secondary">請確認資料來源或稍後再試。</p>
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-ink-muted">
+          <SearchX className="h-5 w-5" />
+        </div>
+        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-secondary">{description}</p>
+        {showFilterActions && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {emptyDiagnostic?.relaxActionLabel &&
+              emptyDiagnostic.relaxPatch &&
+              onApplyRelaxPatch && (
+                <button
+                  type="button"
+                  onClick={() => onApplyRelaxPatch(emptyDiagnostic.relaxPatch!)}
+                  data-testid="empty-relax-action-btn"
+                  className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-4 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95"
+                >
+                  {emptyDiagnostic.relaxActionLabel}
+                </button>
+              )}
+            {onClearAllFilters && (
+              <button
+                type="button"
+                onClick={onClearAllFilters}
+                data-testid="empty-reset-all-btn"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>重設全部條件</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -104,10 +152,13 @@ export function RestaurantList({
           const mealRange = getEffectiveMealRange(restaurant);
           const priceLabel = formatRestaurantPrice(restaurant);
           const cuisineLabels = getRestaurantCuisineLabels(restaurant);
-          const openingEval = evaluateOpeningStatus({
-            operatingStatus: restaurant.operatingStatus,
-            openingHours: restaurant.openingHours,
-          });
+          const openingEval = evaluateOpeningStatus(
+            {
+              operatingStatus: restaurant.operatingStatus,
+              openingHours: restaurant.openingHours,
+            },
+            now,
+          );
 
           return (
             <article

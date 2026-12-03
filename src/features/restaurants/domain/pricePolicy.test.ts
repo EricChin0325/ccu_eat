@@ -98,22 +98,59 @@ describe('In-Store Actual Price Policy (pricePolicy.ts)', () => {
       typicalMealPrice: null,
     };
 
+    const crossThresholdVerified = {
+      pricing: {
+        currency: 'TWD' as const,
+        typicalMealRange: {
+          min: 80,
+          max: 120,
+          isEstimated: false,
+          priceSource: 'field_menu_photo' as const,
+        },
+      },
+      typicalMealPrice: null,
+    };
+    const sameMaxHigherMin = {
+      pricing: {
+        currency: 'TWD' as const,
+        typicalMealRange: {
+          min: 100,
+          max: 120,
+          isEstimated: false,
+          priceSource: 'official_store_menu' as const,
+        },
+      },
+      typicalMealPrice: null,
+    };
+
     // Unknown and delivery prices NEVER match any budget filter or derive 「百元內」
     expect(matchesPublicBudgetFilter(unknownStore, { max: 100 })).toBe(false);
     expect(matchesPublicBudgetFilter(deliveryOnly, { max: 100 })).toBe(false);
     expect(matchesPublicBudgetFilter(cheapVerified, { max: 100 })).toBe(true);
     expect(matchesPublicBudgetFilter(midVerified, { max: 100 })).toBe(false);
 
+    // PO-confirmed upper-bound rule: $80-$120 does NOT match <= $100, DOES match <= $120 and <= $150
+    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 100 })).toBe(false);
+    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 120 })).toBe(true);
+    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 150 })).toBe(true);
+
     expect(canDeriveBudgetTag(unknownStore, 100)).toBe(false);
     expect(canDeriveBudgetTag(deliveryOnly, 100)).toBe(false);
     expect(canDeriveBudgetTag(cheapVerified, 100)).toBe(true);
 
-    // Price sort ALWAYS places unknown/delivery after known prices in both asc and desc
-    const ascSorted = [unknownStore, midVerified, deliveryOnly, cheapVerified].sort((a, b) =>
-      compareRestaurantsByPublicPrice(a, b, 'asc'),
-    );
+    // Price sort ALWAYS places unknown/delivery after known prices, sorts by max then min tie-break
+    const ascSorted = [
+      unknownStore,
+      midVerified,
+      sameMaxHigherMin,
+      deliveryOnly,
+      crossThresholdVerified,
+      cheapVerified,
+    ].sort((a, b) => compareRestaurantsByPublicPrice(a, b, 'asc'));
     expect(ascSorted[0]).toBe(cheapVerified);
-    expect(ascSorted[1]).toBe(midVerified);
+    expect(ascSorted[1]).toBe(crossThresholdVerified);
+    expect(ascSorted[2]).toBe(sameMaxHigherMin);
+    expect(ascSorted[3]).toBe(midVerified);
 
     const descSorted = [unknownStore, cheapVerified, deliveryOnly, midVerified].sort((a, b) =>
       compareRestaurantsByPublicPrice(a, b, 'desc'),

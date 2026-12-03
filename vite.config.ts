@@ -17,6 +17,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          react: ['react', 'react-dom'],
           maplibre: ['maplibre-gl'],
           router: ['react-router'],
         },

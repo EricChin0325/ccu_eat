@@ -9,8 +9,7 @@ import {
   useState,
   type TransitionEvent,
 } from 'react';
-import { ChevronLeft, ChevronRight, List, Map as MapIcon, UtensilsCrossed } from 'lucide-react';
-import { Badge } from '@/shared/components/ui/badge';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
@@ -35,8 +34,19 @@ import {
   loadProductionRestaurants,
 } from '@/features/restaurants/data/restaurantRepository';
 import type { CampusZone } from '@/features/restaurants/data/schema';
+import {
+  classifyEmptySearchReason,
+  cloneSearchState,
+  computeAvailableCuisineTaxonomy,
+  createDefaultSearchState,
+  filterAndSortRestaurants,
+  hasAnyActiveSearchOrFilter,
+  type RestaurantSearchState,
+} from '@/features/restaurants/domain/searchEngine';
 import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreviewCard';
 import { RestaurantList } from '@/features/restaurants/components/RestaurantList';
+import { FilterModal } from '@/features/search/FilterModal';
+import { SearchControlBar } from '@/features/search/SearchControlBar';
 
 export type { HomeViewMode };
 
@@ -57,6 +67,12 @@ export function HomePage({ theme }: HomePageProps) {
   const initialSnapshot = useMemo(() => getHomeViewSnapshot(), []);
 
   const [viewMode, setViewModeState] = useState<HomeViewMode>(initialSnapshot.viewMode);
+  const [searchState, setSearchStateInternal] = useState<RestaurantSearchState>(() =>
+    cloneSearchState(initialSnapshot.searchState),
+  );
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
+
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
   const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
   const [mobilePreviewState, dispatchPreviewTransition] = useReducer(
@@ -68,12 +84,31 @@ export function HomePage({ theme }: HomePageProps) {
   const mapViewportRef = useRef<MapViewport>(initialSnapshot.viewport);
   const desktopListScrollRef = useRef<HTMLDivElement | null>(null);
   const mobilePreviewRef = useRef<HTMLDivElement | null>(null);
+  const filterButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mobilePreviewHeight, setMobilePreviewHeight] = useState<number>(188);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const [mainHeight, setMainHeight] = useState<number>(() =>
-    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 57) : 755,
+    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 90) : 722,
   );
+
+  // Periodic 60s + tab visibility/focus refresh so 「目前營業中」 stays accurate in real time
+  useEffect(() => {
+    const refreshNow = () => setNowTick(new Date());
+    const intervalId = window.setInterval(refreshNow, 60_000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNow();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', refreshNow);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', refreshNow);
+    };
+  }, []);
 
   useEffect(() => {
     const el = mainRef.current;
@@ -179,9 +214,67 @@ export function HomePage({ theme }: HomePageProps) {
     updateHomeViewSnapshot({ viewMode: nextMode });
   }, []);
 
+  const handleSearchStateChange = useCallback((next: RestaurantSearchState) => {
+    const cloned = cloneSearchState(next);
+    setSearchStateInternal(cloned);
+    updateHomeViewSnapshot({ searchState: cloned });
+  }, []);
+
+  const handleResetAllFilters = useCallback(() => {
+    handleSearchStateChange(createDefaultSearchState());
+  }, [handleSearchStateChange]);
+
+  const handleApplyRelaxPatch = useCallback((patch: Partial<RestaurantSearchState>) => {
+    setSearchStateInternal((prev) => {
+      const next = cloneSearchState({ ...prev, ...patch });
+      updateHomeViewSnapshot({ searchState: next });
+      return next;
+    });
+  }, []);
+
+  // Single Source of Truth shared across CampusMap, MobileBottomSheet, Desktop List, and counters
+  const filteredRestaurants = useMemo(
+    () => filterAndSortRestaurants(dataset.restaurants, searchState, nowTick),
+    [dataset.restaurants, searchState, nowTick],
+  );
+
+  const availableCuisines = useMemo(
+    () =>
+      computeAvailableCuisineTaxonomy(
+        dataset.restaurants,
+        searchState.selectedCuisineSubcategories,
+      ),
+    [dataset.restaurants, searchState.selectedCuisineSubcategories],
+  );
+
+  const isFiltered = useMemo(() => hasAnyActiveSearchOrFilter(searchState), [searchState]);
+
+  const emptyDiagnostic = useMemo(
+    () =>
+      filteredRestaurants.length === 0
+        ? classifyEmptySearchReason(dataset.restaurants, searchState, nowTick)
+        : null,
+    [dataset.restaurants, filteredRestaurants.length, nowTick, searchState],
+  );
+
+  // If currently selected restaurant is filtered out, safely clear selection & close QuickPreview
+  useEffect(() => {
+    if (!selectedId) return;
+    const stillMatches = filteredRestaurants.some((item) => item.id === selectedId);
+    if (!stillMatches) {
+      setSelectedId(null);
+      setSelectionOrigin(null);
+      updateHomeViewSnapshot({ selectedRestaurantId: null });
+      dispatchPreviewTransition({
+        type: 'CLOSE',
+        reducedMotion: prefersReducedMotion,
+      });
+    }
+  }, [filteredRestaurants, prefersReducedMotion, selectedId]);
+
   const selectedRestaurant = useMemo(
-    () => dataset.restaurants.find((item) => item.id === selectedId) ?? null,
-    [dataset.restaurants, selectedId],
+    () => filteredRestaurants.find((item) => item.id === selectedId) ?? null,
+    [filteredRestaurants, selectedId],
   );
 
   // Kept mounted across `opening`, `open`, and `closing` so exit slide-down animation completes cleanly
@@ -318,59 +411,24 @@ export function HomePage({ theme }: HomePageProps) {
       data-testid="home-page"
       data-view-mode={viewMode}
       data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
+      data-filtered-count={String(filteredRestaurants.length)}
     >
-      {/* Clean Minimalist Apple-style Top Bar */}
-      <header className="glass-surface pt-safe z-30 shrink-0 border-b border-line-subtle">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-fg shadow-[var(--shadow-xs)]">
-              <UtensilsCrossed className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink sm:text-base">
-                  中正吃什麼？
-                </h1>
-                {dataset.isUsingMockDataset && (
-                  <Badge variant="warning" className="px-2 py-0.5 text-[10px]">
-                    測試原型
-                  </Badge>
-                )}
-              </div>
-              <p className="hidden truncate text-[11px] text-ink-muted sm:block">
-                CCU Eats・中正大學生活圈美食探索
-              </p>
-            </div>
-          </div>
+      {/* Semantic page title preserved for screen readers without occupying visual banner space */}
+      <h1 className="sr-only">中正吃什麼？｜CCU Eats 中正大學周邊美食探索</h1>
 
-          {/* Desktop subtle panel mode control */}
-          {isDesktop && (
-            <div className="flex items-center gap-1.5" data-testid="desktop-view-controls">
-              {viewMode === 'list' ? (
-                <button
-                  type="button"
-                  onClick={() => setViewMode('split')}
-                  data-testid="desktop-return-map-btn"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle"
-                >
-                  <MapIcon className="h-3.5 w-3.5 text-brand" />
-                  <span>返回地圖檢視</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  data-testid="desktop-expand-list-btn"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink-secondary shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle hover:text-ink"
-                >
-                  <List className="h-3.5 w-3.5" />
-                  <span>展開全清單</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
+      {/* Compact Top Search & Single-line Quick Filter Bar (replaces legacy standalone brand banner) */}
+      <SearchControlBar
+        searchState={searchState}
+        onSearchStateChange={handleSearchStateChange}
+        onResetAll={handleResetAllFilters}
+        availableCuisines={availableCuisines}
+        isDesktop={isDesktop}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        isFilterModalOpen={isFilterModalOpen}
+        onOpenFilterModal={() => setIsFilterModalOpen(true)}
+        filterButtonRef={filterButtonRef}
+      />
 
       {/* Main Content Area: Mobile = Full-bleed Map + Draggable Bottom Sheet; Desktop = Collapsible Split Drawer */}
       <main
@@ -400,7 +458,7 @@ export function HomePage({ theme }: HomePageProps) {
             }
           >
             <LazyCampusMap
-              restaurants={dataset.restaurants}
+              restaurants={filteredRestaurants}
               landmarks={landmarks}
               diningZones={diningZones}
               selectedRestaurantId={selectedId}
@@ -452,7 +510,9 @@ export function HomePage({ theme }: HomePageProps) {
             mode={viewMode}
             onModeChange={setViewMode}
             containerHeight={mainHeight}
-            restaurantCount={dataset.restaurants.length}
+            restaurantCount={filteredRestaurants.length}
+            totalCount={dataset.restaurants.length}
+            isFiltered={isFiltered}
             hasSelection={Boolean(selectedRestaurant)}
             isTemporarilyHidden={isSheetTemporarilyHidden}
             previewPhase={mobilePreviewState.phase}
@@ -461,12 +521,16 @@ export function HomePage({ theme }: HomePageProps) {
             onScrollTopChange={handleListScrollTopChange}
           >
             <RestaurantList
-              restaurants={dataset.restaurants}
+              restaurants={filteredRestaurants}
               selectedRestaurantId={selectedId}
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
               isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
+              now={nowTick}
+              emptyDiagnostic={emptyDiagnostic}
+              onClearAllFilters={handleResetAllFilters}
+              onApplyRelaxPatch={handleApplyRelaxPatch}
             />
           </MobileBottomSheet>
         )}
@@ -518,7 +582,9 @@ export function HomePage({ theme }: HomePageProps) {
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  中正周邊清單（{dataset.restaurants.length}）
+                  {isFiltered
+                    ? `篩選結果（${filteredRestaurants.length} / ${dataset.restaurants.length}）`
+                    : `中正周邊清單（${filteredRestaurants.length}）`}
                 </span>
                 {dataset.isUsingMockDataset && (
                   <span className="text-[11px] text-warning">皆為模擬測試點位</span>
@@ -546,12 +612,16 @@ export function HomePage({ theme }: HomePageProps) {
               )}
             >
               <RestaurantList
-                restaurants={dataset.restaurants}
+                restaurants={filteredRestaurants}
                 selectedRestaurantId={selectedId}
                 onSelectRestaurant={handleListSelect}
                 layout={viewMode === 'list' ? 'grid' : 'column'}
                 warnings={dataset.warnings}
                 isVisible
+                now={nowTick}
+                emptyDiagnostic={emptyDiagnostic}
+                onClearAllFilters={handleResetAllFilters}
+                onApplyRelaxPatch={handleApplyRelaxPatch}
               />
             </div>
 
@@ -565,6 +635,18 @@ export function HomePage({ theme }: HomePageProps) {
           </section>
         )}
       </main>
+
+      {/* Fullscreen Mobile Filter Overlay / Centered Desktop Filter Dialog */}
+      <FilterModal
+        isOpen={isFilterModalOpen}
+        isDesktop={isDesktop}
+        appliedState={searchState}
+        allRestaurants={dataset.restaurants}
+        now={nowTick}
+        onApply={handleSearchStateChange}
+        onClose={() => setIsFilterModalOpen(false)}
+        returnFocusRef={filterButtonRef}
+      />
     </div>
   );
 }

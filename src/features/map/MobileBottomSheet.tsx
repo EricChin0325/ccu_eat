@@ -16,6 +16,8 @@ interface MobileBottomSheetProps {
   onModeChange: (nextMode: HomeViewMode) => void;
   containerHeight: number;
   restaurantCount: number;
+  totalCount?: number;
+  isFiltered?: boolean;
   hasSelection: boolean;
   /** Temporarily hides the sheet off-screen while QuickPreviewCard is active, preserving `mode` & scrollTop. */
   isTemporarilyHidden?: boolean;
@@ -46,6 +48,8 @@ export function MobileBottomSheet({
   onModeChange,
   containerHeight,
   restaurantCount,
+  totalCount,
+  isFiltered = false,
   hasSelection,
   isTemporarilyHidden = false,
   previewPhase = 'closed',
@@ -343,7 +347,11 @@ export function MobileBottomSheet({
         {mode === 'map' && (
           <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
             <ChevronUp className="h-3.5 w-3.5 text-ink-muted" />
-            <span>探索中正周邊 {restaurantCount} 間餐廳</span>
+            <span>
+              {isFiltered
+                ? `找到 ${restaurantCount} 間符合條件的餐廳`
+                : `探索中正周邊 ${restaurantCount} 間餐廳`}
+            </span>
           </div>
         )}
 
@@ -353,7 +361,9 @@ export function MobileBottomSheet({
             className="mt-1.5 flex w-full items-center justify-between"
           >
             <span className="text-xs font-semibold text-ink">
-              中正周邊清單（{restaurantCount}）
+              {isFiltered && typeof totalCount === 'number'
+                ? `篩選結果（${restaurantCount} / ${totalCount}）`
+                : `中正周邊清單（${restaurantCount}）`}
             </span>
             <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-ink-muted">
               <ChevronDown className="h-3.5 w-3.5" />

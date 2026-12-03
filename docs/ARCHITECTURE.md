@@ -150,10 +150,11 @@ ccu_eat/
 │   ├── app/                      # 應用程式進入點、Router、Theme Provider
 │   ├── features/
 │   │   ├── map/                  # 懶載入 MapLibre 封裝、極簡樣式、WebGL 精靈、homeViewState
+│   │   ├── search/               # 精簡搜尋／單行快速篩選列、全螢幕草稿態篩選面板與 340ms 轉場狀態機
 │   │   ├── restaurants/
-│   │   │   ├── components/       # 清單、快速預覽與詳情頁模組（detail/*含 Lightbox）
-│   │   │   ├── data/             # Zod 正式 Schema、tagDictionary、單例快取 Repository
-│   │   │   └── domain/           # 純函式引擎（生活圈分類、跨午夜營業、90天新鮮度、驗證與匯入）
+│   │   │   ├── components/       # 清單（含 5 類誠實空結果診斷）、快速預覽與詳情頁模組（detail/* 含 Lightbox）
+│   │   │   ├── data/             # Zod 正式 Schema、cuisineTaxonomy、tagDictionary、單例快取 Repository
+│   │   │   └── domain/           # 純函式引擎（搜尋與階層式篩選排序 searchEngine、店內實價政策、生活圈分類、跨午夜營業、90 天新鮮度、驗證與匯入）
 │   │   └── preferences/          # 本機偏好、收藏與同意紀錄（Week 5）
 │   ├── shared/
 │   │   ├── components/ui/        # shadcn/ui 基礎元件

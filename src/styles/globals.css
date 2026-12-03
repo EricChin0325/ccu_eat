@@ -171,6 +171,16 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Single-line horizontally scrollable quick-filter bar without visible scrollbar clutter */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* MapLibre GL Controls harmonized with Apple x Airbnb Design Tokens (attribution always visible) */
 .maplibregl-ctrl-group {
   background-color: var(--surface-glass) !important;
