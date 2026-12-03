@@ -1,6 +1,12 @@
 import type ExcelJS from 'exceljs';
 import type { DiningZone, Restaurant, TagProvenance } from '../data/schema.ts';
-import { TAG_DICTIONARY_METADATA, type ControlledTagCategory } from '../data/tagDictionary.ts';
+import {
+  CORE_NON_CUISINE_TAGS,
+  TAG_DICTIONARY_METADATA,
+  type ControlledTagCategory,
+  type CuisineTagId,
+  type FeatureTagId,
+} from '../data/tagDictionary.ts';
 import { validateRestaurantDataset } from './dataValidator.ts';
 import { buildCcuEatsWorkbook } from './excelExporter.ts';
 import { planExcelWorkbookImport, type ExcelImportPlan } from './excelImporter.ts';
@@ -15,17 +21,20 @@ import {
   type CandidateRestaurantEntry,
   type PendingCandidatesFile,
 } from './excelSchema.ts';
-import { getTagMatrixColKey } from './fieldworkExporter.ts';
 import {
   FIELDWORK_DEMO_ROW_MARKER,
-  FIELDWORK_FORMAT_VERSION,
   FIELDWORK_PHOTO_FILENAME_RE,
   FIELDWORK_SHEET_NAMES,
+  SUPPORTED_FIELDWORK_FORMAT_VERSIONS,
   enumOperatingStatusToZh,
   enumPriceSourceToZh,
   enumZoneToZh,
+  formatOfficialCuisinesZh,
+  getCoreFeatureHeaderLabel,
+  getTagMatrixColKey,
   normalizeFieldworkHeader,
   parseFieldworkCellAction,
+  parseZhCuisineParents,
   zhOperatingStatusToEnum,
   zhPhotoLicenseToEnum,
   zhPhotoTypeToEnum,
@@ -97,6 +106,8 @@ export interface FieldworkManualReviewItem {
     | 'verified_tag_downgrade'
     | 'candidate_promotion'
     | 'tag_proposal'
+    | 'po_tag_decision'
+    | 'cuisine_subcategory_proposal'
     | 'photo_review'
     | 'merge_conflict';
   target: string;
@@ -267,14 +278,22 @@ function getBaselineCandidateRow(c: CandidateRestaurantEntry): Record<string, st
 }
 
 function getTagHeaderName(cat: ControlledTagCategory, label: string): string {
-  const grp = cat === 'cuisine' ? '料理類型' : cat === 'flavor' ? '口味特色' : '用餐情境';
+  const grp =
+    cat === 'cuisine'
+      ? '料理類型'
+      : cat === 'flavor'
+        ? '口味特色'
+        : cat === 'occasion'
+          ? '用餐情境'
+          : '學生需求';
   return `[${grp}] ${label}`;
 }
 
 function restaurantHasTag(r: Restaurant, cat: ControlledTagCategory, tagId: string): boolean {
   if (cat === 'cuisine') return r.tags?.cuisines.includes(tagId as never) ?? false;
   if (cat === 'flavor') return r.tags?.flavors.includes(tagId as never) ?? false;
-  return r.tags?.occasions.includes(tagId as never) ?? false;
+  if (cat === 'occasion') return r.tags?.occasions.includes(tagId as never) ?? false;
+  return r.tags?.features?.includes(tagId as never) ?? false;
 }
 
 const EDITABLE_S1_FIELDS = [
@@ -300,11 +319,13 @@ const EDITABLE_S1_FIELDS = [
 ] as const;
 
 /**
- * Safely converts one or more student-edited `CCU_Eats_人工資料蒐集版.xlsx` workbooks:
+ * Safely converts one or more student-edited `CCU_Eats_人工資料蒐集版.xlsx` workbooks (v1.0.0 & v1.1.0):
  * 1. Verifies export version & dataHash (blocks stale overwrites unless explicitly overridden).
  * 2. Performs deterministic 3-way multi-workbook merge against baseline (detects same-field conflicts).
  * 3. Applies strict In-Store Price Policy, natural-language hours parsing (with manual review fallback),
- *    tag matrix 4-state semantics, tag proposal guardrails, duplicate detection, and photo/menu intake.
+ *    streamlined multi-value cuisines + 10 core feature tags (preserving legacy tags!),
+ *    same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`), tag proposal/PO decision workflow,
+ *    duplicate detection, and photo/menu intake.
  * 4. Runs the resulting data through the existing Engineering Excel importer Dry-run & Data Validator!
  */
 export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): FieldworkConversionResult {
@@ -340,7 +361,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       hashMatched,
     });
 
-    if (formatVersion && formatVersion !== FIELDWORK_FORMAT_VERSION) {
+    if (formatVersion && !SUPPORTED_FIELDWORK_FORMAT_VERSIONS.includes(formatVersion)) {
       errors.push({
         severity: 'error',
         code: 'FIELDWORK_VERSION_MISMATCH',
@@ -348,7 +369,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         sheet: FIELDWORK_SHEET_NAMES.GUIDE,
         row: 2,
         target: 'fieldworkFormatVersion',
-        message: `人工版格式版本 (${formatVersion}) 與預期 (${FIELDWORK_FORMAT_VERSION}) 不符，請重新執行 pnpm export:data:fieldwork`,
+        message: `人工版格式版本 (${formatVersion}) 不在支援清單 (${SUPPORTED_FIELDWORK_FORMAT_VERSIONS.join(', ')})，請重新執行 pnpm export:data:fieldwork`,
       });
     }
 
@@ -1212,21 +1233,239 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
     }
   }
 
-  // 5. Process Sheet 2 (02_餐廳特色 — 27 Official Tag Matrix with 3-Way Multi-Workbook Merge!)
+  // Build lookup map of store name -> stableId (including newly added candidates from Step 4!)
+  const storeNameLookupForFeatures = new Map<string, string[]>();
+  const registerFeatureLookupName = (raw: string, id: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const arr = storeNameLookupForFeatures.get(trimmed) ?? [];
+    if (!arr.includes(id)) arr.push(id);
+    storeNameLookupForFeatures.set(trimmed, arr);
+  };
+  for (const r of mergedRestaurants) {
+    registerFeatureLookupName(r.name, r.id);
+    if (r.displayName) registerFeatureLookupName(r.displayName, r.id);
+  }
+  for (const c of mergedCandidatesFile.candidates) {
+    if (c.candidateId) registerFeatureLookupName(c.name, c.candidateId);
+  }
+
+  // 5. Process Sheet 2 (02_餐廳特色 — supports both v1.1.0 streamlined 10 core features + multi-value cuisines AND legacy v1.0.0 27-col matrix!)
   const tagEditsByTarget = new Map<string, Map<string, FieldEdit[]>>();
+  const cuisineEditsByTarget = new Map<string, FieldEdit[]>();
+  const vacationBasisByTarget = new Map<string, { workbookLabel: string; value: string }>();
+  const tagNoteByTarget = new Map<string, { workbookLabel: string; value: string }>();
+
+  // Pre-build accepted header lookup for every official tag (v1.1.0 core header + legacy v1.0.0 header)
+  const tagHeadersByKey = new Map<string, string[]>();
+  for (const tag of TAG_DICTIONARY_METADATA) {
+    const key = `${tag.category}:${tag.tagId}`;
+    const headers = [getTagHeaderName(tag.category, tag.label)];
+    if (CORE_NON_CUISINE_TAGS.some((c) => c.category === tag.category && c.tagId === tag.tagId)) {
+      const coreHeader = getCoreFeatureHeaderLabel(tag);
+      if (!headers.includes(coreHeader)) headers.unshift(coreHeader);
+    }
+    tagHeadersByKey.set(key, headers);
+  }
+
   for (const wbItem of input.workbooks) {
     const ws2 = wbItem.workbook.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES);
     const rows = readFieldworkRows(ws2);
     for (const row of rows) {
-      const stableId = extractExcelCellText(row.cells['系統識別碼']);
-      if (!stableId) continue;
-      const prod = mergedById.get(stableId);
-      if (!prod) continue; // Candidate tags recorded for future promotion review
+      const explicitStableId = extractExcelCellText(row.cells['系統識別碼']);
+      const rowName = extractExcelCellText(row.cells['餐廳名稱']);
+      let resolvedId = explicitStableId;
 
+      // Support newly added stores (or name-matched rows) in the SAME workbook!
+      if (!resolvedId && rowName) {
+        const matched = storeNameLookupForFeatures.get(rowName) ?? [];
+        if (matched.length === 1) {
+          resolvedId = matched[0]!;
+        } else if (matched.length === 0) {
+          warnings.push({
+            severity: 'warning',
+            code: 'FEATURE_RESTAURANT_NOT_FOUND',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+            row: row.rowNumber,
+            target: rowName,
+            message: `02_餐廳特色中的「${rowName}」在 01_餐廳總表找不到對應店家，請先確認店名一致`,
+          });
+          continue;
+        } else {
+          warnings.push({
+            severity: 'warning',
+            code: 'FEATURE_AMBIGUOUS_RESTAURANT',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+            row: row.rowNumber,
+            target: rowName,
+            message: `02_餐廳特色中的「${rowName}」對應多筆紀錄，請人工確認歸屬`,
+          });
+          continue;
+        }
+      }
+      if (!resolvedId) continue;
+
+      const prod = mergedById.get(resolvedId);
+      const cand = candById.get(resolvedId);
+      const targetDisplayName = prod?.name ?? cand?.name ?? rowName;
+      if (!prod && !cand) continue;
+
+      // Capture optional vacation basis note & general tag note
+      const vacBasis = extractExcelCellText(row.cells['寒暑假營業查證期別與依據']);
+      if (vacBasis) {
+        vacationBasisByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: vacBasis });
+      }
+      const tagNote = extractExcelCellText(row.cells['標籤備註']);
+      if (tagNote) {
+        tagNoteByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: tagNote });
+      }
+
+      // v1.1.0 Multi-value confirmed cuisine parents (`人工確認料理大類（可多選）`)
+      const cuisineParentsAct = parseFieldworkCellAction(row.cells['人工確認料理大類（可多選）']);
+      if (prod && cuisineParentsAct.kind !== 'blank') {
+        const baselineCuisineStr = formatOfficialCuisinesZh(
+          (prod.tags?.cuisines ?? []) as CuisineTagId[],
+        );
+        if (cuisineParentsAct.kind === 'value' && cuisineParentsAct.value !== baselineCuisineStr) {
+          const list = cuisineEditsByTarget.get(resolvedId) ?? [];
+          list.push({
+            workbookLabel: wbItem.label,
+            rowNumber: row.rowNumber,
+            kind: 'value',
+            value: cuisineParentsAct.value,
+          });
+          cuisineEditsByTarget.set(resolvedId, list);
+        } else if (cuisineParentsAct.kind === 'clear' && baselineCuisineStr !== '') {
+          const list = cuisineEditsByTarget.get(resolvedId) ?? [];
+          list.push({
+            workbookLabel: wbItem.label,
+            rowNumber: row.rowNumber,
+            kind: 'clear',
+            value: '[CLEAR]',
+          });
+          cuisineEditsByTarget.set(resolvedId, list);
+        }
+      }
+
+      // v1.1.0 Optional cuisine subcategory input (`人工確認細分類（選填／提案）`) -> NEVER auto-write unapproved subcategory IDs to production JSON; route to review queue!
+      const subcatRaw = extractExcelCellText(row.cells['人工確認細分類（選填／提案）']);
+      if (subcatRaw) {
+        manualReviewItems.push({
+          kind: 'cuisine_subcategory_proposal',
+          target: targetDisplayName,
+          workbookLabel: wbItem.label,
+          summary: `人工填寫細分類參考「${subcatRaw}」（待階層式料理字典經 PO 核准後寫入正式細分類欄位）`,
+          rawInput: subcatRaw,
+        });
+      }
+
+      // If this row belongs to a candidate (existing OR newly added in Step 4!), capture draft fieldwork tags!
+      if (cand) {
+        const draftCuisines =
+          cuisineParentsAct.kind === 'value'
+            ? cuisineParentsAct.value
+                .split(/[、,，|｜\n]/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [];
+        const draftSubcats = subcatRaw
+          ? subcatRaw
+              .split(/[、,，|｜\n]/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [];
+        const draftFeatures: string[] = [];
+
+        for (const tag of CORE_NON_CUISINE_TAGS) {
+          const key = `${tag.category}:${tag.tagId}`;
+          const headers = tagHeadersByKey.get(key) ?? [];
+          let rawText = '';
+          for (const h of headers) {
+            if (h in row.cells) {
+              rawText = extractExcelCellText(row.cells[h]);
+              if (rawText) break;
+            }
+          }
+          if (!rawText) continue;
+          if (!['有', '無', '待確認', '不適用'].includes(rawText)) {
+            errors.push({
+              severity: 'error',
+              code: 'INVALID_TAG_MATRIX_VALUE',
+              workbookLabel: wbItem.label,
+              sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+              row: row.rowNumber,
+              target: `${cand.name}.${headers[0] ?? key}`,
+              message: `標籤矩陣僅允許「有 / 無 / 待確認 / 不適用」（收到：${rawText}）`,
+            });
+            continue;
+          }
+          if (rawText === '有') {
+            draftFeatures.push(key);
+            if (key === 'feature:open_during_vacations' && !vacBasis && !tagNote) {
+              warnings.push({
+                severity: 'warning',
+                code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
+                workbookLabel: wbItem.label,
+                sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+                row: row.rowNumber,
+                target: `${cand.name}.寒暑假營業`,
+                message: `「${cand.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填年度與寒／暑假期間依據`,
+              });
+            }
+          }
+        }
+
+        const hasAnyDraft =
+          draftCuisines.length > 0 ||
+          draftSubcats.length > 0 ||
+          draftFeatures.length > 0 ||
+          Boolean(vacBasis) ||
+          Boolean(tagNote);
+
+        if (hasAnyDraft) {
+          const prevDraft = cand.fieldworkDraftTags ?? {};
+          const nextDraft = {
+            cuisines: draftCuisines.length > 0 ? draftCuisines : (prevDraft.cuisines ?? []),
+            subcategories: draftSubcats.length > 0 ? draftSubcats : (prevDraft.subcategories ?? []),
+            features: Array.from(new Set([...(prevDraft.features ?? []), ...draftFeatures])),
+            vacationNote: vacBasis || prevDraft.vacationNote || null,
+            note: tagNote || prevDraft.note || null,
+          };
+          if (JSON.stringify(prevDraft) !== JSON.stringify(nextDraft)) {
+            cand.fieldworkDraftTags = nextDraft;
+            updatedCandidateIds.add(resolvedId);
+            diffs.push({
+              category: 'candidate_update',
+              targetId: resolvedId,
+              targetName: cand.name,
+              field: 'fieldworkDraftTags',
+              oldValue: prevDraft,
+              newValue: nextDraft,
+              sourceWorkbook: wbItem.label,
+            });
+          }
+        }
+        continue;
+      }
+
+      if (!prod) continue;
+
+      // Production restaurant: collect edits for any present tag column (supports v1.1.0 10 core cols AND legacy v1.0.0 27 cols; omitted legacy cols are NEVER touched!)
       for (const tag of TAG_DICTIONARY_METADATA) {
-        const header = getTagHeaderName(tag.category, tag.label);
-        const rawText = extractExcelCellText(row.cells[header]);
-        if (!rawText) continue; // Blank = NO-OP!
+        const key = `${tag.category}:${tag.tagId}`;
+        const headers = tagHeadersByKey.get(key) ?? [];
+        let matchedHeader: string | null = null;
+        let rawText = '';
+        for (const h of headers) {
+          if (h in row.cells) {
+            matchedHeader = h;
+            rawText = extractExcelCellText(row.cells[h]);
+            break;
+          }
+        }
+        if (!matchedHeader || !rawText) continue; // Missing column or blank cell = strictly NO-OP (preserves legacy tags!)
 
         const hadTag = restaurantHasTag(prod, tag.category, tag.tagId);
         const baselineVal = hadTag ? '有' : '';
@@ -1239,17 +1478,16 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             workbookLabel: wbItem.label,
             sheet: FIELDWORK_SHEET_NAMES.FEATURES,
             row: row.rowNumber,
-            target: `${prod.name}.${header}`,
+            target: `${prod.name}.${matchedHeader}`,
             message: `標籤矩陣僅允許「有 / 無 / 待確認 / 不適用」（收到：${rawText}）`,
           });
           continue;
         }
 
-        const key = `${tag.category}:${tag.tagId}`;
-        let tMap = tagEditsByTarget.get(stableId);
+        let tMap = tagEditsByTarget.get(resolvedId);
         if (!tMap) {
           tMap = new Map();
-          tagEditsByTarget.set(stableId, tMap);
+          tagEditsByTarget.set(resolvedId, tMap);
         }
         const arr = tMap.get(key) ?? [];
         arr.push({
@@ -1264,6 +1502,94 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
   }
 
   let tagChanges = 0;
+
+  // Apply multi-value confirmed cuisine parent edits (with 3-way conflict check)
+  for (const [stableId, edits] of cuisineEditsByTarget.entries()) {
+    const prod = mergedById.get(stableId);
+    if (!prod) continue;
+    const uniqueVals = new Set(edits.map((e) => `${e.kind}:${e.value}`));
+    if (uniqueVals.size > 1) {
+      conflicts.push({
+        targetId: stableId,
+        targetName: prod.name,
+        sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+        field: '人工確認料理大類（可多選）',
+        baselineValue: formatOfficialCuisinesZh((prod.tags?.cuisines ?? []) as CuisineTagId[]),
+        entries: edits.map((e) => ({ workbookLabel: e.workbookLabel, value: e.value })),
+        reason: `多份工作簿對「${prod.name}」之料理大類填寫不一致，已停止自動合併`,
+      });
+      errors.push({
+        severity: 'error',
+        code: 'MULTI_WORKBOOK_CONFLICT',
+        workbookLabel: edits.map((e) => e.workbookLabel).join(' vs. '),
+        sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+        row: edits[0]!.rowNumber,
+        target: `${prod.name}.人工確認料理大類（可多選）`,
+        message: `多份工作簿對「${prod.name}」之料理大類修改衝突，已停止自動合併`,
+      });
+      continue;
+    }
+
+    const edit = edits[0]!;
+    if (!prod.tags) prod.tags = { cuisines: [], flavors: [], occasions: [] };
+    if (edit.kind === 'clear') {
+      diffs.push({
+        category: 'tag_remove',
+        targetId: stableId,
+        targetName: prod.name,
+        field: 'tags.cuisines',
+        oldValue: [...prod.tags.cuisines],
+        newValue: [],
+        sourceWorkbook: edit.workbookLabel,
+      });
+      prod.tags.cuisines = [];
+      prod.cuisineTypes = [];
+      tagChanges += 1;
+      modifiedRestaurantIds.add(stableId);
+    } else {
+      const parsed = parseZhCuisineParents(edit.value);
+      if (parsed.unknownTokens.length > 0) {
+        errors.push({
+          severity: 'error',
+          code: 'INVALID_CUISINE_PARENT',
+          workbookLabel: edit.workbookLabel,
+          sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+          row: edit.rowNumber,
+          target: `${prod.name}.人工確認料理大類（可多選）`,
+          message: `無法辨識料理大類「${parsed.unknownTokens.join('、')}」，請使用正式中文料理大類（例：飯類、麵類、早餐／早午餐、鍋物、台式小吃、炸物、異國料理、飲料、咖啡廳、甜點、健康餐／輕食）`,
+        });
+        continue;
+      }
+      for (const note of parsed.notes) {
+        warnings.push({
+          severity: 'warning',
+          code: 'CUISINE_COMPOSITE_PARENT_NOTE',
+          workbookLabel: edit.workbookLabel,
+          sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+          row: edit.rowNumber,
+          target: `${prod.name}.人工確認料理大類（可多選）`,
+          message: note,
+        });
+      }
+      if (JSON.stringify(prod.tags.cuisines) !== JSON.stringify(parsed.ids)) {
+        diffs.push({
+          category: 'tag_add',
+          targetId: stableId,
+          targetName: prod.name,
+          field: 'tags.cuisines',
+          oldValue: [...prod.tags.cuisines],
+          newValue: [...parsed.ids],
+          sourceWorkbook: edit.workbookLabel,
+        });
+        prod.tags.cuisines = parsed.ids;
+        prod.cuisineTypes = [...parsed.ids];
+        tagChanges += 1;
+        modifiedRestaurantIds.add(stableId);
+      }
+    }
+  }
+
+  // Apply 4-state feature/occasion/flavor/legacy matrix edits
   for (const [stableId, tMap] of tagEditsByTarget.entries()) {
     const prod = mergedById.get(stableId);
     if (!prod) continue;
@@ -1304,14 +1630,41 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       if (!prod.tags.tagMeta) prod.tags.tagMeta = {};
 
       if (edit.value === '有' && !hadTag) {
-        if (cat === 'cuisine') prod.tags.cuisines.push(tagId as never);
-        else if (cat === 'flavor') prod.tags.flavors.push(tagId as never);
-        else prod.tags.occasions.push(tagId as never);
+        if (cat === 'cuisine') {
+          prod.tags.cuisines.push(tagId as never);
+          if (!prod.cuisineTypes.includes(tagId)) prod.cuisineTypes.push(tagId);
+        } else if (cat === 'flavor') {
+          prod.tags.flavors.push(tagId as never);
+        } else if (cat === 'occasion') {
+          prod.tags.occasions.push(tagId as never);
+        } else {
+          if (!prod.tags.features) prod.tags.features = [];
+          prod.tags.features.push(tagId as FeatureTagId);
+        }
+
+        const vacNote =
+          tagKey === 'feature:open_during_vacations'
+            ? (vacationBasisByTarget.get(stableId)?.value ?? null)
+            : null;
+        const generalNote = tagNoteByTarget.get(stableId)?.value ?? null;
+
+        if (tagKey === 'feature:open_during_vacations' && !vacNote && !generalNote) {
+          warnings.push({
+            severity: 'warning',
+            code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
+            workbookLabel: edit.workbookLabel,
+            sheet: FIELDWORK_SHEET_NAMES.FEATURES,
+            row: edit.rowNumber,
+            target: `${prod.name}.寒暑假營業`,
+            message: `「${prod.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填對應年度與寒／暑假期間來源（不可永久假設照常營業）`,
+          });
+        }
+
         prod.tags.tagMeta[tagKey] = {
-          source: `人工特色矩陣確認（${edit.workbookLabel}）`,
+          source: `人工特色確認（${edit.workbookLabel}）`,
           verificationStatus: 'field_verified',
           lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
-          note: null,
+          note: vacNote ?? generalNote ?? null,
         };
         diffs.push({
           category: 'tag_add',
@@ -1344,10 +1697,13 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         }
         if (cat === 'cuisine') {
           prod.tags.cuisines = prod.tags.cuisines.filter((x) => x !== tagId);
+          prod.cuisineTypes = prod.cuisineTypes.filter((x) => x !== tagId);
         } else if (cat === 'flavor') {
           prod.tags.flavors = prod.tags.flavors.filter((x) => x !== tagId);
-        } else {
+        } else if (cat === 'occasion') {
           prod.tags.occasions = prod.tags.occasions.filter((x) => x !== tagId);
+        } else if (prod.tags.features) {
+          prod.tags.features = prod.tags.features.filter((x) => x !== tagId);
         }
         diffs.push({
           category: 'tag_remove',
@@ -1361,7 +1717,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         tagChanges += 1;
         modifiedRestaurantIds.add(stableId);
       } else if (edit.value === '待確認' && hadTag) {
-        // Pending confirmation NEVER silently deletes an existing verified tag -> flag for review!
         warnings.push({
           severity: 'warning',
           code: 'VERIFIED_TAG_PENDING_REVIEW',
@@ -1379,7 +1734,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         });
       } else if (edit.value === '不適用') {
         prod.tags.tagMeta[tagKey] = {
-          source: `人工特色矩陣（${edit.workbookLabel}）`,
+          source: `人工特色確認（${edit.workbookLabel}）`,
           verificationStatus: 'field_verified',
           lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
           note: '不適用',
@@ -1399,7 +1754,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
     }
   }
 
-  // 6. Process Sheet 3 (03_標籤管理 — New Proposals & Deprecation Safety)
+  // 6. Process Sheet 3 (03_標籤管理 — New Proposals, Previously Rejected Guardrail, PO Decisions & Deprecation Safety)
   let tagProposals = 0;
   for (const wbItem of input.workbooks) {
     const ws3 = wbItem.workbook.getWorksheet(FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT);
@@ -1409,8 +1764,30 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const tagKey = extractExcelCellText(row.cells['系統標籤代碼']);
       const action = extractExcelCellText(row.cells['人工操作']);
       const group = extractExcelCellText(row.cells['分類']);
+      const poDecision = extractExcelCellText(row.cells['PO審核決定']);
       if (!label) continue;
-      if (tagKey.startsWith('dynamic:')) continue;
+      if (tagKey.startsWith('dynamic:') || tagKey.startsWith('archived:')) continue;
+
+      // PO recorded a decision on a pending cuisine subcategory proposal (`prop-cuisine:*`)
+      if (tagKey.startsWith('prop-cuisine:') && poDecision && poDecision !== '待審核') {
+        tagProposals += 1;
+        diffs.push({
+          category: 'tag_proposal',
+          targetId: tagKey,
+          targetName: label,
+          field: '03_標籤管理.PO審核決定',
+          oldValue: '待審核',
+          newValue: poDecision,
+          sourceWorkbook: wbItem.label,
+        });
+        manualReviewItems.push({
+          kind: 'po_tag_decision',
+          target: `${label} (${tagKey})`,
+          workbookLabel: wbItem.label,
+          summary: `PO 對料理細分類提案「${label}」標記決定為「${poDecision}」，請工程端同步更新正式字典`,
+        });
+        continue;
+      }
 
       // New user-submitted tag proposal (no pre-populated tagKey)
       if (!tagKey && (action === '新增提案' || action === '')) {
@@ -1427,7 +1804,17 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           });
           continue;
         }
-        if (conflict.kind === 'official_exact' || conflict.kind === 'official_synonym') {
+        if (conflict.kind === 'previously_rejected') {
+          warnings.push({
+            severity: 'warning',
+            code: 'TAG_PROPOSAL_PREVIOUSLY_REJECTED',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT,
+            row: row.rowNumber,
+            target: label,
+            message: `提案標籤「${label}」先前已被 PO 駁回（${conflict.matchedRef}），不自動啟用，請於備註說明新理由再請 PO 複審`,
+          });
+        } else if (conflict.kind === 'official_exact' || conflict.kind === 'official_synonym') {
           warnings.push({
             severity: 'warning',
             code: 'TAG_PROPOSAL_OVERLAP',

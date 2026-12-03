@@ -70,7 +70,7 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 | 03 | `03_營業時間` | **雙向回寫** | 支援單日 **3 段以上**（`slot1`–`slot3` + `extraSlots`）、**特殊日期 `specialDates`** 與**臨時休業 `tempClosed`** |
 | 04 | `04_菜單與餐點` | **雙向回寫** | 獨立 `priceSource`（阻擋外送價）、**規格選項 `specOptions`（`大碗:90`）**、**加購選項 `addonOptions`（`加起司:+15`）**、`verificationStatus` 與 `reviewNote` |
 | 05 | `05_餐廳標籤` | **雙向回寫** | 受控標籤關聯＋`tagSource`、`verificationStatus`、`lastVerifiedAt`、`reviewNote`（同步至 `tags.tagMeta`） |
-| 06 | `06_標籤字典` | 提案審核 | 27 個受控標籤定義；提案新標籤設 `status=proposed` 時自動阻擋重複／同義／動態詞（百元內、營業中） |
+| 06 | `06_標籤字典` | 提案審核 | 33 個受控標籤定義（含 `cuisine` / `flavor` / `occasion` / `feature` 與公開角色標註）；提案新標籤設 `status=proposed` 時自動阻擋重複／同義／動態詞（百元內、營業中） |
 | 07 | `07_交通與便利性` | **雙向回寫** | 步行／電動腳踏車／機車 3 種交通方式便利性、停車備註與 `travelSummary` |
 | 08 | `08_照片與授權` | **雙向回寫** | 僅接受 `self_captured` / `official_authorized` / `cc_licensed`；`pending_review` 一律阻斷 |
 | 09 | `09_資料來源` | **雙向回寫** | 同時維護 `provenance.sources`（`recordKind=source_url`，含 `targetField`）與 **`provenance.fieldSources` 欄位層級查證紀錄（`recordKind=field_audit`）** |
@@ -132,28 +132,29 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 
 ---
 
-## 五、防呆與安全機制一覽（`v2.2.0` 強化）
+## 五、防呆與安全機制一覽（`v2.3.0` 強化）
 
 1. **三態儲存格規則**：空白＝不變更；`[CLEAR]`＝清除可空欄位；填新值＝更新。
 2. **版本衝突偵測（`VERSION_CONFLICT`）**：比對 `00_使用說明` 之 `dataHash` 與現行 JSON；背景已有變動時阻斷（確認覆蓋須明確加 `--force-hash`）。
-3. **Schema 版本相容檢查（`SCHEMA_VERSION_MISMATCH`）**：支援 `v2.1.0`（帶升級提醒）與 `v2.2.0`，阻斷過期 `v1.0.0` 舊格式工作簿，避免欄位錯位。
+3. **Schema 版本相容檢查（`SCHEMA_VERSION_MISMATCH`）**：支援 `v2.1.0`、`v2.2.0` 與 `v2.3.0`，阻斷過期 `v1.0.0` 舊格式工作簿，避免欄位錯位。
 4. **產品負責人公開把關（`NEW_RESTAURANT_REQUIRES_PO_APPROVAL`）**：於 `02_餐廳總表` 新增餐廳即使欄位齊全，未填 `poApprovedPublish = Y` 仍自動暫存 `10_候選餐廳`，絕不自動上架。
 5. **防誤刪保護（`ROW_MISSING_PROTECTED`）**：從 Excel 刪除整列不會刪掉 JSON 紀錄；歇業請將 `operatingStatus` 改為 `permanently_closed`。
 6. **人工查證保護（`PROTECTED_FIELD_SKIP`）**：既有 `field_verified` 紀錄（含店內價位與欄位查證）不會被 `web_verified` 或 `unverified` 覆蓋。
-7. **`v2.2.0` 操作強化（Task 002.3-F）**：
+7. **`v2.2.0` / `v2.3.0` 操作強化**：
    - 全部篩選工作表之 AutoFilter 修正為涵蓋完整資料列（`A1:XX<最後資料列>`）。
-   - 預置可編輯空白緩衝列由 25 列擴充至 **50 列**，並套用完整格式、框線與下拉驗證。
+   - 預置可編輯空白緩衝列擴充至 **50 列**，並套用完整格式、框線與下拉驗證。
    - 系統唯讀欄位（`restaurantId`、`candidateId`、`weekday` 等）啟用無密碼軟保護（允許篩選、排序、調整欄寬與新增列，防止誤改識別碼）。
    - 修正 `14_填寫範例` 營業時間範例為合法 Enum `status=verified`。
+   - `05_餐廳標籤` 與 `06_標籤字典` 升級支援 **33 個受控標籤**（含 `feature` 學生與特殊需求分類與 `publicRole` 公開角色標註）。
 
 ---
 
-## 六、學生實地調查專用人工版流程（Task 002.3）
+## 六、學生實地調查專用人工版流程（Task 002.3 驗收修正 `v1.1.0`）
 
-一般學生實地調查請使用繁體中文精簡 6 工作表版本 **`CCU_Eats_人工資料蒐集版.xlsx`**（完整操作示範見 [docs/FIELDWORK_GUIDE.md](./FIELDWORK_GUIDE.md)）：
+一般學生實地調查請使用繁體中文低負擔 6 工作表版本 **`CCU_Eats_人工資料蒐集版.xlsx`**（完整操作示範見 [docs/FIELDWORK_GUIDE.md](./FIELDWORK_GUIDE.md)）：
 
 ```bash
-# 1. 由最新 JSON 匯出學生填寫版（6 工作表：48 店總表、27 正式標籤矩陣、38 待審提案、照片登記、優先進度）
+# 1. 由最新 JSON 匯出學生填寫版 v1.1.0（6 工作表：48 店總表、AI建議 vs 人工確認料理分類＋10核心特色、標籤治理與PO決策、跨表照片登記、Level 1/2/3 進度）
 pnpm export:data:fieldwork
 
 # 2. 回收單份或多份學生填寫後工作簿，執行安全轉換、三方多人合併衝突檢查與工程版 Importer Dry-run

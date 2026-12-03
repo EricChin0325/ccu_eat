@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { MenuItem, Restaurant, SpecialDateHours, TimeSlot } from '../data/schema.ts';
 
-export const EXCEL_SCHEMA_VERSION = '2.2.0';
-export const SUPPORTED_EXCEL_SCHEMA_VERSIONS: readonly string[] = ['2.1.0', '2.2.0'];
+export const EXCEL_SCHEMA_VERSION = '2.3.0';
+export const SUPPORTED_EXCEL_SCHEMA_VERSIONS: readonly string[] = ['2.1.0', '2.2.0', '2.3.0'];
 export const EXCEL_CLEAR_TOKEN = '[CLEAR]';
 export const EXCEL_HELP_ROW_MARKER = '[欄位說明]';
 
@@ -49,6 +49,14 @@ export interface CandidateRestaurantEntry {
   promoteRequest?: string | null;
   reviewNotes?: string | null;
   reasonNotPublished?: string | null;
+  /** Optional fieldwork draft observations (tags/cuisines collected for candidate before PO promotion). */
+  fieldworkDraftTags?: {
+    cuisines?: string[];
+    subcategories?: string[];
+    features?: string[];
+    vacationNote?: string | null;
+    note?: string | null;
+  };
 }
 
 export interface ExcludedClosedEntry {

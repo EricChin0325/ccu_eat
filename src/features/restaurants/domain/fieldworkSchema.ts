@@ -8,13 +8,20 @@ import {
   type PriceSourceType,
 } from '../data/schema.ts';
 import {
+  CUISINE_TAG_DICTIONARY,
+  type ControlledTagCategory,
+  type CuisineTagId,
+  type TagDictionaryMetadataEntry,
+} from '../data/tagDictionary.ts';
+import {
   EXCEL_CLEAR_TOKEN,
   EXCEL_SCHEMA_VERSION,
   extractExcelCellText,
   type CellAction,
 } from './excelSchema.ts';
 
-export const FIELDWORK_FORMAT_VERSION = '1.0.0';
+export const FIELDWORK_FORMAT_VERSION = '1.1.0';
+export const SUPPORTED_FIELDWORK_FORMAT_VERSIONS: readonly string[] = ['1.0.0', '1.1.0'];
 export const FIELDWORK_ENGINEERING_SCHEMA_VERSION = EXCEL_SCHEMA_VERSION;
 export const FIELDWORK_DEMO_ROW_MARKER = '【填寫示範－系統自動略過】';
 export const FIELDWORK_CLEAR_TOKEN_ZH = '[清除]';
@@ -62,6 +69,15 @@ export const FIELDWORK_PROMOTE_OPTIONS = ['否', '是（待PO審核）'] as cons
 export const FIELDWORK_TAG_MATRIX_OPTIONS = ['有', '無', '待確認', '不適用'] as const;
 export type FieldworkTagMatrixValue = (typeof FIELDWORK_TAG_MATRIX_OPTIONS)[number];
 
+export const FIELDWORK_CUISINE_CONFIRM_STATUS_OPTIONS = [
+  '未確認（僅AI建議）',
+  '已人工確認',
+  '待實地確認',
+  '有爭議待審',
+] as const;
+export type FieldworkCuisineConfirmStatus =
+  (typeof FIELDWORK_CUISINE_CONFIRM_STATUS_OPTIONS)[number];
+
 export const FIELDWORK_TAG_ACTION_OPTIONS = [
   '保留',
   '修改',
@@ -70,6 +86,15 @@ export const FIELDWORK_TAG_ACTION_OPTIONS = [
   '停用提案',
 ] as const;
 export type FieldworkTagAction = (typeof FIELDWORK_TAG_ACTION_OPTIONS)[number];
+
+export const FIELDWORK_PO_DECISION_OPTIONS = [
+  '待審核',
+  '核准啟用',
+  '核准並合併至既有ID',
+  '暫緩保留提案',
+  '駁回封存',
+] as const;
+export type FieldworkPoDecision = (typeof FIELDWORK_PO_DECISION_OPTIONS)[number];
 
 export const FIELDWORK_PHOTO_TYPE_OPTIONS = ['店面', '店內環境', '菜單', '餐點', '其他'] as const;
 export type FieldworkPhotoTypeZh = (typeof FIELDWORK_PHOTO_TYPE_OPTIONS)[number];
@@ -111,6 +136,148 @@ export const FIELDWORK_PRIORITY_OPTIONS = ['高', '中', '低'] as const;
 
 export const FIELDWORK_PHOTO_FILENAME_RE =
   /^[^/\\]+_(店面|店內環境|菜單|餐點|其他)_\d{8}_\d{2,3}\.(jpg|jpeg|png|webp|heic)$/i;
+
+/**
+ * Clean human-friendly Traditional Chinese display labels for official `CuisineTagId`s
+ * used in `02_餐廳特色` multi-value editing column.
+ */
+export const FIELDWORK_CUISINE_DISPLAY_LABELS: Record<CuisineTagId, string> = {
+  rice: '飯類',
+  noodles: '麵類',
+  stir_fry: '熱炒／合菜',
+  breakfast: '早餐／早午餐',
+  hotpot: '鍋物',
+  fried_food: '炸物',
+  exotic: '異國料理',
+  beverages: '飲料',
+  dessert: '甜點',
+  cafe: '咖啡廳',
+  taiwanese_snacks: '台式小吃',
+  healthy: '健康餐／輕食',
+};
+
+const CUISINE_ZH_LOOKUP = new Map<string, CuisineTagId>([
+  // Official canonical & friendly Chinese labels
+  ['飯類', 'rice'],
+  ['飯食／便當', 'rice'],
+  ['飯食/便當', 'rice'],
+  ['飯食', 'rice'],
+  ['便當', 'rice'],
+  ['rice', 'rice'],
+  ['麵類', 'noodles'],
+  ['麵食', 'noodles'],
+  ['noodles', 'noodles'],
+  ['熱炒／合菜', 'stir_fry'],
+  ['熱炒/合菜', 'stir_fry'],
+  ['熱炒', 'stir_fry'],
+  ['快炒', 'stir_fry'],
+  ['stir_fry', 'stir_fry'],
+  ['早餐／早午餐', 'breakfast'],
+  ['早餐/早午餐', 'breakfast'],
+  ['早午餐／早餐', 'breakfast'],
+  ['早午餐/早餐', 'breakfast'],
+  ['早餐', 'breakfast'],
+  ['早午餐', 'breakfast'],
+  ['breakfast', 'breakfast'],
+  ['鍋物', 'hotpot'],
+  ['火鍋', 'hotpot'],
+  ['小火鍋', 'hotpot'],
+  ['hotpot', 'hotpot'],
+  ['炸物', 'fried_food'],
+  ['炸物／鹹酥雞', 'fried_food'],
+  ['炸物/鹹酥雞', 'fried_food'],
+  ['鹹酥雞', 'fried_food'],
+  ['鹽酥雞', 'fried_food'],
+  ['fried_food', 'fried_food'],
+  ['異國料理', 'exotic'],
+  ['異國', 'exotic'],
+  ['exotic', 'exotic'],
+  ['飲料', 'beverages'],
+  ['手搖飲／飲品', 'beverages'],
+  ['手搖飲/飲品', 'beverages'],
+  ['手搖飲', 'beverages'],
+  ['飲品', 'beverages'],
+  ['beverages', 'beverages'],
+  ['甜點', 'dessert'],
+  ['甜點／點心', 'dessert'],
+  ['甜點/點心', 'dessert'],
+  ['dessert', 'dessert'],
+  ['咖啡廳', 'cafe'],
+  ['咖啡館', 'cafe'],
+  ['咖啡', 'cafe'],
+  ['cafe', 'cafe'],
+  ['台式小吃', 'taiwanese_snacks'],
+  ['台式小吃／餃類', 'taiwanese_snacks'],
+  ['台式小吃/餃類', 'taiwanese_snacks'],
+  ['小吃', 'taiwanese_snacks'],
+  ['taiwanese_snacks', 'taiwanese_snacks'],
+  ['健康餐／輕食', 'healthy'],
+  ['健康餐/輕食', 'healthy'],
+  ['健康餐盒／輕食', 'healthy'],
+  ['健康餐盒/輕食', 'healthy'],
+  ['健康餐盒', 'healthy'],
+  ['輕食', 'healthy'],
+  ['healthy', 'healthy'],
+]);
+
+export function formatOfficialCuisinesZh(cuisines: readonly CuisineTagId[]): string {
+  return cuisines
+    .map((id) => FIELDWORK_CUISINE_DISPLAY_LABELS[id] ?? CUISINE_TAG_DICTIONARY[id] ?? id)
+    .join('、');
+}
+
+/**
+ * Parses a multi-value Traditional Chinese cuisine parent cell (e.g. "飯類、麵類" or "異國料理 | 健康餐／輕食")
+ * into deterministic official `CuisineTagId[]`, reporting any unrecognized tokens cleanly.
+ */
+export function parseZhCuisineParents(raw: string): {
+  ids: CuisineTagId[];
+  unknownTokens: string[];
+  notes: string[];
+} {
+  const tokens = raw
+    .split(/[、,，|｜\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const ids: CuisineTagId[] = [];
+  const unknownTokens: string[] = [];
+  const notes: string[] = [];
+
+  for (const tok of tokens) {
+    if (tok === '咖啡與甜點' || tok === '咖啡/甜點' || tok === '咖啡／甜點') {
+      // Friendly composite parent from proposal: preserve deterministic note & default to cafe unless specified
+      notes.push(
+        '「咖啡與甜點」對應既有正式 ID `cafe` 或 `dessert`，請於細分類或大類明確填「咖啡廳」或「甜點」',
+      );
+      if (!ids.includes('cafe')) ids.push('cafe');
+      continue;
+    }
+    const matched = CUISINE_ZH_LOOKUP.get(tok) ?? CUISINE_ZH_LOOKUP.get(tok.toLowerCase());
+    if (matched) {
+      if (!ids.includes(matched)) ids.push(matched);
+    } else {
+      unknownTokens.push(tok);
+    }
+  }
+
+  return { ids, unknownTokens, notes };
+}
+
+/**
+ * Returns the streamlined v1.1.0 column header for each of the 10 core non-cuisine feature tags.
+ */
+export function getCoreFeatureHeaderLabel(tag: TagDictionaryMetadataEntry): string {
+  const displayName =
+    tag.category === 'occasion' && tag.tagId === 'group_dining' ? '適合多人聚餐' : tag.label;
+  if (tag.publicFacet === 'student_need') return `[學生需求] ${displayName}`;
+  if (tag.publicFacet === 'dining_time') return `[用餐時段] ${displayName}`;
+  return `[特殊需求] ${displayName}`;
+}
+
+export function getTagMatrixColKey(cat: ControlledTagCategory, tagId: string): string {
+  return `tag_${cat}_${tagId}`;
+}
 
 /**
  * Maps Traditional Chinese zone label -> internal CampusZone enum (strictly deterministic).
@@ -166,7 +333,6 @@ export function zhPriceSourceToEnum(raw: string): {
   const text = raw.trim();
   if (!text) return { source: null, prohibited: false };
 
-  // Block delivery platforms, AI estimates, and outdated menus explicitly
   if (/外送|uber\s*eats|foodpanda|熊貓|delivery_reference/i.test(text)) {
     return {
       source: 'delivery_reference',
@@ -244,9 +410,6 @@ export function parseFieldworkCellAction(raw: unknown): CellAction {
   return { kind: 'value', value: text };
 }
 
-/**
- * Strips group prefix or system hint from fieldwork headers so column lookup stays resilient.
- */
 export function normalizeFieldworkHeader(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim();
 }

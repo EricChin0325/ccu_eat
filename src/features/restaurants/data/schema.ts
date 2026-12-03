@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CuisineTagIdSchema, DiningOccasionIdSchema, FlavorTagIdSchema } from './tagDictionary.ts';
+import {
+  CuisineTagIdSchema,
+  DiningOccasionIdSchema,
+  FeatureTagIdSchema,
+  FlavorTagIdSchema,
+} from './tagDictionary.ts';
 
 export const CampusZoneSchema = z.enum([
   'on_campus',
@@ -339,6 +344,7 @@ export const RestaurantTagsSchema = z.object({
   cuisines: z.array(CuisineTagIdSchema).default([]),
   flavors: z.array(FlavorTagIdSchema).default([]),
   occasions: z.array(DiningOccasionIdSchema).default([]),
+  features: z.array(FeatureTagIdSchema).optional(),
   tagMeta: z.record(z.string(), TagProvenanceSchema).optional(),
 });
 

@@ -9,6 +9,7 @@ import {
 import {
   TAG_DICTIONARY_METADATA,
   getCuisineLabel,
+  getFeatureLabel,
   getFlavorLabel,
   getOccasionLabel,
 } from '../data/tagDictionary.ts';
@@ -1453,7 +1454,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   for (const r of input.restaurants) {
     const metaMap = r.tags?.tagMeta ?? {};
     const addTagRow = (
-      category: 'cuisine' | 'flavor' | 'occasion',
+      category: 'cuisine' | 'flavor' | 'occasion' | 'feature',
       tagId: string,
       label: string,
     ) => {
@@ -1476,6 +1477,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     for (const c of r.tags?.cuisines ?? []) addTagRow('cuisine', c, getCuisineLabel(c));
     for (const f of r.tags?.flavors ?? []) addTagRow('flavor', f, getFlavorLabel(f));
     for (const o of r.tags?.occasions ?? []) addTagRow('occasion', o, getOccasionLabel(o));
+    for (const feat of r.tags?.features ?? []) addTagRow('feature', feat, getFeatureLabel(feat));
   }
   styleTableSheet(s05, s05Cols, {
     freezeRows: 2,
@@ -1484,26 +1486,26 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     textColumns: ['restaurantId', 'tagId', 'lastVerifiedAt'],
     wrapColumns: ['tagSource', 'reviewNote'],
     dropdowns: {
-      tagCategory: ['cuisine', 'flavor', 'occasion'],
+      tagCategory: ['cuisine', 'flavor', 'occasion', 'feature'],
       action: ['keep', 'remove'],
       verificationStatus: ['field_verified', 'web_verified', 'unverified', 'conflict'],
     },
   });
 
   // =========================================================================
-  // Sheet 06: 06_標籤字典
+  // Sheet 06: 06_標籤字典 (33 Official Controlled Tags = 27 original + 6 PO-approved)
   // =========================================================================
   const s06Cols: SheetColumnDef[] = [
     {
       header: '標籤分類 (category)',
       key: 'category',
       width: 14,
-      help: '[下拉選單] cuisine / flavor / occasion',
+      help: '[下拉選單] cuisine / flavor / occasion / feature',
     },
     {
       header: '標籤代碼 (tagId)',
       key: 'tagId',
-      width: 20,
+      width: 24,
       help: '[系統唯讀] 既有不可改（提案新標籤請填英文底線）',
     },
     { header: '中文名稱 (label)', key: 'label', width: 18, help: '[可編輯] 正式中文顯示名稱' },
@@ -1512,6 +1514,13 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       key: 'status',
       width: 14,
       help: '[下拉選單] existing / proposed（新標籤請選 proposed）',
+    },
+    {
+      header: '公開角色 (publicRole)',
+      key: 'publicRole',
+      width: 22,
+      help: '[系統參考] 核心公開（料理／學生需求／時段／特殊需求）或既有保留（隱藏／營業時間推導）',
+      readOnly: true,
     },
     {
       header: '判定方式 (assignmentMode)',
@@ -1534,7 +1543,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     {
       header: '判定標準 (criteria)',
       key: 'criteria',
-      width: 32,
+      width: 34,
       help: '[可編輯] 賦予此標籤的條件',
     },
     {
@@ -1544,8 +1553,23 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       help: '[系統唯讀] 目前正式餐廳使用數',
       readOnly: true,
     },
+    {
+      header: '治理備註 (dispositionNote)',
+      key: 'dispositionNote',
+      width: 36,
+      help: '[系統參考] Task 002.3 處置與相容性說明',
+      readOnly: true,
+    },
   ];
   const s06 = initTableSheet(workbook, EXCEL_SHEET_NAMES.TAG_DICTIONARY, s06Cols);
+  const publicFacetLabels: Record<string, string> = {
+    cuisine: 'A. 食物種類（核心公開）',
+    student_need: 'B. 學生需求（核心公開）',
+    dining_time: 'C. 適合用餐時段（核心公開）',
+    special_need: 'D. 特殊需求（核心公開）',
+    legacy_hidden: '既有保留（隱藏不列必查）',
+    derived_from_hours: '既有保留（改由營業時間推導）',
+  };
   for (const meta of TAG_DICTIONARY_METADATA) {
     const key = `${meta.category}:${meta.tagId}`;
     s06.addRow({
@@ -1553,20 +1577,22 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       tagId: meta.tagId,
       label: meta.label,
       status: 'existing',
+      publicRole: publicFacetLabels[meta.publicFacet] ?? meta.publicFacet,
       assignmentMode: meta.assignmentMode,
       definition: meta.definition,
       synonyms: meta.synonyms.join(' | '),
       criteria: meta.assignmentCriteria,
       usageCount: tagUsageCounts.get(key) ?? 0,
+      dispositionNote: meta.dispositionNote,
     });
   }
   styleTableSheet(s06, s06Cols, {
     freezeRows: 2,
     freezeCols: 3,
     statusColumns: ['status', 'assignmentMode'],
-    wrapColumns: ['definition', 'synonyms', 'criteria'],
+    wrapColumns: ['definition', 'synonyms', 'criteria', 'dispositionNote'],
     dropdowns: {
-      category: ['cuisine', 'flavor', 'occasion'],
+      category: ['cuisine', 'flavor', 'occasion', 'feature'],
       status: ['existing', 'proposed'],
       assignmentMode: ['manual', 'semi_auto'],
     },

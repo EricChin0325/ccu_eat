@@ -323,6 +323,15 @@ export function validateRestaurantDataset(input: {
               message: `菜單品項「${item.name}」標示公開價格 $${item.price}，但 priceSource（${item.priceSource ?? '未填'}）不符店內實價政策`,
             });
           }
+
+          if (item.isRecommended && item.verificationStatus !== 'field_verified') {
+            errors.push({
+              severity: 'error',
+              code: 'UNVERIFIED_RECOMMENDED_ITEM',
+              target,
+              message: `菜單品項「${item.name}」尚未實地查證（verificationStatus=${item.verificationStatus ?? '未填'}），禁止標示為正式推薦（isRecommended）`,
+            });
+          }
         }
       }
 

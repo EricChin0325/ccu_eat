@@ -28,6 +28,7 @@ import {
   type ControlledTagCategory,
   type CuisineTagId,
   type DiningOccasionId,
+  type FeatureTagId,
   type FlavorTagId,
 } from '../data/tagDictionary.ts';
 import { validateRestaurantDataset, type DatasetValidationResult } from './dataValidator.ts';
@@ -2035,7 +2036,10 @@ export function planExcelWorkbookImport(input: {
     const target = mergedById.get(rId);
     if (!target) continue;
 
-    if (!['cuisine', 'flavor', 'occasion'].includes(cat) || !isValidControlledTag(cat, tagId)) {
+    if (
+      !['cuisine', 'flavor', 'occasion', 'feature'].includes(cat) ||
+      !isValidControlledTag(cat, tagId)
+    ) {
       errors.push({
         severity: 'error',
         code: 'INVALID_CONTROLLED_TAG',
@@ -2068,6 +2072,9 @@ export function planExcelWorkbookImport(input: {
       } else if (cat === 'occasion' && target.tags.occasions.includes(tagId as DiningOccasionId)) {
         target.tags.occasions = target.tags.occasions.filter((x) => x !== tagId);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.occasions', tagId, null, 'remove');
+      } else if (cat === 'feature' && target.tags.features?.includes(tagId as FeatureTagId)) {
+        target.tags.features = target.tags.features.filter((x) => x !== tagId);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.features', tagId, null, 'remove');
       }
       if (target.tags.tagMeta?.[metaKey]) {
         delete target.tags.tagMeta[metaKey];
@@ -2088,11 +2095,18 @@ export function planExcelWorkbookImport(input: {
         target.tags.flavors.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.flavors', null, id, 'add');
       }
-    } else {
+    } else if (cat === 'occasion') {
       const id = tagId as DiningOccasionId;
       if (!target.tags.occasions.includes(id)) {
         target.tags.occasions.push(id);
         recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.occasions', null, id, 'add');
+      }
+    } else {
+      const id = tagId as FeatureTagId;
+      if (!target.tags.features) target.tags.features = [];
+      if (!target.tags.features.includes(id)) {
+        target.tags.features.push(id);
+        recordDiff(EXCEL_SHEET_NAMES.TAGS, rId, 'tags.features', null, id, 'add');
       }
     }
 
@@ -2190,7 +2204,7 @@ export function planExcelWorkbookImport(input: {
     const normId = normalizeTagToken(tagId);
     const normLabel = normalizeTagToken(label);
 
-    if (!['cuisine', 'flavor', 'occasion'].includes(cat) || !tagId || !label) {
+    if (!['cuisine', 'flavor', 'occasion', 'feature'].includes(cat) || !tagId || !label) {
       tagProposals.push({
         category: cat,
         tagId,

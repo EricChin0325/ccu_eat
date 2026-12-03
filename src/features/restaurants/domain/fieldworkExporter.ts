@@ -1,6 +1,20 @@
 import ExcelJS from 'exceljs';
 import type { Restaurant } from '../data/schema.ts';
-import { TAG_DICTIONARY_METADATA, type ControlledTagCategory } from '../data/tagDictionary.ts';
+import {
+  CORE_NON_CUISINE_TAGS,
+  LEGACY_NON_CORE_TAGS,
+  OFFICIAL_CUISINE_TAGS,
+  TAG_DICTIONARY_METADATA,
+  type ControlledTagCategory,
+  type CuisineTagId,
+} from '../data/tagDictionary.ts';
+import {
+  HIERARCHICAL_CUISINE_CHILDREN,
+  HIERARCHICAL_CUISINE_PARENTS,
+  evaluateCandidateCompleteness,
+  evaluateProductionCompleteness,
+  getCuisineSuggestionForTarget,
+} from './cuisineTaxonomyProposal.ts';
 import {
   computeDatasetHash,
   EXCEL_HELP_ROW_MARKER,
@@ -11,6 +25,7 @@ import {
 import {
   FIELDWORK_AI_OCR_NEEDED_OPTIONS,
   FIELDWORK_CLEAR_TOKEN_ZH,
+  FIELDWORK_CUISINE_CONFIRM_STATUS_OPTIONS,
   FIELDWORK_DEMO_ROW_MARKER,
   FIELDWORK_ENGINEERING_SCHEMA_VERSION,
   FIELDWORK_FORMAT_VERSION,
@@ -19,6 +34,7 @@ import {
   FIELDWORK_OVERALL_STATUS_OPTIONS,
   FIELDWORK_PHOTO_LICENSE_OPTIONS,
   FIELDWORK_PHOTO_TYPE_OPTIONS,
+  FIELDWORK_PO_DECISION_OPTIONS,
   FIELDWORK_PRICE_SOURCE_OPTIONS,
   FIELDWORK_PRIORITY_OPTIONS,
   FIELDWORK_PROMOTE_OPTIONS,
@@ -30,13 +46,18 @@ import {
   enumOperatingStatusToZh,
   enumPriceSourceToZh,
   enumZoneToZh,
+  formatOfficialCuisinesZh,
+  getCoreFeatureHeaderLabel,
+  getTagMatrixColKey,
 } from './fieldworkSchema.ts';
 import { getPublicMealRange } from './pricePolicy.ts';
 import {
+  ARCHIVED_NON_APPROVED_PROPOSALS,
   DYNAMIC_SYSTEM_ATTRIBUTES,
   FIELDWORK_TAG_GROUPS,
-  STUDENT_TAG_PROPOSALS,
 } from './tagProposals.ts';
+
+export { getTagMatrixColKey };
 
 export interface BuildFieldworkWorkbookInput {
   restaurants: readonly Restaurant[];
@@ -54,7 +75,9 @@ export interface BuildFieldworkWorkbookResult {
     candidateCount: number;
     totalRestaurants: number;
     officialTagCount: number;
-    proposalTagCount: number;
+    coreNonCuisineTagCount: number;
+    cuisineSubcategoryProposalCount: number;
+    archivedDecisionCount: number;
     highPrioritySurveyCount: number;
   };
 }
@@ -65,6 +88,8 @@ interface FieldworkColumnDef {
   width: number;
   help: string;
   readOnly?: boolean;
+  /** When true, column is read-only on existing data rows but unlocked on blank extra rows (for adding new stores!). */
+  editableOnBlankRows?: boolean;
   hiddenTech?: boolean;
   headerBg?: string;
 }
@@ -89,6 +114,12 @@ const FONT_BODY: Partial<ExcelJS.Font> = {
   color: { argb: 'FF111827' },
 };
 
+const FONT_ARCHIVED: Partial<ExcelJS.Font> = {
+  name: 'Noto Sans TC',
+  size: 9,
+  color: { argb: 'FF64748B' },
+};
+
 const BORDER_THIN: Partial<ExcelJS.Borders> = {
   top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
   left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
@@ -98,9 +129,11 @@ const BORDER_THIN: Partial<ExcelJS.Borders> = {
 
 const FILL_HEADER_DEFAULT = 'FF1E293B';
 const FILL_HEADER_CUISINE = 'FF1E3A5F';
-const FILL_HEADER_FLAVOR = 'FF4C1D95';
-const FILL_HEADER_OCCASION = 'FF065F46';
+const FILL_HEADER_STUDENT = 'FF3730A3';
+const FILL_HEADER_TIME = 'FF065F46';
+const FILL_HEADER_SPECIAL = 'FF92400E';
 const FILL_HEADER_TECH = 'FF475569';
+
 const FILL_HELP: ExcelJS.Fill = {
   type: 'pattern',
   pattern: 'solid',
@@ -116,22 +149,13 @@ const FILL_DEMO: ExcelJS.Fill = {
   pattern: 'solid',
   fgColor: { argb: 'FFFEFCE8' },
 };
+const FILL_ARCHIVED: ExcelJS.Fill = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'FFF1F5F9' },
+};
 
 const HIGH_PRIORITY_ALLEY_KEYWORDS = ['七里香', '果真', '南方快炒', '隱客廳', '豪記滷味'];
-
-function categoryToZhGroup(cat: ControlledTagCategory): string {
-  if (cat === 'cuisine') return '料理類型';
-  if (cat === 'flavor') return '口味特色';
-  return '用餐情境';
-}
-
-function getTagHeaderLabel(cat: ControlledTagCategory, label: string): string {
-  return `[${categoryToZhGroup(cat)}] ${label}`;
-}
-
-export function getTagMatrixColKey(cat: ControlledTagCategory, tagId: string): string {
-  return `tag_${cat}_${tagId}`;
-}
 
 function initFieldworkSheet(
   workbook: ExcelJS.Workbook,
@@ -164,9 +188,15 @@ function styleFieldworkSheet(
     currencyColumns?: readonly string[];
     wrapColumns?: readonly string[];
     dropdowns?: Record<string, readonly string[]>;
+    /** Soft formula-based list dropdowns (e.g. referencing `'01_餐廳總表'!$A$3:$A$100`) that allow free typing too. */
+    formulaDropdowns?: Record<
+      string,
+      { formula: string; blankRowsOnly?: boolean; showErrorMessage?: boolean }
+    >;
     extraRows?: number;
     enableAutoFilter?: boolean;
     demoRowNumbers?: readonly number[];
+    archivedRowNumbers?: readonly number[];
   } = {},
 ): void {
   const freezeRows = 2;
@@ -189,7 +219,7 @@ function styleFieldworkSheet(
   });
 
   const helpRow = sheet.getRow(2);
-  helpRow.height = 32;
+  helpRow.height = 34;
   columnDefs.forEach((_col, i) => {
     const cell = helpRow.getCell(i + 1);
     cell.fill = FILL_HELP;
@@ -201,30 +231,38 @@ function styleFieldworkSheet(
 
   const colIndexByKey = new Map<string, number>();
   const readOnlyCols = new Set<number>();
+  const editableOnBlankCols = new Set<number>();
   columnDefs.forEach((col, i) => {
     colIndexByKey.set(col.key, i + 1);
     if (col.readOnly || col.hiddenTech) readOnlyCols.add(i + 1);
+    if (col.editableOnBlankRows) editableOnBlankCols.add(i + 1);
   });
 
   const dataStartRow = 3;
-  const existingEndRow = Math.max(sheet.rowCount, dataStartRow);
+  const existingDataEndRow = sheet.rowCount;
   const extraRows = options.extraRows ?? 50;
-  const endRow = existingEndRow + extraRows;
+  const endRow = Math.max(existingDataEndRow, dataStartRow) + extraRows;
   const demoSet = new Set(options.demoRowNumbers ?? []);
+  const archivedSet = new Set(options.archivedRowNumbers ?? []);
 
   for (let r = dataStartRow; r <= endRow; r += 1) {
     const row = sheet.getRow(r);
-    const isExistingRow = r <= sheet.rowCount;
+    const isExistingRow = r <= existingDataEndRow;
     const isDemoRow = demoSet.has(r);
+    const isArchivedRow = archivedSet.has(r);
     for (let c = 1; c <= columnDefs.length; c += 1) {
       const cell = row.getCell(c);
-      cell.font = FONT_BODY;
+      cell.font = isArchivedRow ? FONT_ARCHIVED : FONT_BODY;
       cell.border = BORDER_THIN;
       cell.alignment = { vertical: 'top', horizontal: 'left' };
-      const isLocked = isDemoRow || (isExistingRow && readOnlyCols.has(c));
+      const isColReadOnlyHere =
+        readOnlyCols.has(c) && (isExistingRow || !editableOnBlankCols.has(c));
+      const isLocked = isDemoRow || isArchivedRow || (isExistingRow && isColReadOnlyHere);
       if (isDemoRow) {
         cell.fill = FILL_DEMO;
-      } else if (isExistingRow && readOnlyCols.has(c)) {
+      } else if (isArchivedRow) {
+        cell.fill = FILL_ARCHIVED;
+      } else if (isExistingRow && isColReadOnlyHere) {
         cell.fill = FILL_READONLY;
       }
       cell.protection = { locked: isLocked };
@@ -249,7 +287,7 @@ function styleFieldworkSheet(
       if (!idx || values.length === 0) continue;
       const formula = `"${values.join(',')}"`;
       for (let r = dataStartRow; r <= endRow; r += 1) {
-        if (demoSet.has(r)) continue;
+        if (demoSet.has(r) || archivedSet.has(r)) continue;
         sheet.getRow(r).getCell(idx).dataValidation = {
           type: 'list',
           allowBlank: true,
@@ -262,12 +300,28 @@ function styleFieldworkSheet(
     }
   }
 
-  if (options.enableAutoFilter !== false && columnDefs.length > 0) {
-    const lastCol = sheet.getColumn(columnDefs.length).letter;
-    sheet.autoFilter = `A1:${lastCol}${Math.max(sheet.rowCount, dataStartRow)}`;
+  if (options.formulaDropdowns) {
+    for (const [key, cfg] of Object.entries(options.formulaDropdowns)) {
+      const idx = colIndexByKey.get(key);
+      if (!idx) continue;
+      const start = cfg.blankRowsOnly ? existingDataEndRow + 1 : dataStartRow;
+      for (let r = start; r <= endRow; r += 1) {
+        if (demoSet.has(r) || archivedSet.has(r)) continue;
+        sheet.getRow(r).getCell(idx).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [cfg.formula],
+          showErrorMessage: cfg.showErrorMessage ?? false,
+        };
+      }
+    }
   }
 
-  // Soft passwordless protection guards read-only system columns while keeping editing/filtering/sorting seamless
+  if (options.enableAutoFilter !== false && columnDefs.length > 0) {
+    const lastCol = sheet.getColumn(columnDefs.length).letter;
+    sheet.autoFilter = `A1:${lastCol}${Math.max(existingDataEndRow, dataStartRow)}`;
+  }
+
   if (readOnlyCols.size > 0 && readOnlyCols.size < columnDefs.length) {
     void sheet.protect('', {
       selectLockedCells: true,
@@ -336,34 +390,38 @@ function restaurantHasOfficialTag(
 ): boolean {
   if (cat === 'cuisine') return r.tags?.cuisines.includes(tagId as never) ?? false;
   if (cat === 'flavor') return r.tags?.flavors.includes(tagId as never) ?? false;
-  return r.tags?.occasions.includes(tagId as never) ?? false;
+  if (cat === 'occasion') return r.tags?.occasions.includes(tagId as never) ?? false;
+  return r.tags?.features?.includes(tagId as never) ?? false;
 }
 
 /**
- * Generates the student-friendly `CCU_Eats_人工資料蒐集版.xlsx` (6 worksheets)
- * directly from live JSON datasets without fabricating any prices, hours, or coordinates.
+ * Generates the streamlined student-friendly `CCU_Eats_人工資料蒐集版.xlsx` (6 worksheets, format v1.1.0)
+ * directly from live JSON datasets with low manual survey burden and zero fabricated data.
  */
 export function buildFieldworkWorkbook(
   input: BuildFieldworkWorkbookInput,
 ): BuildFieldworkWorkbookResult {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'CCU Eats Fieldwork Exporter';
+  workbook.creator = 'CCU Eats Fieldwork Exporter v1.1.0';
   workbook.created = new Date();
 
   const exportedAt = input.exportedAt ?? new Date().toISOString();
   const dataHash = computeDatasetHash(input.restaurants, input.candidatesFile);
+  const totalExistingStores = input.restaurants.length + input.candidatesFile.candidates.length;
+  const s1MaxRefRow = 2 + totalExistingStores + 50; // Covers all existing rows + 50 blank add rows!
+  const storeNameListFormula = `'${FIELDWORK_SHEET_NAMES.RESTAURANTS}'!$A$3:$A$${s1MaxRefRow}`;
 
   // =========================================================================
-  // Sheet 0: 00_使用說明 (Friendly Student Guide + Verifiable Metadata)
+  // Sheet 0: 00_使用說明 (Low-Burden Fieldwork Guide + Level 1/2/3 + Metadata)
   // =========================================================================
   const s0 = workbook.addWorksheet(FIELDWORK_SHEET_NAMES.GUIDE);
   s0.columns = [
-    { header: '項目', key: 'item', width: 26 },
-    { header: '內容與說明', key: 'value', width: 76 },
-    { header: '備註', key: 'note', width: 32 },
+    { header: '項目', key: 'item', width: 28 },
+    { header: '內容與說明', key: 'value', width: 78 },
+    { header: '備註', key: 'note', width: 34 },
   ];
   const guideRows = [
-    ['fieldworkFormatVersion', FIELDWORK_FORMAT_VERSION, '系統版本識別（請勿修改）'],
+    ['fieldworkFormatVersion', FIELDWORK_FORMAT_VERSION, '人工版格式版本（請勿修改）'],
     [
       'engineeringSchemaVersion',
       FIELDWORK_ENGINEERING_SCHEMA_VERSION,
@@ -372,47 +430,63 @@ export function buildFieldworkWorkbook(
     ['exportedAt', exportedAt, '匯出時間（UTC ISO）'],
     ['dataHash', dataHash, '正式與候選資料指紋（偵測版本衝突用）'],
     ['gitCommit', input.gitCommit ?? 'unknown', '匯出當下程式碼版本'],
-    ['——— 學生實地調查 5 步驟 ———', '', ''],
+    ['——— 資料完整度三層級（內部維護指標，非公開評分） ———', '', ''],
     [
-      '步驟 1：挑選負責店家',
-      '請先打開「05_調查進度」，優先挑選標記為「高」的店家並填入您的「調查負責人」姓名。',
-      '大吃巷弄店與缺價正式店優先',
+      'Level 1：基本收錄',
+      '店名、位置（地址／座標）、料理分類、營運狀態、基本資料來源。主要由 AI 先行整理，人工專注補缺漏與解決衝突。',
+      '候選升格門檻',
     ],
     [
-      '步驟 2：更新基本資訊與店內價',
-      '在「01_餐廳總表」填寫地址、電話、自然語言營業時間（例：週一至週五 11:00–14:00、17:00–20:00，六日公休）與店內一般一餐消費。',
+      'Level 2：學生實用資訊',
+      '一般一餐店內消費區間、營業及供餐時間、菜單照片、核心學生需求特色（免費加飯續麵續湯免費飲料蔬食）、多人聚餐與寒暑假營業資訊。',
+      '【優先人工實地調查目標】',
+    ],
+    [
+      'Level 3：深度資訊',
+      '完整結構化已查證菜單、推薦餐點、實拍餐點照片、份量大與實際用餐經驗。於平常用餐時逐步補充，不要求首版逐家填滿。',
+      '非首版必填，切勿為了填滿而猜測',
+    ],
+    ['——— 低負擔人工調查 5 步驟（不要求填滿所有欄位！） ———', '', ''],
+    [
+      '步驟 1：看進度挑高優先店家',
+      '打開「05_調查進度」，查看「資料完整度等級」與「人工優先調查重點」，認領標記「高」的店家並填入您的「調查負責人」姓名。',
+      '可由 AI 推導者免人工重查',
+    ],
+    [
+      '步驟 2：補基本資訊與店內實價',
+      '在「01_餐廳總表」補充實地確認之門牌、自然語言營業時間、與店內一般一餐消費區間（未知留空）。',
       '嚴禁填寫 Uber Eats / Foodpanda 外送價！',
     ],
     [
-      '步驟 3：勾選餐廳特色標籤',
-      '在「02_餐廳特色」以中文下拉勾選「有 / 無 / 待確認 / 不適用」；未確認者保持空白或「待確認」，絕不憑空猜測。',
-      '空白＝保留原值，不會誤刪資料',
+      '步驟 3：勾選精簡 10 項核心特色',
+      '在「02_餐廳特色」核對 AI 建議料理大類（可多選），並依實際觀察填寫 10 項核心特色（6 學生需求＋2 用餐時段＋2 特殊需求）。未知留空，切勿預設「無」。',
+      '非正餐／宵夜須確認實際供餐；寒暑假須記年度期別',
     ],
     [
-      '步驟 4：登記實拍菜單與照片',
-      '不需抄寫整張菜單！拍完照後在「04_菜單與照片」登記檔名即可（命名範例：食凡_菜單_20261203_01.jpg）。',
-      '照片連同 Excel 檔案一併交付即可',
+      '步驟 4：拍照登記菜單（免抄整張）',
+      '拍完清晰菜單照後，於「04_菜單與照片」登記檔名即可（範例：食凡_菜單_20261203_01.jpg），後續由 AI 協助轉錄再人工複核。',
+      '未授權或網路抓取圖片嚴禁登記',
     ],
     [
-      '步驟 5：提出新標籤或新增店家',
-      '新標籤請在「03_標籤管理」提出「新增提案」（不直接生效）；新店家直接填在「01_餐廳總表」最下方空白列即可，不需自編編號。',
-      '新增店家一律先進候選，經產品負責人審核才上架',
+      '步驟 5：新增店家一次補齊特色與照片',
+      '在「01_餐廳總表」最下方空白列填入新店名與基本資訊後，可立刻在「02_餐廳特色」底部空白列與「04_菜單與照片」的「餐廳名稱」欄直接點選或輸入相同新店名，一次補齊特色與菜單照！',
+      '新增店家會自動配發候選編號，經 PO 審核才上架',
     ],
-    ['——— 重要安全與填寫規則 ———', '', ''],
+    ['——— 重要安全與合併保護規則 ———', '', ''],
     [
       '空白 vs. 清除規則',
-      `空白儲存格代表「不修改原值」；若確定要清除某個既有欄位（例如店家確認無電話），請輸入「${FIELDWORK_CLEAR_TOKEN_ZH}」或「[CLEAR]」。`,
-      '防止誤刪既有人工查證資料',
+      `空白儲存格永遠代表「保留原值、不修改」；若確定要清空既有欄位（例：確認無電話），請輸入「${FIELDWORK_CLEAR_TOKEN_ZH}」或「[CLEAR]」。`,
+      '防止誤刪既有人工查證與歷史標籤',
     ],
     [
-      '店內實際價格政策',
-      '僅收錄實地拍攝店內菜單、店家直接提供或官方門市店內價；未知就留空，絕不可由外送價反推或 AI 推估。',
-      '轉換工具會自動阻斷外送／推估來源',
+      '寒暑假營業與供餐時段原則',
+      '標註「寒暑假營業 = 有」時請於「寒暑假營業查證期別與依據」註明年度與寒／暑假期間（例：2026暑假｜粉專公告）；「非正餐時段／宵夜」須確認確實供餐，不可僅因店門開著就假設供餐。',
+      '避免過期假設誤導學生',
     ],
     [
-      '多人分工合併規則',
-      '不同同學可各自編輯同一版本匯出的 Excel；交回後系統會依穩定識別碼三方合併，同一欄位有衝突時會停下交由人工確認，絕不無聲覆蓋。',
-      '請勿刪除或修改右側隱藏之技術識別欄',
+      '多人分工與三方合併',
+      '不同同學可同時各自編輯同一版匯出檔；交回後系統以穩定識別碼三方合併，同欄位衝突時自動停止並交人工確認，絕不無聲覆蓋。',
+      '請勿刪除或修改右側隱藏技術識別欄',
     ],
   ];
   for (const r of guideRows) {
@@ -450,7 +524,7 @@ export function buildFieldworkWorkbook(
       header: '餐廳名稱',
       key: 'name',
       width: 28,
-      help: '【必填】店面招牌或官方完整名稱；新增店家直接填於表格最下方空白列',
+      help: '【必填】店面招牌或官方完整名稱；新增店家直接填於最下方空白列，填完可立即至 02 與 04 表補充特色與照片',
     },
     {
       header: '生活圈',
@@ -462,13 +536,13 @@ export function buildFieldworkWorkbook(
       header: '精簡顯示名稱',
       key: 'displayName',
       width: 18,
-      help: '【選填】地圖與清單用精簡店名（不含多餘分店括號，例：食凡）',
+      help: '【選填】地圖與清單用精簡店名（例：食凡）',
     },
     {
       header: '別名',
       key: 'aliases',
       width: 20,
-      help: '【選填】學生常用俗稱或簡稱，多筆以「|」分隔',
+      help: '【選填】學生常用俗稱，多筆以「|」分隔',
     },
     {
       header: '正式／候選狀態',
@@ -487,7 +561,7 @@ export function buildFieldworkWorkbook(
       header: '地址',
       key: 'address',
       width: 32,
-      help: '【可編輯】完整門牌地址（例：嘉義縣民雄鄉三興村神農路58號）',
+      help: '【Level 1】完整門牌地址（例：嘉義縣民雄鄉三興村神農路58號）',
     },
     {
       header: 'Google Maps 連結',
@@ -511,7 +585,7 @@ export function buildFieldworkWorkbook(
       header: '營業時間',
       key: 'hoursText',
       width: 36,
-      help: '【自然語言】例：每天 11:00–20:00｜週一至週五 11:00–14:00、17:00–20:00，六日公休｜週二公休，其餘 17:00–隔日 01:00',
+      help: '【Level 2 自然語言】例：週一至週五 11:00–14:00、17:00–20:00，六日公休（有提早截單請註明）',
     },
     {
       header: '公休日',
@@ -523,13 +597,13 @@ export function buildFieldworkWorkbook(
       header: '一般一餐消費下限',
       key: 'priceMin',
       width: 15,
-      help: '【整數元】僅限店內實價！未知請留空，嚴禁填外送價',
+      help: '【Level 2 整數元】僅限店內實價！未知請留空，嚴禁填外送價',
     },
     {
       header: '一般一餐消費上限',
       key: 'priceMax',
       width: 15,
-      help: '【整數元】僅限店內實價（飲料甜點填合理單次消費）',
+      help: '【Level 2 整數元】僅限店內實價（未知留空，勿猜測）',
     },
     {
       header: '價格評估依據',
@@ -541,7 +615,7 @@ export function buildFieldworkWorkbook(
       header: '招牌餐點',
       key: 'signatureDishes',
       width: 28,
-      help: '【選填】店內招牌或學生常點品項，多筆以「、」或「|」分隔',
+      help: '【Level 3 選填】平常用餐逐步補充，多筆以「、」分隔',
     },
     {
       header: '調查日期',
@@ -559,13 +633,13 @@ export function buildFieldworkWorkbook(
       header: '人工備註',
       key: 'humanNotes',
       width: 32,
-      help: '【可編輯】寒暑假備註、點餐方式、座位觀察或衝突說明',
+      help: '【可編輯】寒暑假備註、點餐截止時間、座位觀察或衝突說明',
     },
     {
       header: '是否申請正式收錄',
       key: 'promoteRequest',
       width: 16,
-      help: '【中文下拉】候選或新店資料齊全時可選「是（待PO審核）」，不會自動公開',
+      help: '【中文下拉】達成 Level 1 且查證完成後可選「是（待PO審核）」，不自動公開',
     },
     {
       header: '缺漏與衝突提示',
@@ -574,7 +648,6 @@ export function buildFieldworkWorkbook(
       help: '【系統參考】自動列出目前缺漏與跨來源衝突項目',
       readOnly: true,
     },
-    // Hidden technical columns (collapsed outline group, validated on import)
     {
       header: '系統識別碼',
       key: 'stableId',
@@ -619,7 +692,6 @@ export function buildFieldworkWorkbook(
       officialUrl: r.contact.officialUrl ?? r.contact.orderingUrl ?? '',
       hoursText: r.hoursSummary ?? '',
       closedDays: r.openingHours?.closedDaysLabel ?? '',
-      // STRICT IN-STORE PRICE POLICY: ONLY populate if verified public in-store meal range exists (NEVER delivery!)
       priceMin: publicMeal ? publicMeal.min : '',
       priceMax: publicMeal ? publicMeal.max : '',
       priceBasisSource: publicMeal ? enumPriceSourceToZh(publicMeal.priceSource) : '',
@@ -652,7 +724,6 @@ export function buildFieldworkWorkbook(
       officialUrl: c.knownInfo?.orderingUrl ?? '',
       hoursText: c.knownInfo?.hoursHint ?? '',
       closedDays: '',
-      // NEVER prefill delivery/research prices!
       priceMin: '',
       priceMax: '',
       priceBasisSource: '',
@@ -690,47 +761,104 @@ export function buildFieldworkWorkbook(
   });
 
   // =========================================================================
-  // Sheet 2: 02_餐廳特色 (48 Restaurants x 27 Official Controlled Tag Matrix)
+  // Sheet 2: 02_餐廳特色 (Streamlined Cuisine Multi-Value + 10 Core Feature Matrix)
   // =========================================================================
   const s2Cols: FieldworkColumnDef[] = [
     {
       header: '餐廳名稱',
       key: 'name',
       width: 26,
-      help: '【系統唯讀】對應 01_餐廳總表店名',
+      help: '【既有列唯讀｜新增店家可於底部空白列直接點選或輸入 01 表新店名！】',
       readOnly: true,
+      editableOnBlankRows: true,
     },
-    { header: '生活圈', key: 'zone', width: 12, help: '【系統唯讀】所屬生活圈', readOnly: true },
+    {
+      header: '生活圈',
+      key: 'zone',
+      width: 12,
+      help: '【既有列唯讀】新增店家空白列可選填參考',
+      readOnly: true,
+      editableOnBlankRows: true,
+    },
     {
       header: '正式／候選狀態',
       key: 'recordStatus',
       width: 13,
-      help: '【系統唯讀】正式已收錄 / 候選待查證',
+      help: '【系統唯讀】正式已收錄 / 候選待查證（新增店家留空即可）',
       readOnly: true,
     },
-    ...TAG_DICTIONARY_METADATA.map((tag): FieldworkColumnDef => ({
-      header: getTagHeaderLabel(tag.category, tag.label),
-      key: getTagMatrixColKey(tag.category, tag.tagId),
-      width: 14,
-      help: `【下拉】有/無/待確認/不適用｜${tag.assignmentCriteria}`,
-      headerBg:
-        tag.category === 'cuisine'
-          ? FILL_HEADER_CUISINE
-          : tag.category === 'flavor'
-            ? FILL_HEADER_FLAVOR
-            : FILL_HEADER_OCCASION,
-    })),
+    // --- A. 食物種類（階層多值編輯，明確區分 AI 建議與人工確認） ---
+    {
+      header: 'AI建議料理大類（參考）',
+      key: 'aiCuisineParents',
+      width: 22,
+      help: '【AI參考・唯讀】依既有菜單／公開線索整理；缺線索者標示待實地確認，絕不猜測',
+      readOnly: true,
+      headerBg: FILL_HEADER_CUISINE,
+    },
+    {
+      header: 'AI建議細分類（提案參考）',
+      key: 'aiCuisineChildren',
+      width: 24,
+      help: '【AI提案・唯讀】對應待PO審核之在地細分類字典；無足夠依據或暫不細分者留空',
+      readOnly: true,
+      headerBg: FILL_HEADER_CUISINE,
+    },
+    {
+      header: '人工確認料理大類（可多選）',
+      key: 'confirmedCuisineParents',
+      width: 24,
+      help: '【可多選】以「、」分隔（例：飯類、麵類）；僅填人工核對確認者，空白＝維持現狀不覆蓋',
+      headerBg: FILL_HEADER_CUISINE,
+    },
+    {
+      header: '人工確認細分類（選填／提案）',
+      key: 'confirmedCuisineChildren',
+      width: 24,
+      help: '【選填／待PO審核】例：牛肉麵、鍋燒麵、滷味／鹹水雞；選大類不強迫填細分類',
+      headerBg: FILL_HEADER_CUISINE,
+    },
+    {
+      header: '料理分類確認狀態',
+      key: 'cuisineConfirmStatus',
+      width: 19,
+      help: '【中文下拉】未確認（僅AI建議） / 已人工確認 / 待實地確認 / 有爭議待審',
+      headerBg: FILL_HEADER_CUISINE,
+    },
+    // --- B / C / D. 10 Core Public Non-Cuisine Feature Tags ---
+    ...CORE_NON_CUISINE_TAGS.map((tag): FieldworkColumnDef => {
+      const headerBg =
+        tag.publicFacet === 'student_need'
+          ? FILL_HEADER_STUDENT
+          : tag.publicFacet === 'dining_time'
+            ? FILL_HEADER_TIME
+            : FILL_HEADER_SPECIAL;
+      return {
+        header: getCoreFeatureHeaderLabel(tag),
+        key: getTagMatrixColKey(tag.category, tag.tagId),
+        width: 15,
+        help: `【下拉】有/無/待確認/不適用（未知請留空，切勿預設無）｜${tag.assignmentCriteria}`,
+        headerBg,
+      };
+    }),
+    {
+      header: '寒暑假營業查證期別與依據',
+      key: 'vacationBasis',
+      width: 28,
+      help: '【標註寒暑假營業時必填】註明查證年度、寒／暑假期間與來源（例：2026暑假｜粉專公告）',
+      headerBg: FILL_HEADER_SPECIAL,
+    },
     {
       header: '標籤備註',
       key: 'tagNote',
-      width: 26,
-      help: '【選填】補充實地判斷依據（例：現場確認有 6 人桌、有素食湯底）',
+      width: 28,
+      help: '【選填】免費加飯／續麵限制、實際供餐截單時間、座位數或分類確認依據',
     },
     {
       header: '系統識別碼',
       key: 'stableId',
       width: 24,
-      help: '【技術欄位勿改】穩定 restaurantId / candidateId',
+      help: '【技術欄位勿改】穩定 restaurantId / candidateId（新增店家留空由店名自動對應）',
       hiddenTech: true,
     },
     {
@@ -744,15 +872,31 @@ export function buildFieldworkWorkbook(
   const s2 = initFieldworkSheet(workbook, FIELDWORK_SHEET_NAMES.FEATURES, s2Cols);
 
   for (const r of input.restaurants) {
+    const suggestion = getCuisineSuggestionForTarget(r.id);
+    const officialCuisines = (r.tags?.cuisines ?? []) as CuisineTagId[];
     const rowObj: Record<string, string> = {
       name: r.name,
       zone: enumZoneToZh(r.zone),
       recordStatus: '正式已收錄',
+      aiCuisineParents:
+        suggestion && suggestion.suggestedParents.length > 0
+          ? suggestion.suggestedParents.join('、')
+          : '待實地確認',
+      aiCuisineChildren:
+        suggestion && suggestion.suggestedSubcategories.length > 0
+          ? suggestion.suggestedSubcategories.join('、')
+          : '（暫無細分類）',
+      confirmedCuisineParents: formatOfficialCuisinesZh(officialCuisines),
+      confirmedCuisineChildren: '',
+      cuisineConfirmStatus: suggestion?.confidence === 'partial_clue' ? '待實地確認' : '已人工確認',
+      vacationBasis: r.tags?.tagMeta?.['feature:open_during_vacations']?.note ?? '',
       tagNote: '',
       stableId: r.id,
       recordType: 'production',
     };
-    for (const tag of TAG_DICTIONARY_METADATA) {
+    // Pre-fill ONLY verified/known existing tags as "有"; unknown stays BLANK (NEVER "無"!)
+    // Newly approved 6 feature tags start blank (0 auto-applied to any store!)
+    for (const tag of CORE_NON_CUISINE_TAGS) {
       rowObj[getTagMatrixColKey(tag.category, tag.tagId)] = restaurantHasOfficialTag(
         r,
         tag.category,
@@ -766,38 +910,66 @@ export function buildFieldworkWorkbook(
 
   for (const c of input.candidatesFile.candidates) {
     const cid = c.candidateId ?? generateCandidateId(c.name, c.candidateZone);
+    const suggestion = getCuisineSuggestionForTarget(cid);
+    const hasAiParents = Boolean(suggestion && suggestion.suggestedParents.length > 0);
     const rowObj: Record<string, string> = {
       name: c.name,
       zone: enumZoneToZh(c.confirmedZone ?? c.candidateZone),
       recordStatus: '候選待查證',
-      tagNote: '',
+      aiCuisineParents: hasAiParents ? suggestion!.suggestedParents.join('、') : '待實地確認',
+      aiCuisineChildren:
+        suggestion && suggestion.suggestedSubcategories.length > 0
+          ? suggestion.suggestedSubcategories.join('、')
+          : hasAiParents
+            ? '（暫無細分類）'
+            : '（待實地確認）',
+      confirmedCuisineParents: c.fieldworkDraftTags?.cuisines?.join('、') ?? '',
+      confirmedCuisineChildren: c.fieldworkDraftTags?.subcategories?.join('、') ?? '',
+      cuisineConfirmStatus: hasAiParents ? '未確認（僅AI建議）' : '待實地確認',
+      vacationBasis: c.fieldworkDraftTags?.vacationNote ?? '',
+      tagNote: c.fieldworkDraftTags?.note ?? '',
       stableId: cid,
       recordType: 'candidate',
     };
-    for (const tag of TAG_DICTIONARY_METADATA) {
-      rowObj[getTagMatrixColKey(tag.category, tag.tagId)] = '';
+    for (const tag of CORE_NON_CUISINE_TAGS) {
+      const key = `${tag.category}:${tag.tagId}`;
+      rowObj[getTagMatrixColKey(tag.category, tag.tagId)] =
+        c.fieldworkDraftTags?.features?.includes(key) ? '有' : '';
     }
     s2.addRow(rowObj);
   }
 
-  const matrixDropdowns: Record<string, readonly string[]> = {};
-  for (const tag of TAG_DICTIONARY_METADATA) {
+  const matrixDropdowns: Record<string, readonly string[]> = {
+    cuisineConfirmStatus: FIELDWORK_CUISINE_CONFIRM_STATUS_OPTIONS,
+  };
+  for (const tag of CORE_NON_CUISINE_TAGS) {
     matrixDropdowns[getTagMatrixColKey(tag.category, tag.tagId)] = FIELDWORK_TAG_MATRIX_OPTIONS;
   }
   styleFieldworkSheet(s2, s2Cols, {
     freezeCols: 3,
     textColumns: ['stableId'],
-    wrapColumns: ['tagNote'],
+    wrapColumns: [
+      'aiCuisineParents',
+      'aiCuisineChildren',
+      'confirmedCuisineParents',
+      'confirmedCuisineChildren',
+      'vacationBasis',
+      'tagNote',
+    ],
     dropdowns: matrixDropdowns,
+    formulaDropdowns: {
+      // Blank extra rows (51..100) get soft dropdown referencing 01_餐廳總表 store names!
+      name: { formula: storeNameListFormula, blankRowsOnly: true, showErrorMessage: false },
+    },
     extraRows: 50,
   });
 
-  // Conditional formatting + explicit status fill on matrix (color + text, NEVER color-only!)
-  const firstTagCol = 4;
-  const lastTagCol = firstTagCol + TAG_DICTIONARY_METADATA.length - 1;
-  const firstTagLetter = s2.getColumn(firstTagCol).letter;
-  const lastTagLetter = s2.getColumn(lastTagCol).letter;
-  const matrixRef = `${firstTagLetter}3:${lastTagLetter}${s2.rowCount + 50}`;
+  // Conditional formatting on the 10 core feature columns (Cols 9..18)
+  const firstFeatureCol = 9;
+  const lastFeatureCol = firstFeatureCol + CORE_NON_CUISINE_TAGS.length - 1;
+  const firstFeatLetter = s2.getColumn(firstFeatureCol).letter;
+  const lastFeatLetter = s2.getColumn(lastFeatureCol).letter;
+  const matrixRef = `${firstFeatLetter}3:${lastFeatLetter}${s2.rowCount + 50}`;
   s2.addConditionalFormatting({
     ref: matrixRef,
     rules: [
@@ -843,9 +1015,8 @@ export function buildFieldworkWorkbook(
       },
     ],
   });
-  // Apply initial static fill for pre-populated "有" cells so immediate preview renders cleanly everywhere
   for (let r = 3; r <= s2.rowCount; r += 1) {
-    for (let c = firstTagCol; c <= lastTagCol; c += 1) {
+    for (let c = firstFeatureCol; c <= lastFeatureCol; c += 1) {
       const cell = s2.getRow(r).getCell(c);
       if (cell.value === '有') {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
@@ -856,35 +1027,46 @@ export function buildFieldworkWorkbook(
   }
 
   // =========================================================================
-  // Sheet 3: 03_標籤管理 (27 Active Official + 38 Proposals + 6 Dynamic Non-Tag Ref)
+  // Sheet 3: 03_標籤管理 (Governance, PO Approval Workflow & Archived Decisions)
   // =========================================================================
   const s3Cols: FieldworkColumnDef[] = [
     {
       header: '標籤中文名稱',
       key: 'label',
       width: 22,
-      help: '【必填】繁體中文標籤名稱；新提案請填於下方空白列',
+      help: '【必填】繁體中文標籤或料理分類名稱；新提案請填於最下方空白列',
     },
     {
       header: '分類',
       key: 'group',
+      width: 20,
+      help: '【中文下拉】食物種類大類 / 食物種類細分類（提案） / 學生需求 / 適合用餐時段 / 特殊需求',
+    },
+    {
+      header: '父分類',
+      key: 'parentLabel',
       width: 16,
-      help: '【中文下拉】料理類型 / 口味特色 / 用餐情境 / 學生需求 / 店內環境 / 飲食需求 / 付款方式 / 交通便利性',
+      help: '【階層料理用】細分類對應之大類（非料理細類填「—」）',
     },
     { header: '定義', key: 'definition', width: 38, help: '【必填】清楚可理解之標籤定義' },
     {
       header: '判定條件',
       key: 'criteria',
-      width: 42,
+      width: 40,
       help: '【必填】具體可驗證之實地判定標準（禁止主觀臆測）',
     },
     {
       header: '同義詞',
       key: 'synonyms',
       width: 24,
-      help: '【選填】常見別名，多筆以「、」分隔，供避免重複提案',
+      help: '【選填】常見別名，多筆以「、」分隔',
     },
-    { header: '適用情境', key: 'scenarios', width: 26, help: '【選填】學生實際覓食情境說明' },
+    {
+      header: '對應店家／依據',
+      key: 'evidence',
+      width: 32,
+      help: '【系統／提案依據】目前可對應之在地店家或適用情境',
+    },
     {
       header: '是否為系統動態屬性',
       key: 'isDynamic',
@@ -894,14 +1076,14 @@ export function buildFieldworkWorkbook(
     {
       header: '審核狀態',
       key: 'reviewStatus',
-      width: 18,
-      help: '【系統參考】正式啟用 / 待PO審核提案 / 系統動態屬性（不建標籤）',
+      width: 26,
+      help: '【系統參考】正式啟用 / 待PO審核提案 / 既有保留 / 已駁回封存 / 系統動態屬性',
       readOnly: true,
     },
     {
       header: '使用次數',
       key: 'usageCount',
-      width: 11,
+      width: 10,
       help: '【系統統計】目前正式餐廳套用家數',
       readOnly: true,
     },
@@ -909,82 +1091,195 @@ export function buildFieldworkWorkbook(
       header: '人工操作',
       key: 'action',
       width: 14,
-      help: '【中文下拉】保留 / 修改 / 新增提案 / 合併提案 / 停用提案（刪列不會刪除正式標籤）',
+      help: '【中文下拉】保留 / 修改 / 新增提案 / 合併提案 / 停用提案（刪列不刪正式標籤）',
     },
     {
-      header: '人工備註',
+      header: 'PO審核決定',
+      key: 'poDecision',
+      width: 20,
+      help: '【PO專用下拉】待審核 / 核准啟用 / 核准並合併至既有ID / 暫緩保留提案 / 駁回封存',
+    },
+    {
+      header: '人工與PO審核備註',
       key: 'notes',
-      width: 40,
-      help: '【可編輯】語意重疊評估、合併目標或提案理由',
+      width: 42,
+      help: '【可編輯】決策日期、語意重疊說明、尚待確認事項或駁回理由',
     },
     {
       header: '系統標籤代碼',
       key: 'tagKey',
-      width: 24,
-      help: '【技術欄位勿改】正式 category:tagId 或提案代碼',
+      width: 28,
+      help: '【技術欄位勿改】正式 category:tagId、提案代碼或封存決策代碼',
       hiddenTech: true,
     },
   ];
   const s3 = initFieldworkSheet(workbook, FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT, s3Cols);
 
-  // 27 official active tags
-  for (const tag of TAG_DICTIONARY_METADATA) {
+  const facetToGroup = (facet: string): string => {
+    if (facet === 'cuisine') return '食物種類大類';
+    if (facet === 'student_need') return '學生需求';
+    if (facet === 'dining_time') return '適合用餐時段';
+    if (facet === 'special_need') return '特殊需求';
+    return '既有保留／隱藏標籤';
+  };
+
+  // 3.1 Core 10 non-cuisine official tags
+  for (const tag of CORE_NON_CUISINE_TAGS) {
+    const usageCount = input.restaurants.filter((r) =>
+      restaurantHasOfficialTag(r, tag.category, tag.tagId),
+    ).length;
+    const isNewlyApproved = tag.lifecycleStatus === 'active_approved_unassigned';
+    s3.addRow({
+      label:
+        tag.category === 'occasion' && tag.tagId === 'group_dining' ? '適合多人聚餐' : tag.label,
+      group: facetToGroup(tag.publicFacet),
+      parentLabel: '—',
+      definition: tag.definition,
+      criteria: tag.assignmentCriteria,
+      synonyms: tag.synonyms.join('、'),
+      evidence: isNewlyApproved
+        ? '2026-12-02 PO 核准定義（尚未套用至任何餐廳）'
+        : `既有正式核心標籤（正式餐廳套用 ${usageCount} 家）`,
+      isDynamic: '否',
+      reviewStatus: isNewlyApproved ? '正式啟用（新核准・尚未套用至餐廳）' : '正式啟用（核心公開）',
+      usageCount,
+      action: '保留',
+      poDecision: '核准啟用',
+      notes: tag.dispositionNote,
+      tagKey: `${tag.category}:${tag.tagId}`,
+    });
+  }
+
+  // 3.2 Official 12 top-level cuisine IDs
+  for (const tag of OFFICIAL_CUISINE_TAGS) {
+    const usageCount = input.restaurants.filter((r) =>
+      restaurantHasOfficialTag(r, tag.category, tag.tagId),
+    ).length;
+    const parentProposal = HIERARCHICAL_CUISINE_PARENTS.find((p) =>
+      p.existingOfficialIds.includes(tag.tagId as CuisineTagId),
+    );
+    s3.addRow({
+      label: tag.label,
+      group: '食物種類大類',
+      parentLabel:
+        parentProposal && parentProposal.nodeId === 'cafe_dessert' ? '咖啡與甜點（提案整併）' : '—',
+      definition: tag.definition,
+      criteria: tag.assignmentCriteria,
+      synonyms: tag.synonyms.join('、'),
+      evidence: parentProposal
+        ? parentProposal.matchedStores.join('、')
+        : `正式套用 ${usageCount} 家`,
+      isDynamic: '否',
+      reviewStatus: '正式啟用（核心公開）',
+      usageCount,
+      action: '保留',
+      poDecision: '核准啟用',
+      notes: tag.dispositionNote,
+      tagKey: `${tag.category}:${tag.tagId}`,
+    });
+  }
+
+  // 3.3 Proposed Local Hierarchical Cuisine Subcategories (ALL pending PO approval!)
+  const parentLabelById = new Map(HIERARCHICAL_CUISINE_PARENTS.map((p) => [p.nodeId, p.label]));
+  for (const child of HIERARCHICAL_CUISINE_CHILDREN) {
+    s3.addRow({
+      label: child.label,
+      group: '食物種類細分類（提案）',
+      parentLabel: child.parentNodeId
+        ? (parentLabelById.get(child.parentNodeId) ?? child.parentNodeId)
+        : '—',
+      definition: child.definition,
+      criteria: child.assignmentCriteria,
+      synonyms: child.existingOfficialIds.map((id) => `對應既有:${id}`).join('、'),
+      evidence: `${child.matchedStores.join('、')}｜依據：${child.evidenceBasis}`,
+      isDynamic: '否',
+      reviewStatus: '待PO審核提案（料理分類）',
+      usageCount: 0,
+      action: '新增提案',
+      poDecision: '待審核',
+      notes: `尚待確認：${child.openQuestions}`,
+      tagKey: `prop-cuisine:${child.nodeId}`,
+    });
+  }
+
+  // 3.4 Existing 11 non-core legacy tags (preserved, NOT deleted, removed from daily matrix!)
+  for (const tag of LEGACY_NON_CORE_TAGS) {
     const usageCount = input.restaurants.filter((r) =>
       restaurantHasOfficialTag(r, tag.category, tag.tagId),
     ).length;
     s3.addRow({
       label: tag.label,
-      group: categoryToZhGroup(tag.category),
+      group: '既有保留／隱藏標籤',
+      parentLabel: '—',
       definition: tag.definition,
       criteria: tag.assignmentCriteria,
       synonyms: tag.synonyms.join('、'),
-      scenarios: tag.category === 'occasion' ? '依時段／聚餐情境篩選' : '依料理與風味特徵篩選',
+      evidence: `保留既有歷史關聯（正式套用 ${usageCount} 家），不再要求逐家人工調查`,
       isDynamic: '否',
-      reviewStatus: '正式啟用',
+      reviewStatus:
+        tag.publicFacet === 'derived_from_hours'
+          ? '既有保留（改由營業時間推導）'
+          : '既有保留（隱藏不列必查）',
       usageCount,
       action: '保留',
-      notes:
-        tag.assignmentMode === 'semi_auto'
-          ? '半自動對照營業時間，仍須人工確認'
-          : '既有正式受控標籤',
+      poDecision: '暫緩保留提案',
+      notes: tag.dispositionNote,
       tagKey: `${tag.category}:${tag.tagId}`,
     });
   }
 
-  // 38 student-need proposals (strictly pending PO approval!)
-  for (const prop of STUDENT_TAG_PROPOSALS) {
-    s3.addRow({
+  // 3.5 Archived 32 non-approved decisions from Task 002.3 PO review (locked/muted audit log!)
+  const archivedRows: number[] = [];
+  for (const prop of ARCHIVED_NON_APPROVED_PROPOSALS) {
+    const statusLabel =
+      prop.reviewStatus === 'rejected'
+        ? '已駁回（封存紀錄・不納入調查）'
+        : prop.reviewStatus === 'reused_existing'
+          ? '已併入既有正式ID（不重複建立）'
+          : prop.reviewStatus === 'deferred_coarse_veg'
+            ? '暫緩細分（沿用既有蔬食標籤）'
+            : '已對應結構欄位（不建靜態標籤）';
+    const poDec =
+      prop.reviewStatus === 'rejected'
+        ? '駁回封存'
+        : prop.reviewStatus === 'deferred_coarse_veg'
+          ? '暫緩保留提案'
+          : '核准並合併至既有ID';
+    const row = s3.addRow({
       label: prop.label,
-      group: prop.group,
+      group: '已駁回／既有替代紀錄',
+      parentLabel: '—',
       definition: prop.definition,
       criteria: prop.assignmentCriteria,
       synonyms: prop.synonyms.join('、'),
-      scenarios: prop.applicableScenarios,
+      evidence: prop.mappedTarget ? `對應目標：${prop.mappedTarget}` : '無（已移出日常調查）',
       isDynamic: '否',
-      reviewStatus: '待PO審核提案',
+      reviewStatus: statusLabel,
       usageCount: 0,
-      action: prop.overlapWithOfficialTag ? '合併提案' : '新增提案',
-      notes: prop.overlapWithOfficialTag
-        ? `重疊比對：${prop.overlapWithOfficialTag}｜${prop.governanceNote}`
-        : prop.governanceNote,
-      tagKey: prop.proposalId,
+      action: '保留',
+      poDecision: poDec,
+      notes: `[${prop.decisionDate}] ${prop.decisionNote}`,
+      tagKey: `archived:${prop.proposalId}`,
     });
+    archivedRows.push(row.number);
   }
 
-  // 6 dynamic system attributes (reference rows — prohibited from static tags)
+  // 3.6 Dynamic system attributes (6 reference rows — prohibited from static tags)
   const dynamicDemoRows: number[] = [];
   for (const dyn of DYNAMIC_SYSTEM_ATTRIBUTES) {
     const row = s3.addRow({
       label: dyn.label,
-      group: '用餐情境',
+      group: '系統動態屬性',
+      parentLabel: '—',
       definition: dyn.definition,
       criteria: `由系統依「${dyn.computedFrom}」動態計算，不可設為永久人工標籤`,
       synonyms: '',
-      scenarios: '未來搜尋／篩選動態計算',
+      evidence: '未來搜尋／篩選動態計算',
       isDynamic: '是（動態計算，不建靜態標籤）',
       reviewStatus: '系統動態屬性（禁止建為靜態標籤）',
       usageCount: 0,
       action: '保留',
+      poDecision: '駁回封存',
       notes: '參考提醒列：請勿將此類動態條件提出為靜態標籤',
       tagKey: `dynamic:${dyn.label}`,
     });
@@ -994,25 +1289,27 @@ export function buildFieldworkWorkbook(
   styleFieldworkSheet(s3, s3Cols, {
     freezeCols: 2,
     textColumns: ['tagKey'],
-    wrapColumns: ['definition', 'criteria', 'synonyms', 'scenarios', 'notes'],
+    wrapColumns: ['definition', 'criteria', 'synonyms', 'evidence', 'notes'],
     dropdowns: {
       group: FIELDWORK_TAG_GROUPS,
       isDynamic: ['否', '是（動態計算，不建靜態標籤）'],
       action: FIELDWORK_TAG_ACTION_OPTIONS,
+      poDecision: FIELDWORK_PO_DECISION_OPTIONS,
     },
     extraRows: 30,
     demoRowNumbers: dynamicDemoRows,
+    archivedRowNumbers: archivedRows,
   });
 
   // =========================================================================
-  // Sheet 4: 04_菜單與照片 (Photo Registry + Simple Optional In-Store Dish Entry)
+  // Sheet 4: 04_菜單與照片 (Photo Registry + Soft Dropdown for New Stores!)
   // =========================================================================
   const s4Cols: FieldworkColumnDef[] = [
     {
       header: '餐廳名稱',
       key: 'restaurantName',
       width: 26,
-      help: '【必填】請填與 01_餐廳總表 相同之店名（同一家店可填多列）',
+      help: '【必填｜可點選 01 表店名】含剛於 01_餐廳總表 新增之店家，直接選取或輸入相同店名即可連動',
     },
     {
       header: '照片類型',
@@ -1060,7 +1357,7 @@ export function buildFieldworkWorkbook(
       header: '餐點名稱（選填）',
       key: 'dishName',
       width: 22,
-      help: '【選填】免抄整張菜單；必要時可隨手補充重點單品名稱',
+      help: '【Level 3 選填】免抄整張菜單；必要時可隨手補充重點單品名稱',
     },
     {
       header: '店內單品價格（選填）',
@@ -1084,13 +1381,12 @@ export function buildFieldworkWorkbook(
       header: '系統識別碼',
       key: 'stableId',
       width: 24,
-      help: '【技術欄位勿改】系統轉換自動比對補填',
+      help: '【技術欄位勿改】系統轉換依店名自動比對補填',
       hiddenTech: true,
     },
   ];
   const s4 = initFieldworkSheet(workbook, FIELDWORK_SHEET_NAMES.MENU_PHOTOS, s4Cols);
 
-  // Row 3: Clearly labeled demonstration row (auto-skipped by converter!)
   const demoRow = s4.addRow({
     restaurantName: `${FIELDWORK_DEMO_ROW_MARKER}食凡`,
     photoType: '菜單',
@@ -1107,7 +1403,6 @@ export function buildFieldworkWorkbook(
     stableId: '',
   });
 
-  // Include any already-recorded authorized photos if present in production JSON
   for (const r of input.restaurants) {
     for (const p of [...r.photos, ...(r.menu?.menuPhotos ?? [])]) {
       s4.addRow({
@@ -1153,12 +1448,19 @@ export function buildFieldworkWorkbook(
       needsAiOcr: FIELDWORK_AI_OCR_NEEDED_OPTIONS,
       ocrReviewStatus: FIELDWORK_OCR_REVIEW_STATUS_OPTIONS,
     },
+    formulaDropdowns: {
+      restaurantName: {
+        formula: storeNameListFormula,
+        blankRowsOnly: false,
+        showErrorMessage: false,
+      },
+    },
     extraRows: 60,
     demoRowNumbers: [demoRow.number],
   });
 
   // =========================================================================
-  // Sheet 5: 05_調查進度 (All 48 Restaurants Prioritized by Real Data Gaps)
+  // Sheet 5: 05_調查進度 (All 48 Stores + Level 1/2/3 Completeness + Human Focus)
   // =========================================================================
   const s5Cols: FieldworkColumnDef[] = [
     {
@@ -1166,6 +1468,13 @@ export function buildFieldworkWorkbook(
       key: 'priority',
       width: 12,
       help: '【中文下拉】高 / 中 / 低（自動依資料缺漏與巷弄優先順序排定）',
+    },
+    {
+      header: '資料完整度等級',
+      key: 'completenessLevel',
+      width: 19,
+      help: '【內部完整度指標・非公開評分】未達 Level 1 / Level 1 基本收錄 / Level 2 學生實用資訊 / Level 3 深度資訊',
+      readOnly: true,
     },
     { header: '生活圈', key: 'zone', width: 12, help: '【系統參考】所屬生活圈', readOnly: true },
     {
@@ -1203,10 +1512,17 @@ export function buildFieldworkWorkbook(
       help: '【可編輯】填寫認領此店家的學生姓名',
     },
     {
+      header: '人工優先調查重點',
+      key: 'humanFocus',
+      width: 36,
+      help: '【低負擔聚焦】僅列人工最關鍵的 Level 2 查證任務（店內價、菜單照、衝突、學生福利、假期營業）',
+      readOnly: true,
+    },
+    {
       header: '待確認事項',
       key: 'pendingItems',
-      width: 36,
-      help: '【系統彙整】依實際 JSON 缺漏產生，避免重複抄寫',
+      width: 32,
+      help: '【系統彙整】依實際 JSON 缺漏產生',
       readOnly: true,
     },
     {
@@ -1234,10 +1550,10 @@ export function buildFieldworkWorkbook(
       help: '【中文下拉】待調查 / 進行中 / 待複核 / 已完成',
     },
     {
-      header: '標籤調查狀態',
+      header: '核心特色調查狀態',
       key: 'tagStatus',
-      width: 14,
-      help: '【中文下拉】待調查 / 進行中 / 待複核 / 已完成',
+      width: 15,
+      help: '【中文下拉】僅針對 02 表之料理分類＋10 項核心特色（不須填滿 Level 3）',
     },
     {
       header: '資料審核狀態',
@@ -1275,6 +1591,7 @@ export function buildFieldworkWorkbook(
 
   for (const r of input.restaurants) {
     const { priority, missingItems } = buildMissingSummaryForRestaurant(r);
+    const comp = evaluateProductionCompleteness(r);
     const hasPublicPrice = Boolean(getPublicMealRange(r));
     const hasVerifiedHours = r.openingHours?.status === 'verified';
     const hasVerifiedLoc =
@@ -1285,18 +1602,20 @@ export function buildFieldworkWorkbook(
       priorityRank: priority === '高' ? 0 : priority === '中' ? 1 : 2,
       row: {
         priority,
+        completenessLevel: comp.level,
         zone: enumZoneToZh(r.zone),
         name: r.name,
         address: r.address ?? '待確認地址',
         googleMapsUrl: r.contact.googleMapsUrl ?? r.contact.externalMapUrl ?? '',
         recordStatus: '正式已收錄',
         assignee: '',
+        humanFocus: comp.humanPriorityFocus.join('、'),
         pendingItems: missingItems.join('、') || '定期複查即可',
         locStatus: hasVerifiedLoc ? '已完成' : '待調查',
         hoursStatus: hasVerifiedHours ? '已完成' : '待調查',
         priceStatus: hasPublicPrice ? '已完成' : '待調查',
         photoStatus: hasPhotos ? '已完成' : '待調查',
-        tagStatus: (r.tags?.cuisines.length ?? 0) > 0 ? '待複核' : '待調查',
+        tagStatus: (r.tags?.features?.length ?? 0) > 0 ? '待複核' : '待調查',
         reviewStatus: '待複核',
         overallStatus: '待指派',
         surveyDate: '',
@@ -1309,16 +1628,19 @@ export function buildFieldworkWorkbook(
   for (const c of input.candidatesFile.candidates) {
     const cid = c.candidateId ?? generateCandidateId(c.name, c.candidateZone);
     const { priority, missingItems } = buildMissingSummaryForCandidate(c);
+    const comp = evaluateCandidateCompleteness(c);
     progressEntries.push({
       priorityRank: priority === '高' ? 0 : priority === '中' ? 1 : 2,
       row: {
         priority,
+        completenessLevel: comp.level,
         zone: enumZoneToZh(c.confirmedZone ?? c.candidateZone),
         name: c.name,
         address: c.knownInfo?.addressHint ?? '待實地確認地址',
         googleMapsUrl: '',
         recordStatus: '候選待查證',
         assignee: '',
+        humanFocus: comp.humanPriorityFocus.join('、'),
         pendingItems: missingItems.join('、'),
         locStatus: c.coordinates ? '待複核' : '待調查',
         hoursStatus: c.knownInfo?.hoursHint ? '待複核' : '待調查',
@@ -1340,9 +1662,9 @@ export function buildFieldworkWorkbook(
   }
 
   styleFieldworkSheet(s5, s5Cols, {
-    freezeCols: 3,
+    freezeCols: 4,
     textColumns: ['surveyDate', 'stableId'],
-    wrapColumns: ['address', 'pendingItems', 'notes'],
+    wrapColumns: ['address', 'humanFocus', 'pendingItems', 'notes'],
     dropdowns: {
       priority: FIELDWORK_PRIORITY_OPTIONS,
       locStatus: FIELDWORK_SURVEY_STEP_OPTIONS,
@@ -1356,7 +1678,6 @@ export function buildFieldworkWorkbook(
     extraRows: 40,
   });
 
-  // Conditional formatting on Priority column (Col A) in 05_調查進度
   s5.addConditionalFormatting({
     ref: `A3:A${s5.rowCount + 40}`,
     rules: [
@@ -1404,7 +1725,9 @@ export function buildFieldworkWorkbook(
       candidateCount: input.candidatesFile.candidates.length,
       totalRestaurants: input.restaurants.length + input.candidatesFile.candidates.length,
       officialTagCount: TAG_DICTIONARY_METADATA.length,
-      proposalTagCount: STUDENT_TAG_PROPOSALS.length,
+      coreNonCuisineTagCount: CORE_NON_CUISINE_TAGS.length,
+      cuisineSubcategoryProposalCount: HIERARCHICAL_CUISINE_CHILDREN.length,
+      archivedDecisionCount: ARCHIVED_NON_APPROVED_PROPOSALS.length,
       highPrioritySurveyCount,
     },
   };

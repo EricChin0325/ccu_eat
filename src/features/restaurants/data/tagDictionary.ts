@@ -60,7 +60,42 @@ export const DINING_OCCASION_IDS = Object.keys(DINING_OCCASION_DICTIONARY) as [
 ];
 export const DiningOccasionIdSchema = z.enum(DINING_OCCASION_IDS);
 
-export type ControlledTagCategory = 'cuisine' | 'flavor' | 'occasion';
+export const FEATURE_TAG_DICTIONARY = {
+  large_portion: '份量大',
+  free_rice_refill: '免費加飯',
+  free_noodle_refill: '免費續麵',
+  free_soup_refill: '免費續湯',
+  free_drink: '提供免費飲料',
+  open_during_vacations: '寒暑假營業',
+} as const;
+
+export type FeatureTagId = keyof typeof FEATURE_TAG_DICTIONARY;
+export const FEATURE_TAG_IDS = Object.keys(FEATURE_TAG_DICTIONARY) as [
+  FeatureTagId,
+  ...FeatureTagId[],
+];
+export const FeatureTagIdSchema = z.enum(FEATURE_TAG_IDS);
+
+export type ControlledTagCategory = 'cuisine' | 'flavor' | 'occasion' | 'feature';
+
+export type TagPublicFacet =
+  | 'cuisine'
+  | 'student_need'
+  | 'dining_time'
+  | 'special_need'
+  | 'legacy_hidden'
+  | 'derived_from_hours';
+
+export type TagLifecycleStatus =
+  'active_core' | 'active_approved_unassigned' | 'legacy_hidden' | 'legacy_derived';
+
+export type TagSurveyStrategy =
+  | 'ai_plus_human_confirm'
+  | 'human_priority'
+  | 'human_gradual'
+  | 'derive_from_supply_hours'
+  | 'human_periodic_vacation'
+  | 'no_manual_survey_needed';
 
 export interface TagDictionaryMetadataEntry {
   category: ControlledTagCategory;
@@ -71,14 +106,21 @@ export interface TagDictionaryMetadataEntry {
   assignmentCriteria: string;
   assignmentMode: 'manual' | 'semi_auto';
   status: 'active';
+  publicFacet: TagPublicFacet;
+  lifecycleStatus: TagLifecycleStatus;
+  surveyStrategy: TagSurveyStrategy;
+  dispositionNote: string;
 }
 
 /**
- * Rich controlled tag metadata used by data governance, Excel export (`06_標籤字典`),
- * and Excel import guardrails (synonym / duplicate detection).
+ * Rich controlled tag metadata (33 official tags = 27 original preserved + 6 PO-approved in Task 002.3 revision).
+ * Used by data governance, Engineering Excel (`06_標籤字典`), Student Fieldwork Excel (`02_餐廳特色` / `03_標籤管理`),
+ * and import guardrails. Existing historical tags & IDs are NEVER deleted.
  */
 export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
-  // Cuisine (12)
+  // =========================================================================
+  // A. 食物種類 — 12 existing official cuisine IDs (preserved for compatibility)
+  // =========================================================================
   {
     category: 'cuisine',
     tagId: 'rice',
@@ -88,6 +130,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '菜單主餐包含至少一項核心米飯餐點',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層式料理提案大類「飯類」',
   },
   {
     category: 'cuisine',
@@ -98,6 +144,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '菜單以麵類為主打或占主餐主要比例',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層式料理提案大類「麵類」',
   },
   {
     category: 'cuisine',
@@ -108,6 +158,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '提供多道現炒單點菜色或桌菜',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；沿用涵蓋「快炒」，對應階層提案大類「熱炒／合菜」',
   },
   {
     category: 'cuisine',
@@ -118,6 +172,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '主要營業時段涵蓋早晨且菜單為早餐／早午餐品項',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；沿用涵蓋「早午餐」，對應階層提案大類「早餐／早午餐」',
   },
   {
     category: 'cuisine',
@@ -128,6 +186,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '主餐為個人鍋或共鍋火鍋料理',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層提案大類「鍋物」',
   },
   {
     category: 'cuisine',
@@ -138,6 +200,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '以油炸單品或炸物拼盤為主要販售內容',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層提案大類「炸物」',
   },
   {
     category: 'cuisine',
@@ -148,16 +214,24 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '菜單明確以特定異國料理為主軸',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層提案大類「異國料理」',
   },
   {
     category: 'cuisine',
     tagId: 'beverages',
     label: CUISINE_TAG_DICTIONARY.beverages,
     definition: '主打現萃茶、手搖飲料、果汁或特調飲品之飲料店',
-    synonyms: ['手搖飲', '飲料店', '茶飲', '果汁', '珍奶'],
+    synonyms: ['手搖飲', '飲料店', '茶飲', '果汁', '珍奶', '飲料'],
     assignmentCriteria: '以各式冷熱飲品為核心商品',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；沿用涵蓋「手搖飲」，對應階層提案大類「飲料」',
   },
   {
     category: 'cuisine',
@@ -168,39 +242,57 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '甜點為店家主要賣點或專屬類別',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；階層提案建議於公開大類整併為「咖啡與甜點」下之子類「甜點」',
   },
   {
     category: 'cuisine',
     tagId: 'cafe',
     label: CUISINE_TAG_DICTIONARY.cafe,
-    definition: '主打現煮咖啡、輕食並提供內用休憩或讀書空間之咖啡館',
+    definition: '主打現煮咖啡、輕食並提供內用休憩空間之咖啡館',
     synonyms: ['咖啡店', '咖啡館', 'coffee'],
     assignmentCriteria: '以咖啡飲品為主並具咖啡廳空間型態',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；階層提案建議於公開大類整併為「咖啡與甜點」下之子類「咖啡廳」',
   },
   {
     category: 'cuisine',
     tagId: 'taiwanese_snacks',
     label: CUISINE_TAG_DICTIONARY.taiwanese_snacks,
-    definition: '鍋貼、水餃、滷味、湯包、麵線等台式經典小吃店家',
-    synonyms: ['鍋貼', '水餃', '滷味', '湯包', '台式小吃'],
+    definition: '鍋貼、水餃、滷味、鹹水雞、湯包、麵線等台式經典小吃店家',
+    synonyms: ['鍋貼', '水餃', '滷味', '鹹水雞', '湯包', '台式小吃'],
     assignmentCriteria: '以台式小吃、餃類或平價攤販料理為主',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；對應階層提案大類「台式小吃」',
   },
   {
     category: 'cuisine',
     tagId: 'healthy',
     label: CUISINE_TAG_DICTIONARY.healthy,
     definition: '主打沙拉盒、高蛋白健身餐盒、舒肥或原型食物輕食之店家',
-    synonyms: ['健康餐', '健身餐', '沙拉', '輕食', '水煮餐'],
+    synonyms: ['健康餐', '健康餐盒', '健身餐', '沙拉', '輕食', '水煮餐'],
     assignmentCriteria: '菜單明確標榜低油、沙拉、健身或原型食材餐盒',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'cuisine',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'ai_plus_human_confirm',
+    dispositionNote: '保留正式 ID；沿用涵蓋「健康餐盒」，對應階層提案大類「健康餐／輕食」',
   },
 
-  // Flavor (6)
+  // =========================================================================
+  // Flavor (6 existing): 1 core public (`vegetarian_friendly`) + 5 legacy hidden
+  // =========================================================================
   {
     category: 'flavor',
     tagId: 'spicy',
@@ -210,6 +302,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '菜單確認含有辣味主打或固定辣味選項',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '既有保留（隱藏）：保留既有 ID 與歷史資料，不列主篩選、不再要求逐家人工調查',
   },
   {
     category: 'flavor',
@@ -220,6 +316,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '餐點型態明確偏向清爽無負擔（非主觀猜測）',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '既有保留（隱藏）：保留既有 ID 與歷史資料，不列主篩選、不再要求逐家人工調查',
   },
   {
     category: 'flavor',
@@ -230,6 +330,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '料理手法明確為炸物椒鹽、紅燒滷汁或重醬調味',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '既有保留（隱藏）：保留既有 ID 與歷史資料，不列主篩選、不再要求逐家人工調查',
   },
   {
     category: 'flavor',
@@ -240,6 +344,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '菜單具備明確甜點品項或甜味主打',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '既有保留（隱藏）：保留既有 ID 與歷史資料，不列主篩選、不再要求逐家人工調查',
   },
   {
     category: 'flavor',
@@ -250,28 +358,44 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     assignmentCriteria: '主餐以熱湯或鍋物為核心型態',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote:
+      '既有保留（隱藏）：保留既有 2 家關聯（8鍋、大四喜）與原 ID，不再要求逐家人工調查',
   },
   {
     category: 'flavor',
     tagId: 'vegetarian_friendly',
     label: FLAVOR_TAG_DICTIONARY.vegetarian_friendly,
-    definition: '菜單明確提供蔬食、植物肉或蛋奶素可食主餐選項',
-    synonyms: ['素食友善', '蔬食', '素食', '蛋奶素'],
-    assignmentCriteria: '須有公開菜單證實含素食／蔬食品項，禁止猜測',
+    definition: '菜單明確提供蔬食、植物肉或素食可食主餐選項（暫不細分全素與蛋奶素）',
+    synonyms: ['素食友善', '蔬食', '素食', '蛋奶素', '全素選項', '蛋奶素選項'],
+    assignmentCriteria: '須有菜單或店家確認含蔬食／素食主餐品項；未確認不得保證無鍋具交叉接觸',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'human_priority',
+    dispositionNote: '核心公開（B. 學生需求）：保留原穩定 ID，暫維持單一標籤不細分全素／蛋奶素',
   },
 
-  // Occasion (9)
+  // =========================================================================
+  // Occasion (9 existing): 3 core (`off_peak`, `late_night`, `group_dining`) +
+  // 4 derived from openingHours + 2 legacy hidden (`solo_friendly`, `quick_bite`)
+  // =========================================================================
   {
     category: 'occasion',
     tagId: 'breakfast',
     label: DINING_OCCASION_DICTIONARY.breakfast,
     definition: '早上 06:00–10:30 營業且提供早餐品項',
     synonyms: ['吃早餐', '早點'],
-    assignmentCriteria: '營業時間涵蓋早晨且販售早餐餐點',
+    assignmentCriteria: '改由結構化 openingHours 與料理分類動態推導，保留既有歷史關聯',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'derived_from_hours',
+    lifecycleStatus: 'legacy_derived',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '改由營業時間與料理分類動態推導：保留既有 ID 與歷史資料，移出人工必查矩陣',
   },
   {
     category: 'occasion',
@@ -279,9 +403,13 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: DINING_OCCASION_DICTIONARY.lunch,
     definition: '中午 11:00–14:00 營業並供應正餐',
     synonyms: ['午餐', '中餐'],
-    assignmentCriteria: '營業時間涵蓋午餐時段並供應主食',
+    assignmentCriteria: '改由結構化 openingHours 動態推導，保留既有歷史關聯',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'derived_from_hours',
+    lifecycleStatus: 'legacy_derived',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '改由營業時間動態推導：保留既有 ID 與歷史資料，移出人工必查矩陣',
   },
   {
     category: 'occasion',
@@ -289,19 +417,29 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: DINING_OCCASION_DICTIONARY.dinner,
     definition: '傍晚 17:00–20:30 營業並供應正餐',
     synonyms: ['晚餐'],
-    assignmentCriteria: '營業時間涵蓋晚餐時段並供應主食',
+    assignmentCriteria: '改由結構化 openingHours 動態推導，保留既有歷史關聯',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'derived_from_hours',
+    lifecycleStatus: 'legacy_derived',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '改由營業時間動態推導：保留既有 ID 與歷史資料，移出人工必查矩陣',
   },
   {
     category: 'occasion',
     tagId: 'late_night',
     label: DINING_OCCASION_DICTIONARY.late_night,
-    definition: '營業至晚間 22:00 之後（含跨午夜）之宵夜去處',
+    definition: '營業至晚間 22:00 之後（含跨午夜）且仍實際供應餐點之宵夜去處',
     synonyms: ['宵夜', '深夜美食', '夜宵'],
-    assignmentCriteria: '營業打烊時間晚於 22:00（需與 servesLateNight 一致）',
+    assignmentCriteria:
+      '優先依可靠供餐時段推導（須確認 22:00 後仍實際供餐，不可僅因店門開著假設供餐）',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'dining_time',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'derive_from_supply_hours',
+    dispositionNote:
+      '核心公開（C. 適合用餐時段）：優先由可靠供餐時段推導，並與 servesLateNight 核對',
   },
   {
     category: 'occasion',
@@ -309,51 +447,204 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: DINING_OCCASION_DICTIONARY.afternoon_tea,
     definition: '下午 14:00–17:00 營業且提供飲品、咖啡或甜點點心',
     synonyms: ['下午茶', '午茶'],
-    assignmentCriteria: '下午時段有營業且販售飲品或輕食甜點',
+    assignmentCriteria: '改由結構化 openingHours 與飲料／咖啡與甜點分類推導，保留歷史關聯',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'derived_from_hours',
+    lifecycleStatus: 'legacy_derived',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote: '改由營業時間與分類動態推導：保留既有 ID 與歷史資料，移出人工必查矩陣',
   },
   {
     category: 'occasion',
     tagId: 'off_peak',
     label: DINING_OCCASION_DICTIONARY.off_peak,
-    definition: '下午空堂 14:00–17:00 仍不中休、可吃正餐或輕食',
-    synonyms: ['空堂可吃', '下午有開', '不中休'],
-    assignmentCriteria: '營業時間涵蓋 14:00–17:00 無午休間斷',
+    definition: '下午空堂 14:00–17:00 仍不中休、且實際持續供餐（非僅營業未供正餐）',
+    synonyms: ['空堂可吃', '下午有開', '不中休', '下午仍供餐'],
+    assignmentCriteria:
+      '優先依可靠供餐時段推導（須確認 14:00–17:00 仍實際供餐，不可僅因開門即假設供餐）',
     assignmentMode: 'semi_auto',
     status: 'active',
+    publicFacet: 'dining_time',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'derive_from_supply_hours',
+    dispositionNote:
+      '核心公開（C. 適合用餐時段）：沿用原 ID 涵蓋「下午仍供餐」，須以可靠供餐時段判定',
   },
   {
     category: 'occasion',
     tagId: 'group_dining',
     label: DINING_OCCASION_DICTIONARY.group_dining,
-    definition: '具備較寬敞內用座位、適合 4 人以上同學聚餐',
-    synonyms: ['聚餐', '多人聚會', '團體聚餐'],
-    assignmentCriteria: '須與 groupDining.status === suitable 一致並有佐證',
+    definition: '具備較寬敞內用座位（4 人以上大桌或可併桌）、適合同學與社團聚餐',
+    synonyms: ['聚餐', '適合多人聚餐', '多人聚會', '團體聚餐'],
+    assignmentCriteria: '須與 groupDining.status === suitable 一致並有實地或可靠座位佐證',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'special_need',
+    lifecycleStatus: 'active_core',
+    surveyStrategy: 'human_priority',
+    dispositionNote: '核心公開（D. 特殊需求）：沿用原 ID 涵蓋「適合多人聚餐」',
   },
   {
     category: 'occasion',
     tagId: 'solo_friendly',
     label: DINING_OCCASION_DICTIONARY.solo_friendly,
     definition: '供應個人份餐點或單人座位，一個人用餐自在無壓力',
-    synonyms: ['獨食', '一個人吃', '單人友善'],
+    synonyms: ['獨食', '一個人吃', '單人友善', '適合一人用餐'],
     assignmentCriteria: '提供單人主餐且無多人低消限制',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote:
+      '既有保留（隱藏／待評估停用）：中正多數平價店皆可單人用餐、區隔度低，保留原 ID 與歷史資料但移出日常調查',
   },
   {
     category: 'occasion',
     tagId: 'quick_bite',
     label: DINING_OCCASION_DICTIONARY.quick_bite,
     definition: '出餐快速、方便外帶或課間快速解決一餐',
-    synonyms: ['外帶快餐', '快速解決', '課間快吃'],
+    synonyms: ['外帶快餐', '快速解決', '課間快吃', '課間快速用餐'],
     assignmentCriteria: '點餐取餐快速或主打外帶／平價簡餐',
     assignmentMode: 'manual',
     status: 'active',
+    publicFacet: 'legacy_hidden',
+    lifecycleStatus: 'legacy_hidden',
+    surveyStrategy: 'no_manual_survey_needed',
+    dispositionNote:
+      '既有保留（隱藏／待評估停用）：尖峰出餐時間變動大且主觀，保留原 ID 與歷史資料但移出日常調查',
+  },
+
+  // =========================================================================
+  // Feature (6 newly PO-approved official tags — definitions approved 2026-12-02;
+  // NOT auto-assigned to any restaurant until field verification!)
+  // =========================================================================
+  {
+    category: 'feature',
+    tagId: 'large_portion',
+    label: FEATURE_TAG_DICTIONARY.large_portion,
+    definition: '主餐份量明顯偏大，一般食量學生單點即可吃飽甚至有剩',
+    synonyms: ['大份量', '吃得飽', '份量足'],
+    assignmentCriteria: '須由實際用餐經驗或明確份量標示支持，可於平常用餐逐步補充，嚴禁臆測',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_gradual',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，平常用餐逐步補充',
+  },
+  {
+    category: 'feature',
+    tagId: 'free_rice_refill',
+    label: FEATURE_TAG_DICTIONARY.free_rice_refill,
+    definition: '店家明確提供免費增加白飯或免費續飯服務',
+    synonyms: ['免費續飯', '白飯吃到飽', '加飯不加價'],
+    assignmentCriteria: '須由店內公告、菜單文字或現場詢問確認，並於備註註明是否限內用或特定主餐',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_priority',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，列 Level 2 優先調查',
+  },
+  {
+    category: 'feature',
+    tagId: 'free_noodle_refill',
+    label: FEATURE_TAG_DICTIONARY.free_noodle_refill,
+    definition: '店家明確提供免費加麵或續麵一次以上',
+    synonyms: ['免費加麵', '加麵不加價'],
+    assignmentCriteria:
+      '須由店內公告、菜單文字或現場詢問確認，並註明限制條件（例：限點麵類、限續一次）',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_priority',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，列 Level 2 優先調查',
+  },
+  {
+    category: 'feature',
+    tagId: 'free_soup_refill',
+    label: FEATURE_TAG_DICTIONARY.free_soup_refill,
+    definition: '內用提供免費自助湯品或可免費續加清湯',
+    synonyms: ['免費附湯', '自助湯品', '熱湯喝到飽'],
+    assignmentCriteria: '現場確認設有免費自助湯桶或店家明確提供免費續湯（與主餐熱湯區隔）',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_priority',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，列 Level 2 優先調查',
+  },
+  {
+    category: 'feature',
+    tagId: 'free_drink',
+    label: FEATURE_TAG_DICTIONARY.free_drink,
+    definition: '內用提供免費自助紅茶、麥茶、冬瓜茶或飲料機暢飲（僅白開水不計入）',
+    synonyms: ['免費紅茶', '飲料喝到飽', '內用免費飲品'],
+    assignmentCriteria: '實地確認店內設有免費自助飲品區或隨餐免費附飲料（純白開水不計入）',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'student_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_priority',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，列 Level 2 優先調查',
+  },
+  {
+    category: 'feature',
+    tagId: 'open_during_vacations',
+    label: FEATURE_TAG_DICTIONARY.open_during_vacations,
+    definition: '寒假或暑假期間仍維持固定營業（非整段寒暑假店休）',
+    synonyms: ['寒暑假有開', '暑期營業', '寒假營業'],
+    assignmentCriteria:
+      '須留存查證年度、寒／暑假期間與查證依據（粉專公告或實地確認），不得永久假設照常營業',
+    assignmentMode: 'manual',
+    status: 'active',
+    publicFacet: 'special_need',
+    lifecycleStatus: 'active_approved_unassigned',
+    surveyStrategy: 'human_periodic_vacation',
+    dispositionNote:
+      '2026-12-02 PO 核准新增（D. 特殊需求）；定義核准不等於已套用至任何餐廳，標註時須註明對應年度與期間依據',
   },
 ] as const;
+
+/**
+ * The 10 core public non-cuisine feature tags in canonical B / C / D order:
+ * - B. 學生需求 (6): large_portion, free_rice_refill, free_noodle_refill, free_soup_refill, free_drink, vegetarian_friendly
+ * - C. 適合用餐時段 (2): off_peak, late_night
+ * - D. 特殊需求 (2): group_dining, open_during_vacations
+ */
+const CORE_NON_CUISINE_ORDER: readonly string[] = [
+  'feature:large_portion',
+  'feature:free_rice_refill',
+  'feature:free_noodle_refill',
+  'feature:free_soup_refill',
+  'feature:free_drink',
+  'flavor:vegetarian_friendly',
+  'occasion:off_peak',
+  'occasion:late_night',
+  'occasion:group_dining',
+  'feature:open_during_vacations',
+];
+
+export const CORE_NON_CUISINE_TAGS: readonly TagDictionaryMetadataEntry[] = /*#__PURE__*/ (() =>
+  CORE_NON_CUISINE_ORDER.map((key) =>
+    TAG_DICTIONARY_METADATA.find((t) => `${t.category}:${t.tagId}` === key),
+  ).filter((entry): entry is TagDictionaryMetadataEntry => Boolean(entry)))();
+
+export const OFFICIAL_CUISINE_TAGS: readonly TagDictionaryMetadataEntry[] = /*#__PURE__*/ (() =>
+  TAG_DICTIONARY_METADATA.filter((t) => t.category === 'cuisine'))();
+
+export const LEGACY_NON_CORE_TAGS: readonly TagDictionaryMetadataEntry[] = /*#__PURE__*/ (() =>
+  TAG_DICTIONARY_METADATA.filter(
+    (t) => t.publicFacet === 'legacy_hidden' || t.publicFacet === 'derived_from_hours',
+  ))();
 
 /**
  * Dynamic or geographic attributes that MUST NOT be added as static tags in `06_標籤字典`,
@@ -391,8 +682,13 @@ export function getOccasionLabel(id: string): string {
   return (DINING_OCCASION_DICTIONARY as Record<string, string>)[id] ?? id;
 }
 
+export function getFeatureLabel(id: string): string {
+  return (FEATURE_TAG_DICTIONARY as Record<string, string>)[id] ?? id;
+}
+
 export function isValidControlledTag(category: ControlledTagCategory, tagId: string): boolean {
   if (category === 'cuisine') return tagId in CUISINE_TAG_DICTIONARY;
   if (category === 'flavor') return tagId in FLAVOR_TAG_DICTIONARY;
-  return tagId in DINING_OCCASION_DICTIONARY;
+  if (category === 'occasion') return tagId in DINING_OCCASION_DICTIONARY;
+  return tagId in FEATURE_TAG_DICTIONARY;
 }

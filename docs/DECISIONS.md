@@ -173,3 +173,20 @@
 
 
 
+
+---
+
+## ADR-016：精簡公開標籤架構（10 項核心非料理標籤）、在地階層式料理分類提案與低負擔人工蒐集（Excel v1.1.0 / v2.3.0）
+- **狀態**：`[已確認 — 標籤核准與 Excel 精簡]` / `[提案待 PO 審核 — 在地階層式料理細分類]`（Task 002.3 驗收修正）
+- **背景**：降低學生實地調查與長期維護負擔，同時聚焦 CCU Eats 相較 Google Maps 的差異化學生需求與在地資訊，並解決新增店家後跨表補標籤／照片之操作摩擦。
+- **決策**：
+  1. **落實 38 項提案審核決策並完整保留既有 27 標籤與歷史關聯**：
+     - 核准新增 6 個正式受控標籤於 `feature` 分類（[`tagDictionary.ts`](../src/features/restaurants/data/tagDictionary.ts)）：`large_portion`（份量大）、`free_rice_refill`（免費加飯）、`free_noodle_refill`（免費續麵）、`free_soup_refill`（免費續湯）、`free_drink`（提供免費飲料）、`open_during_vacations`（寒暑假營業）；定義核准不等於已套用至任何餐廳（目前套用數皆為 `0`）。
+     - 固定公開非料理特色聚焦 **10 個核心標籤**：B. 學生需求（6：`份量大`、`免費加飯`、`免費續麵`、`免費續湯`、`提供免費飲料`、`提供蔬食選項`［沿用 `flavor:vegetarian_friendly`］）、C. 適合用餐時段（2：`非正餐時段`、`宵夜`，優先由可靠供餐時段推導）、D. 特殊需求（2：`適合多人聚餐`、`寒暑假營業`，後者須保留年度／期間與查證依據）。
+     - 16 個駁回提案封存於歷史決策紀錄（[`tagProposals.ts`](../src/features/restaurants/domain/tagProposals.ts)）並移出日常調查表；11 個重疊提案沿用既有正式 ID、2 個素食細分暫併入既有蔬食標籤、3 個交通提案沿用既有結構化 `transport.*` 欄位。
+     - 既有 11 個非核心標籤（5 口味保留隱藏、4 餐期改由營業時間動態推導、2 單人／快速保留隱藏）絕不刪除原 ID 與歷史餐廳關聯，僅移出人工必查矩陣。
+  2. **在地階層式料理字典維持提案狀態（[`cuisineTaxonomyProposal.ts`](../src/features/restaurants/domain/cuisineTaxonomyProposal.ts)）**：
+     - 根據現行 15 家正式 + 33 家候選餐廳之真實線索提出 11 大類（向下相容 12 個既有 `cuisine:*` ID，其中 `cafe` 與 `dessert` 建議整併呈現為「咖啡與甜點」）與 11 個具在地依據之細分類提案；無足夠依據者（如 `便當`、`乾麵／湯麵`、單店異國細分類）暫不建立。所有細分類均標註 `pending_po_approval`，待 PO 審核前絕不寫入公開資料。
+  3. **Level 1 / 2 / 3 資料完整度分級與人工版 `v1.1.0` / 工程版 `v2.3.0` 升級**：
+     - 定義內部資料完整度三層級（非公開評分），明確區隔 AI 整理與人工 Level 2 優先任務；`02_餐廳特色` 改以多值料理欄位（區分 AI 建議與人工確認）＋ 10 欄核心特色矩陣；`02_餐廳特色` 底部空白列與 `04_菜單與照片` 之 `餐廳名稱` 掛載 `'01_餐廳總表'!$A$3:$A$100` 柔性下拉，新增店家可在同一份工作簿一次補齊特色與照片並由轉換器以同一 `candidateId` 自動連動。
+     - 於 [`dataValidator.ts`](../src/features/restaurants/domain/dataValidator.ts) 增設 `UNVERIFIED_RECOMMENDED_ITEM` 錯誤防護，阻斷未經實地查證之外送／食記品項被標示為 `isRecommended: true`。

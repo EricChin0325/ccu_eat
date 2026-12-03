@@ -276,9 +276,10 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 ## 十、候選穩定識別碼與人工資料蒐集工作契約（Task 002.3）`[已確認]`
 
 1. **候選穩定識別碼（`candidateId`）**：`data/candidates/pending-restaurants.json` 之每筆候選餐廳均配置決定性 ASCII 識別碼（格式 `cand-<zone>-<sha1_8>`，透過 `generateCandidateId()` 產生），解決僅靠店名配對之易脆問題，並支援多人分工合併與店名更正。
-2. **人工版工作簿隔離原則**：`CCU_Eats_人工資料蒐集版.xlsx`（格式 `v1.0.0`）僅為學生實地填寫介面，**並非正式資料庫**；所有變更須經 `pnpm convert:data:fieldwork` 進行版本雜湊檢核、三方合併衝突檢查、自然語言時段解析（`Asia/Taipei`，保留原文，不可解析者送人工審核）與既有工程版 Importer Dry-run 驗證後方可進入產品負責人審查。
-3. **學生需求標籤提案治理（`src/features/restaurants/domain/tagProposals.ts`）**：38 項學生需求提案（涵蓋料理類型、學生需求、店內環境、用餐情境、飲食需求、付款方式、交通便利性）均標記為 `pending_po_approval`（`待PO審核提案`），並已預先與 27 個正式標籤完成語意／同義重疊比對；6 項系統動態屬性（`目前營業中`、`百元內`、`符合指定預算`、`距離最近`、`交通時間最短`、`符合個人偏好`）明文禁止建為靜態人工標籤。
-4. **歷史研究價格規格追溯**：`data/research/internal-price-research.json` 保留歷史移出之 49 筆外送品項與 2 筆規格加價（`originalOptions`）紀錄，僅供內部查證追溯，嚴格隔離不進入 `dist/`。
+2. **人工版工作簿隔離原則**：`CCU_Eats_人工資料蒐集版.xlsx`（格式 `v1.1.0`，向下相容 `v1.0.0`）僅為學生實地填寫介面，**並非正式資料庫**；`02_餐廳特色` 採「AI 建議 vs. 人工確認料理大類（多選）＋ 10 項核心公開非料理特色」精簡架構，且支援於同一份工作簿將 `01_餐廳總表` 新增店家即時連動至 `02_餐廳特色` 與 `04_菜單與照片`。所有變更須經 `pnpm convert:data:fieldwork` 進行版本雜湊檢核、三方合併衝突檢查、自然語言時段解析（`Asia/Taipei`，保留原文，不可解析者送人工審核）與既有工程版 Importer Dry-run 驗證後方可進入產品負責人審查。
+3. **正式受控標籤與階層式料理提案治理（`tagDictionary.ts` / `tagProposals.ts` / `cuisineTaxonomyProposal.ts`）**：正式受控字典共 **33 個標籤**（完整保留既有 27 個 ID 與歷史關聯＋2026-12-02 PO 核准新增 6 個 `feature` 標籤，定義核准不等於已套用至任何餐廳）；固定公開非料理特色聚焦 **10 個核心標籤**，原有 11 個非核心標籤轉為保留隱藏或改由營業時間推導；16 個已駁回提案封存於治理紀錄並移出日常調查。在地階層式料理字典（11 大類對照既有 12 ID + 11 個具在地依據細分類）全數標記 `pending_po_approval`，未經 PO 核准前絕不寫入公開資料；6 項系統動態屬性明文禁止建為靜態人工標籤。
+4. **未查證品項推薦防護**：`dataValidator.ts` 透過 `UNVERIFIED_RECOMMENDED_ITEM` 規則阻斷任何 `verificationStatus !== 'field_verified'` 之外送或食記品項標示為 `isRecommended: true`。
+5. **歷史研究價格規格追溯**：`data/research/internal-price-research.json` 保留歷史移出之 49 筆外送品項與 2 筆規格加價（`originalOptions`）紀錄，僅供內部查證追溯，嚴格隔離不進入 `dist/`。
 
 
 

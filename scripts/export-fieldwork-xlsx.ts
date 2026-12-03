@@ -57,7 +57,7 @@ async function main() {
     `涵蓋店家：共 ${result.stats.totalRestaurants} 家（正式 ${result.stats.productionCount} + 候選 ${result.stats.candidateCount}）｜高優先調查：${result.stats.highPrioritySurveyCount} 家`,
   );
   console.log(
-    `標籤治理：正式啟用 ${result.stats.officialTagCount} 個｜待PO審核提案 ${result.stats.proposalTagCount} 個｜dataHash: ${result.dataHash}｜commit: ${gitCommit}`,
+    `標籤治理：正式啟用 ${result.stats.officialTagCount} 個（核心非料理 ${result.stats.coreNonCuisineTagCount} 個）｜待PO審核料理細分類提案 ${result.stats.cuisineSubcategoryProposalCount} 個｜封存歷史決策 ${result.stats.archivedDecisionCount} 個｜dataHash: ${result.dataHash}｜commit: ${gitCommit}`,
   );
 }
 
