@@ -194,7 +194,7 @@
 ---
 
 ## ADR-017：正式階層式料理分類定案（11 大類 ＋ 15 核准細分類）、查證狀態修正與未查證招牌清理（Excel v2.4.0 / v1.2.0）
-- **狀態**：`[已確認]`（Task 002.3 最終收尾）
+- **狀態**：`[已確認並結案]`（Task 002.3 最終收尾；產品負責人最終人工驗收 **10/10 全部通過**，Task 002 系列正式結案）
 - **背景**：產品負責人完成料理細分類審核，核准 15 個細分類、要求 `咖啡廳`／`甜點` 沿用既有穩定 ID、暫緩 `便當` 細分類，並要求誠實呈現 15 家正式餐廳之網路查證狀態與清理未查證招牌品項／外送人氣宣稱，以達成 Task 002.3 最終結案並銜接未來 Task 003 搜尋篩選。
 - **決策**：
   1. **正式階層式料理字典（[`cuisineTaxonomy.ts`](../src/features/restaurants/data/cuisineTaxonomy.ts)、[`tagDictionary.ts`](../src/features/restaurants/data/tagDictionary.ts)）**：
@@ -213,4 +213,8 @@
      - 清理 `data/restaurants.json` 中 16 筆未查證 `isSignature: true`、8 家共 37 筆未查證 `signatureDishes` 及 1 筆「外送平台人氣第 1 名」描述（零改動已驗收 UI），並將全數原資料完整封存於 `data/research/internal-price-research.json`（`unverifiedMenuSignatureArchive`）以供追溯；於 [`dataValidator.ts`](../src/features/restaurants/domain/dataValidator.ts) 增設 `UNVERIFIED_SIGNATURE_ITEM`（Error）、`DELIVERY_POPULARITY_CLAIM`（Error）與 `UNVERIFIED_SIGNATURE_DISHES`（Warning）。
   5. **雙軌 Excel 升級（工程版 `v2.4.0` / 人工版 `v1.2.0`）**：
      - 工程版 `v2.4.0`（向下相容 `v2.1.0`/`v2.2.0`/`v2.3.0`）新增 `cuisine_subcategory` 分類與 `06_標籤字典` `parentId` 階層欄位；人工版 `v1.2.0`（向下相容 `v1.0.0`/`v1.1.0`）支援 15 核准細分類安全回寫 `tags.cuisineSubcategories`、於各表全面以 `DEFERRED_SUBCATEGORY_PROHIBITED` 阻斷未核准 `便當` 細分類，並保留 6 工作表與 10 核心特色低負擔架構。
+- **結案驗收與 Task 003 開發基線**：
+  - 工程提交 `f5046d2`｜Excel 交付提交 `e1f6733`｜人工版 `v1.2.0`｜工程版 `v2.4.0`｜`dataHash: 6f96ba90524089c5`｜單元與整合測試 **115/115**｜E2E **14/14**｜產品負責人最終人工驗收 **10/10 全部通過**。
+  - 完整鎖定現有資料契約、46 受控標籤字典、階層式料理搜尋純函式契約與已驗收網站 UI，作為後續 Task 003 正式開發基線。
+
 
