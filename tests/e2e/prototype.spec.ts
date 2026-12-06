@@ -480,8 +480,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       const canvasBox = await page.locator('.maplibregl-canvas').boundingBox();
       expect(canvasBox).not.toBeNull();
       await page.mouse.click(
-        (canvasBox?.x ?? 0) + (canvasBox?.width ?? vp.width) - 24,
-        (canvasBox?.y ?? 96) + 24,
+        (canvasBox?.x ?? 0) + (canvasBox?.width ?? vp.width) * 0.65,
+        (canvasBox?.y ?? 96) + 72,
       );
       await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 

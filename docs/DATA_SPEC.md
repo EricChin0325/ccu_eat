@@ -286,6 +286,24 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 4. **未查證招牌／推薦與外送人氣宣稱防護**：`dataValidator.ts` 透過 `UNVERIFIED_RECOMMENDED_ITEM`（Error）、`UNVERIFIED_SIGNATURE_ITEM`（Error）、`DELIVERY_POPULARITY_CLAIM`（Error）與 `UNVERIFIED_SIGNATURE_DISHES`（Warning）阻斷未經實地查證之品項在公開頁面冒充推薦或招牌餐點。
 5. **內部研究價格與歷史未查證招牌追溯**：`data/research/internal-price-research.json` 隔離保存歷史移出之 49 筆外送品項、2 筆規格加價（`originalOptions`）與 Task 002.3 清理之 8 家未查證招牌／人氣宣稱（`unverifiedMenuSignatureArchive`），僅供內部查證追溯，嚴格不進入 `dist/`。
 
+---
+
+## 十一、在地道路路網、校園交通疊加層與出發地標擴充規範（Task 004）`[已確認]`
+
+1. **出發地標擴充欄位（`data/landmarks.json`，`LandmarkSchema`）**：
+   - `category` 支援 `'campus_gate' | 'campus' | 'dormitory' | 'landmark' | 'transit_hub'`（納入 `民雄車站（前站）`）。
+   - 新增選用布林欄位：`isDefaultOrigin`（僅預設基準 `中正大學校門口` 為 `true`）、`isOriginOption`、`isInsideCampus`（區分校內外起迄情境）。
+   - 所有地標座標皆須對應 OpenStreetMap 實際出入口或行人步道節點，不得以未核對建物中心點充數。
+2. **校園交通規則疊加層（`data/campus-routing-overlay.json`，`CampusRoutingOverlaySchema`）**：
+   - **`serviceArea`**：定義原始 OSM 邊界框（`west: 120.418, south: 23.532, east: 120.502, north: 23.582`）、校門口參考中心點與 `maxServiceRadiusMeters: 6500`；超出範圍時誠實標示直線參考並由使用者決定是否切換回校門口。
+   - **`campusInteriorPolygon`**：界定中正校內禁止機車行駛區域（僅供步行及合規電動自行車牽行／指定車道評估）。
+   - **`motorcycleParkingLots`（4 座已查證外圍停車場）**：含 `大門口東側`（X/Y 證）、`學士班宿舍`（限 X 證，位於校區西側）、`西南側門`（X/Y/Z 證）、`東側門`（X/Y/Z 證），各自獨立記錄機車入口（`scooterAccessPoint`）與校內步行接駁出口（`walkAccessPoint`）。
+   - **`modelParameters`**：明確標註 `isCalibratedFieldTiming: false`，區分道路幾何距離、模型基準假設速度（步行 `4.5 km/h`、電動自行車外圍 `15 km/h`／校內車道 `12 km/h`／紅磚道牽行 `4.5 km/h`、機車幹道/支道均速與外圍停取車緩衝秒數）與尚未取得之實測行車秒數。
+3. **預建置靜態路網產物（`public/routing/ccu-road-graph.v1.json`，`CompactRoadGraphSchema`）**：
+   - 由 `pnpm build:routing` 自 `data/routing/osm-highway-extract.json` 建置，並納入 `pnpm validate:data` 驗證清單；節點採相對於 `metadata.origin` 之分米整數座標，保留道路分類、通行權限（行人／電動車騎行／電動車牽行／機車雙向）、轉向限制（`restrictions`）與來源授權署名（`© OpenStreetMap contributors`, ODbL）。
+4. **使用者隱私不寫盤保證**：
+   - 使用者 GPS 座標、定位精度與地圖點選之自訂出發點僅存於記憶體 `travelSessionStore`，嚴禁寫入 `LocalStorage`、`IndexedDB` 或在未經明示勾選下傳送至 Google Maps。
+
 
 
 

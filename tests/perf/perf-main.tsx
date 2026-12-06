@@ -89,6 +89,28 @@ export function PerfHarnessApp() {
           viewportRef.current = next;
         }}
         onSwitchToListMode={() => {}}
+        origin={{
+          kind: 'landmark',
+          landmarkId: 'landmark-ccu-gate',
+          label: '中正大學校門口',
+          coordinates: { lng: 120.47186, lat: 23.55852 },
+        }}
+        travelMode="walking"
+        scooterParkingId="auto_nearest_reference"
+        gpsStatus="idle"
+        gpsMessage={null}
+        isPickingMapOrigin={false}
+        isOutOfServiceArea={false}
+        outOfAreaDismissed={false}
+        onSelectTravelMode={() => {}}
+        onSelectScooterParking={() => {}}
+        onRequestGps={() => {}}
+        onSelectLandmarkOrigin={() => {}}
+        onSetMapPickOriginMode={() => {}}
+        onPickMapOriginCoordinates={() => {}}
+        onConfirmSwitchToGateOrigin={() => {}}
+        onDismissOutOfArea={() => {}}
+        onDismissGpsMessage={() => {}}
       />
     </div>
   );

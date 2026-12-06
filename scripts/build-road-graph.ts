@@ -1,0 +1,447 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import {
+  CampusRoutingOverlaySchema,
+  CompactRoadGraphSchema,
+} from '../src/features/routing/schema.ts';
+import {
+  EDGE_FLAG,
+  METERS_PER_DEG_LAT,
+  ROAD_TIER,
+  getMetersPerDegLng,
+} from '../src/features/routing/constants.ts';
+import type { CampusRoutingOverlay, CompactRoadGraphData } from '../src/features/routing/types.ts';
+
+interface OsmNode {
+  id: string;
+  lat: number;
+  lon: number;
+  tags: Record<string, string>;
+}
+
+interface OsmWay {
+  id: string;
+  nds: string[];
+  tags: Record<string, string>;
+}
+
+interface OsmRestriction {
+  id: string;
+  members: Array<{ type: string; ref: string; role: string }>;
+  tags: Record<string, string>;
+}
+
+interface OsmExtract {
+  fetchedAt: string;
+  source: string;
+  license: string;
+  bbox: { west: number; south: number; east: number; north: number };
+  nodes: OsmNode[];
+  ways: OsmWay[];
+  restrictions: OsmRestriction[];
+}
+
+const ROOT = process.cwd();
+const EXTRACT_PATH = path.join(ROOT, 'data/routing/osm-highway-extract.json');
+const OVERLAY_PATH = path.join(ROOT, 'data/campus-routing-overlay.json');
+const OUTPUT_PATH = path.join(ROOT, 'public/routing/ccu-road-graph.v1.json');
+
+const EXCLUDED_HIGHWAYS = new Set([
+  'proposed',
+  'construction',
+  'abandoned',
+  'razed',
+  'motorway',
+  'motorway_link',
+  'trunk',
+  'trunk_link',
+  'platform',
+  'corridor',
+  'elevator',
+]);
+
+function haversineMeters(a: [number, number], b: [number, number]): number {
+  const R = 6_371_000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLng = toRad(b[0] - a[0]);
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function pointInPolygon(pt: [number, number], poly: readonly [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i]![0];
+    const yi = poly[i]![1];
+    const xj = poly[j]![0];
+    const yj = poly[j]![1];
+    const intersect =
+      yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function nodePermitsMode(node: OsmNode, mode: 'walking' | 'ebike' | 'scooter'): boolean {
+  const t = node.tags ?? {};
+  if (t.locked === 'yes') return false;
+
+  if (t.access === 'no' || t.access === 'private') {
+    if (mode === 'walking' && (t.foot === 'yes' || t.foot === 'designated')) return true;
+    if (mode === 'ebike' && (t.bicycle === 'yes' || t.bicycle === 'designated')) return true;
+    if (mode === 'scooter' && (t.motorcycle === 'yes' || t.motor_vehicle === 'yes')) return true;
+    return false;
+  }
+
+  if (t.barrier) {
+    if (mode === 'walking') return t.foot !== 'no';
+    if (mode === 'ebike') return t.bicycle !== 'no';
+    if (mode === 'scooter') {
+      if (['bollard', 'cycle_barrier', 'kissing_gate', 'stile', 'turnstile'].includes(t.barrier)) {
+        return false;
+      }
+      if (t.motorcycle === 'no' || t.motor_vehicle === 'no') return false;
+      if (t.barrier === 'gate' && t.motorcycle !== 'yes' && t.motor_vehicle !== 'yes') {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+function getRoadTier(hw: string): number {
+  switch (hw) {
+    case 'primary':
+    case 'primary_link':
+      return ROAD_TIER.PRIMARY;
+    case 'secondary':
+    case 'secondary_link':
+      return ROAD_TIER.SECONDARY;
+    case 'tertiary':
+    case 'tertiary_link':
+      return ROAD_TIER.TERTIARY;
+    case 'unclassified':
+    case 'track':
+      return ROAD_TIER.UNCLASSIFIED_MINOR;
+    case 'residential':
+    case 'service':
+      return ROAD_TIER.RESIDENTIAL_SERVICE;
+    case 'living_street':
+      return ROAD_TIER.LIVING_STREET;
+    case 'cycleway':
+      return ROAD_TIER.CYCLEWAY;
+    case 'pedestrian':
+      return ROAD_TIER.PEDESTRIAN;
+    case 'steps':
+      return ROAD_TIER.STEPS;
+    default:
+      return ROAD_TIER.FOOTWAY_PATH;
+  }
+}
+
+async function fetchOsmExtract(bbox: {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}): Promise<OsmExtract> {
+  const lonCols = 4;
+  const latRows = 2;
+  const lonStep = (bbox.east - bbox.west) / lonCols;
+  const latStep = (bbox.north - bbox.south) / latRows;
+
+  const nodes = new Map<string, OsmNode>();
+  const ways = new Map<string, OsmWay>();
+  const restrictions = new Map<string, OsmRestriction>();
+
+  for (let ix = 0; ix < lonCols; ix++) {
+    for (let iy = 0; iy < latRows; iy++) {
+      const w = Number((bbox.west + ix * lonStep).toFixed(4));
+      const e = Number((bbox.west + (ix + 1) * lonStep).toFixed(4));
+      const s = Number((bbox.south + iy * latStep).toFixed(4));
+      const n = Number((bbox.south + (iy + 1) * latStep).toFixed(4));
+      const url = `https://api.openstreetmap.org/api/0.6/map?bbox=${w},${s},${e},${n}`;
+      console.log(`Fetching OSM tile ${url}...`);
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'CCU-Eats-RoutingExtractor/1.0 (https://github.com/EricChin0325/ccu_eat)',
+        },
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to fetch OSM tile ${url}: HTTP ${res.status}`);
+      }
+      const xml = await res.text();
+      for (const m of xml.matchAll(/<node\s+([^>]+?)(?:\/>|>([\s\S]*?)<\/node>)/g)) {
+        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        if (!id || nodes.has(id)) continue;
+        const lat = Number(m[1]!.match(/lat="([^"]+)"/)?.[1]);
+        const lon = Number(m[1]!.match(/lon="([^"]+)"/)?.[1]);
+        const tags: Record<string, string> = {};
+        for (const tm of (m[2] ?? '').matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
+          tags[tm[1]!] = tm[2]!;
+        }
+        nodes.set(id, { id, lat, lon, tags });
+      }
+      for (const m of xml.matchAll(/<way\s+([^>]+?)>([\s\S]*?)<\/way>/g)) {
+        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        if (!id || ways.has(id)) continue;
+        const nds = [...m[2]!.matchAll(/<nd\s+ref="(\d+)"\s*\/>/g)].map((x) => x[1]!);
+        const tags: Record<string, string> = {};
+        for (const tm of m[2]!.matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
+          tags[tm[1]!] = tm[2]!;
+        }
+        if (tags.highway) {
+          ways.set(id, { id, nds, tags });
+        }
+      }
+      for (const m of xml.matchAll(/<relation\s+([^>]+?)>([\s\S]*?)<\/relation>/g)) {
+        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        if (!id || restrictions.has(id)) continue;
+        const members = [
+          ...m[2]!.matchAll(/<member\s+type="([^"]+)"\s+ref="(\d+)"\s+role="([^"]*)"\s*\/>/g),
+        ].map((x) => ({ type: x[1]!, ref: x[2]!, role: x[3]! }));
+        const tags: Record<string, string> = {};
+        for (const tm of m[2]!.matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
+          tags[tm[1]!] = tm[2]!;
+        }
+        if (tags.type === 'restriction') {
+          restrictions.set(id, { id, members, tags });
+        }
+      }
+    }
+  }
+
+  const needed = new Set<string>();
+  for (const w of ways.values()) {
+    for (const id of w.nds) needed.add(id);
+  }
+
+  return {
+    fetchedAt: new Date().toISOString(),
+    source: 'OpenStreetMap v0.6 Map API (https://api.openstreetmap.org/api/0.6/map)',
+    license: 'ODbL (OpenStreetMap contributors)',
+    bbox,
+    nodes: [...nodes.values()].filter((n) => needed.has(n.id) || Boolean(n.tags.barrier)),
+    ways: [...ways.values()],
+    restrictions: [...restrictions.values()],
+  };
+}
+
+function compileRoadGraph(
+  extract: OsmExtract,
+  overlay: CampusRoutingOverlay,
+): CompactRoadGraphData {
+  const osmNodeMap = new Map(extract.nodes.map((n) => [n.id, n]));
+  const origin: [number, number] = [
+    overlay.serviceArea.campusCenter.lng,
+    overlay.serviceArea.campusCenter.lat,
+  ];
+  const kx = getMetersPerDegLng(origin[1]);
+  const ky = METERS_PER_DEG_LAT;
+  const campusPoly = overlay.campusInteriorPolygon;
+
+  const compactNodeIdxByOsmId = new Map<string, number>();
+  const nodesFlat: number[] = [];
+
+  function getCompactNodeIdx(osmNode: OsmNode): number {
+    const existing = compactNodeIdxByOsmId.get(osmNode.id);
+    if (existing !== undefined) return existing;
+    const idx = nodesFlat.length / 2;
+    const xDm = Math.round((osmNode.lon - origin[0]) * kx * 10);
+    const yDm = Math.round((osmNode.lat - origin[1]) * ky * 10);
+    nodesFlat.push(xDm, yDm);
+    compactNodeIdxByOsmId.set(osmNode.id, idx);
+    return idx;
+  }
+
+  const edges: Array<[number, number, number, number, number]> = [];
+  const wayEdgesByWayId = new Map<string, Array<{ u: number; v: number }>>();
+
+  for (const w of extract.ways) {
+    const t = w.tags;
+    const hw = t.highway;
+    if (!hw || EXCLUDED_HIGHWAYS.has(hw)) continue;
+
+    const isPrivateOrNo = t.access === 'no' || t.access === 'private';
+    const tier = getRoadTier(hw);
+    const isFootOnlyHw = ['footway', 'pedestrian', 'steps', 'path', 'cycleway', 'track'].includes(
+      hw,
+    );
+
+    const waySegments: Array<{ u: number; v: number }> = [];
+
+    for (let i = 0; i < w.nds.length - 1; i++) {
+      const id1 = w.nds[i]!;
+      const id2 = w.nds[i + 1]!;
+      const n1 = osmNodeMap.get(id1);
+      const n2 = osmNodeMap.get(id2);
+      if (!n1 || !n2 || id1 === id2) continue;
+
+      const distM = haversineMeters([n1.lon, n1.lat], [n2.lon, n2.lat]);
+      const distDm = Math.max(1, Math.round(distM * 10));
+      const mid: [number, number] = [(n1.lon + n2.lon) / 2, (n1.lat + n2.lat) / 2];
+      const inCampus = pointInPolygon(mid, campusPoly);
+
+      let flags = 0;
+      if (inCampus) flags |= EDGE_FLAG.IS_CAMPUS;
+      if (hw === 'steps') flags |= EDGE_FLAG.IS_STAIRS;
+
+      // 1. Walking legality
+      const walkWayOk =
+        t.foot !== 'no' && (!isPrivateOrNo || t.foot === 'yes' || t.foot === 'designated');
+      if (walkWayOk && nodePermitsMode(n1, 'walking') && nodePermitsMode(n2, 'walking')) {
+        flags |= EDGE_FLAG.WALK_FWD | EDGE_FLAG.WALK_BWD;
+      }
+
+      // 2. E-bike legality (conservative: covers both e-assist and micro e-two-wheeler)
+      const ebikeAccessOk =
+        hw !== 'steps' &&
+        t.bicycle !== 'no' &&
+        (!isPrivateOrNo || t.bicycle === 'yes' || t.bicycle === 'designated');
+
+      if (ebikeAccessOk && nodePermitsMode(n1, 'ebike') && nodePermitsMode(n2, 'ebike')) {
+        const isDismountRequired =
+          hw === 'footway' ||
+          hw === 'pedestrian' ||
+          hw === 'path' ||
+          t.surface === 'bricks' ||
+          (inCampus && t.motor_vehicle === 'no');
+
+        if (isDismountRequired) {
+          flags |=
+            EDGE_FLAG.EBIKE_DISMOUNT_FWD | EDGE_FLAG.EBIKE_DISMOUNT_BWD | EDGE_FLAG.IS_DISMOUNT;
+        } else {
+          // Riding on road / slow lane / cycleway: strictly forbid illegal reverse direction
+          const onewayFwd =
+            (t.oneway === 'yes' || t.junction === 'roundabout') && t['oneway:bicycle'] !== 'no';
+          const onewayBwd = t.oneway === '-1' && t['oneway:bicycle'] !== 'no';
+          if (!onewayBwd) flags |= EDGE_FLAG.EBIKE_RIDE_FWD;
+          if (!onewayFwd) flags |= EDGE_FLAG.EBIKE_RIDE_BWD;
+        }
+      }
+
+      // 3. Scooter legality (forbidden on footpaths/steps/cycleways/tracks, and strictly forbidden inside CCU campus interior)
+      const scooterWayOk =
+        !isFootOnlyHw &&
+        !inCampus &&
+        t.motorcycle !== 'no' &&
+        t.motor_vehicle !== 'no' &&
+        (!isPrivateOrNo || t.motorcycle === 'yes' || t.motor_vehicle === 'yes');
+
+      if (scooterWayOk && nodePermitsMode(n1, 'scooter') && nodePermitsMode(n2, 'scooter')) {
+        const onewayFwd = t.oneway === 'yes' || t.junction === 'roundabout';
+        const onewayBwd = t.oneway === '-1';
+        if (!onewayBwd) flags |= EDGE_FLAG.SCOOTER_FWD;
+        if (!onewayFwd) flags |= EDGE_FLAG.SCOOTER_BWD;
+      }
+
+      // Keep segment if at least one mode can legally traverse it
+      const modeMask =
+        EDGE_FLAG.WALK_FWD |
+        EDGE_FLAG.WALK_BWD |
+        EDGE_FLAG.EBIKE_RIDE_FWD |
+        EDGE_FLAG.EBIKE_RIDE_BWD |
+        EDGE_FLAG.EBIKE_DISMOUNT_FWD |
+        EDGE_FLAG.EBIKE_DISMOUNT_BWD |
+        EDGE_FLAG.SCOOTER_FWD |
+        EDGE_FLAG.SCOOTER_BWD;
+
+      if ((flags & modeMask) === 0) continue;
+
+      const u = getCompactNodeIdx(n1);
+      const v = getCompactNodeIdx(n2);
+      if (u === v) continue;
+      edges.push([u, v, distDm, flags, tier]);
+      waySegments.push({ u, v });
+    }
+
+    if (waySegments.length > 0) {
+      wayEdgesByWayId.set(w.id, waySegments);
+    }
+  }
+
+  // Parse any complete turn restrictions (from way -> via node -> to way)
+  const restrictions: NonNullable<CompactRoadGraphData['restrictions']> = [];
+  for (const rel of extract.restrictions) {
+    const typeTag = rel.tags.restriction;
+    if (!typeTag) continue;
+    const fromWayRef = rel.members.find((m) => m.role === 'from' && m.type === 'way')?.ref;
+    const toWayRef = rel.members.find((m) => m.role === 'to' && m.type === 'way')?.ref;
+    const viaNodeRef = rel.members.find((m) => m.role === 'via' && m.type === 'node')?.ref;
+    if (!fromWayRef || !toWayRef || !viaNodeRef) continue;
+    const viaIdx = compactNodeIdxByOsmId.get(viaNodeRef);
+    const fromSegs = wayEdgesByWayId.get(fromWayRef);
+    const toSegs = wayEdgesByWayId.get(toWayRef);
+    if (viaIdx === undefined || !fromSegs || !toSegs) continue;
+
+    const fromSeg = fromSegs.find((s) => s.u === viaIdx || s.v === viaIdx);
+    const toSeg = toSegs.find((s) => s.u === viaIdx || s.v === viaIdx);
+    if (!fromSeg || !toSeg) continue;
+
+    const fromNode = fromSeg.u === viaIdx ? fromSeg.v : fromSeg.u;
+    const toNode = toSeg.u === viaIdx ? toSeg.v : toSeg.u;
+    if (typeTag.startsWith('no_')) {
+      restrictions.push({ viaNode: viaIdx, fromNode, toNode, kind: 'no_turn' });
+    } else if (typeTag.startsWith('only_')) {
+      restrictions.push({ viaNode: viaIdx, fromNode, toNode, kind: 'only_turn' });
+    }
+  }
+
+  const graph: CompactRoadGraphData = {
+    metadata: {
+      version: '1.0.0',
+      generatedAt: new Date().toISOString(),
+      osmSourceNote: 'Compiled from OpenStreetMap raw highway, barrier & restriction extract',
+      osmTimestampRange: extract.fetchedAt,
+      license: 'ODbL (OpenStreetMap contributors)',
+      attribution: '© OpenStreetMap contributors (ODbL)',
+      bbox: extract.bbox,
+      origin,
+      coordScaleMeters: 0.1,
+      nodeCount: nodesFlat.length / 2,
+      edgeCount: edges.length,
+    },
+    nodes: nodesFlat,
+    edges,
+    ...(restrictions.length > 0 ? { restrictions } : {}),
+  };
+
+  return CompactRoadGraphSchema.parse(graph);
+}
+
+async function main() {
+  const shouldFetch = process.argv.includes('--fetch');
+  const overlayRaw = JSON.parse(fs.readFileSync(OVERLAY_PATH, 'utf8'));
+  const overlay = CampusRoutingOverlaySchema.parse(overlayRaw);
+
+  let extract: OsmExtract;
+  if (shouldFetch || !fs.existsSync(EXTRACT_PATH)) {
+    extract = await fetchOsmExtract(overlay.serviceArea.bbox);
+    fs.mkdirSync(path.dirname(EXTRACT_PATH), { recursive: true });
+    fs.writeFileSync(EXTRACT_PATH, JSON.stringify(extract));
+    console.log(`Updated raw OSM extract: ${EXTRACT_PATH}`);
+  } else {
+    extract = JSON.parse(fs.readFileSync(EXTRACT_PATH, 'utf8')) as OsmExtract;
+  }
+
+  const graph = compileRoadGraph(extract, overlay);
+  fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
+  const serialized = JSON.stringify(graph);
+  fs.writeFileSync(OUTPUT_PATH, serialized);
+
+  const gzipBytes = zlib.gzipSync(serialized).length;
+  const brotliBytes = zlib.brotliCompressSync(serialized).length;
+  console.log(
+    `Compiled ${OUTPUT_PATH}: ${graph.metadata.nodeCount} nodes, ${graph.metadata.edgeCount} segments | raw=${(serialized.length / 1024).toFixed(1)} KB | gzip=${(gzipBytes / 1024).toFixed(1)} KB | brotli=${(brotliBytes / 1024).toFixed(1)} KB`,
+  );
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

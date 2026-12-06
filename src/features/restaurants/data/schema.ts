@@ -503,9 +503,11 @@ export type Restaurant = z.infer<typeof RestaurantSchema>;
 export const LandmarkSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  category: z.enum(['campus', 'campus_gate', 'dining_hub', 'dormitory']),
+  category: z.enum(['campus', 'campus_gate', 'dining_hub', 'dormitory', 'transit_hub']),
   coordinates: CoordinatesSchema,
   isDefaultOrigin: z.boolean().optional(),
+  isOriginOption: z.boolean().optional(),
+  isInsideCampus: z.boolean().optional(),
   note: z.string().optional(),
 });
 

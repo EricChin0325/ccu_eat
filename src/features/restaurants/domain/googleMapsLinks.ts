@@ -117,20 +117,32 @@ export function buildGoogleMapsPlaceUrl(
   };
 }
 
+export interface GoogleMapsDirectionsOptions {
+  /** Only supplied when the user explicitly opts in to transmit an origin coordinate to Google Maps. */
+  explicitOrigin?: { lng: number; lat: number } | null;
+  travelMode?: 'walking' | 'bicycling' | 'two-wheeler' | 'driving';
+}
+
 /**
  * Official Google Maps Directions URL (`dir/?api=1&destination=...`) so tapping navigation
  * launches turn-by-turn routing directly to the restaurant rather than raw coordinates.
+ * Never transmits user origin coordinates unless explicitly provided via user action.
  */
 export function buildGoogleMapsDirectionsUrl(
   restaurant: Pick<Restaurant, 'name' | 'address' | 'coordinates' | 'contact'>,
+  options?: GoogleMapsDirectionsOptions,
 ): ResolvedGoogleMapsLink {
   const contact = restaurant.contact;
   const query = buildBusinessSearchQuery(restaurant);
+  const originSuffix = options?.explicitOrigin
+    ? `&origin=${options.explicitOrigin.lat},${options.explicitOrigin.lng}`
+    : '';
+  const modeSuffix = options?.travelMode ? `&travelmode=${options.travelMode}` : '';
 
   // 1. Verified Place ID + readable destination
   if (contact.googlePlaceId && contact.googlePlaceId.trim().length > 0) {
     const dest = query ?? restaurant.name.trim();
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&destination_place_id=${encodeURIComponent(contact.googlePlaceId.trim())}`;
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&destination_place_id=${encodeURIComponent(contact.googlePlaceId.trim())}${originSuffix}${modeSuffix}`;
     return {
       url,
       mode: 'verified_place',
@@ -142,7 +154,7 @@ export function buildGoogleMapsDirectionsUrl(
   // 2. Full restaurant + branch name + full address
   if (query) {
     return {
-      url: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`,
+      url: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}${originSuffix}${modeSuffix}`,
       mode: 'business_search',
       isCoordinateFallback: false,
       queryText: query,
@@ -151,7 +163,7 @@ export function buildGoogleMapsDirectionsUrl(
 
   // 3. Honest coordinate fallback
   return {
-    url: buildGoogleMapsCoordinateFallbackUrl(restaurant, 'dir'),
+    url: `${buildGoogleMapsCoordinateFallbackUrl(restaurant, 'dir')}${originSuffix}${modeSuffix}`,
     mode: 'coordinate_fallback',
     isCoordinateFallback: true,
     queryText: null,

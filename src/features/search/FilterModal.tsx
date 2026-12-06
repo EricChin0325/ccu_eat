@@ -12,6 +12,8 @@ import { Check, Clock, RotateCcw, X } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { cn } from '@/shared/lib/cn';
 import type { Restaurant } from '@/features/restaurants/data/schema';
+import { TRAVEL_MODE_LABELS } from '@/features/routing/formatters';
+import type { TravelEstimate, TravelMode } from '@/features/routing/types';
 import {
   CORE_NON_CUISINE_TAGS,
   type TagDictionaryMetadataEntry,
@@ -47,6 +49,9 @@ interface FilterModalProps {
   appliedState: RestaurantSearchState;
   allRestaurants: readonly Restaurant[];
   now: Date;
+  travelEstimatesById?: Record<string, TravelEstimate>;
+  travelMode?: TravelMode;
+  originLabel?: string;
   onApply: (nextState: RestaurantSearchState) => void;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
@@ -64,6 +69,9 @@ export function FilterModal({
   appliedState,
   allRestaurants,
   now,
+  travelEstimatesById,
+  travelMode = 'walking',
+  originLabel,
   onApply,
   onClose,
   returnFocusRef,
@@ -173,8 +181,8 @@ export function FilterModal({
   }, [isOpen, onClose]);
 
   const draftPreviewCount = useMemo(
-    () => filterAndSortRestaurants(allRestaurants, draftState, now).length,
-    [allRestaurants, draftState, now],
+    () => filterAndSortRestaurants(allRestaurants, draftState, now, travelEstimatesById).length,
+    [allRestaurants, draftState, now, travelEstimatesById],
   );
 
   const availableCuisines = useMemo(
@@ -368,7 +376,10 @@ export function FilterModal({
               <div>
                 <h3 className="text-sm font-semibold text-ink">排序方式</h3>
                 <p className="mt-0.5 text-[11px] text-ink-muted">
-                  僅調整清單順序，不會強制重置地圖視角；價格待查證店家固定排在最後。
+                  僅調整清單順序，不會強制重置地圖視角；未知結果與價格待查證店家固定排在最後。
+                  {originLabel
+                    ? `（目前基準：${originLabel}・${TRAVEL_MODE_LABELS[travelMode]}）`
+                    : ''}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">

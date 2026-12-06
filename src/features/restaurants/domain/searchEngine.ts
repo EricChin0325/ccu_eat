@@ -1,3 +1,4 @@
+import type { TravelEstimate } from '../../routing/types.ts';
 import {
   CUISINE_SUBCATEGORY_DICTIONARY,
   OFFICIAL_CUISINE_PARENTS,
@@ -50,7 +51,7 @@ export function formatBudgetDisplayLabel(maxBudget: BudgetLimitOption): string {
   return normalized === null ? '不限預算' : `$${normalized} 元以內`;
 }
 
-export type RestaurantSortOption = 'default' | 'price_asc';
+export type RestaurantSortOption = 'default' | 'price_asc' | 'distance_asc' | 'travel_time_asc';
 
 export const RESTAURANT_SORT_OPTIONS: readonly {
   value: RestaurantSortOption;
@@ -59,6 +60,8 @@ export const RESTAURANT_SORT_OPTIONS: readonly {
 }[] = [
   { value: 'default', label: '預設排序', shortLabel: '預設排序' },
   { value: 'price_asc', label: '價格由低到高', shortLabel: '價格低→高' },
+  { value: 'distance_asc', label: '距離最近', shortLabel: '距離最近' },
+  { value: 'travel_time_asc', label: '時間最短', shortLabel: '時間最短' },
 ];
 
 export interface RestaurantSearchState {
@@ -350,6 +353,67 @@ export function matchesRestaurantBudget(
   return matchesPublicBudgetFilter(restaurant, { max: normalized });
 }
 
+export function compareRestaurantsByDistance(
+  a: Restaurant,
+  b: Restaurant,
+  estimatesById?: Readonly<Record<string, TravelEstimate>>,
+): number {
+  const estA = estimatesById?.[a.id];
+  const estB = estimatesById?.[b.id];
+  const valA =
+    estA && estA.distanceMeters !== null && Number.isFinite(estA.distanceMeters)
+      ? estA.distanceMeters
+      : Infinity;
+  const valB =
+    estB && estB.distanceMeters !== null && Number.isFinite(estB.distanceMeters)
+      ? estB.distanceMeters
+      : Infinity;
+
+  if (valA !== valB) {
+    if (!Number.isFinite(valA)) return 1;
+    if (!Number.isFinite(valB)) return -1;
+    return valA - valB;
+  }
+
+  // Among straight_line_only (out-of-area) results, preserve straight-line ordering at the bottom
+  if (!Number.isFinite(valA) && !Number.isFinite(valB)) {
+    const slA = estA && estA.status === 'straight_line_only' ? estA.straightLineMeters : Infinity;
+    const slB = estB && estB.status === 'straight_line_only' ? estB.straightLineMeters : Infinity;
+    if (slA !== slB) {
+      if (!Number.isFinite(slA)) return 1;
+      if (!Number.isFinite(slB)) return -1;
+      return slA - slB;
+    }
+  }
+  return 0;
+}
+
+export function compareRestaurantsByTravelTime(
+  a: Restaurant,
+  b: Restaurant,
+  estimatesById?: Readonly<Record<string, TravelEstimate>>,
+): number {
+  const estA = estimatesById?.[a.id];
+  const estB = estimatesById?.[b.id];
+  const timeA =
+    estA && estA.durationMinutes !== null && Number.isFinite(estA.durationMinutes)
+      ? estA.durationMinutes
+      : Infinity;
+  const timeB =
+    estB && estB.durationMinutes !== null && Number.isFinite(estB.durationMinutes)
+      ? estB.durationMinutes
+      : Infinity;
+
+  if (timeA !== timeB) {
+    if (!Number.isFinite(timeA)) return 1;
+    if (!Number.isFinite(timeB)) return -1;
+    return timeA - timeB;
+  }
+
+  // Tie-break equal rounded minutes by shorter actual distance
+  return compareRestaurantsByDistance(a, b, estimatesById);
+}
+
 /**
  * Pure combined filter & sort pipeline — Single Source of Truth shared by Map, Bottom Sheet,
  * Desktop List, count badges, and Filter Modal live preview.
@@ -358,6 +422,7 @@ export function filterAndSortRestaurants(
   restaurants: readonly Restaurant[],
   state: RestaurantSearchState,
   now: Date = new Date(),
+  travelEstimatesById?: Readonly<Record<string, TravelEstimate>>,
 ): Restaurant[] {
   const filtered = restaurants.filter((restaurant) => {
     if (!matchesRestaurantTextQuery(restaurant, state.query, now)) return false;
@@ -395,6 +460,26 @@ export function filterAndSortRestaurants(
       .map((restaurant, idx) => ({ restaurant, idx }))
       .sort((a, b) => {
         const cmp = compareRestaurantsByPublicPrice(a.restaurant, b.restaurant, 'asc');
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      })
+      .map((entry) => entry.restaurant);
+  }
+
+  if (state.sortBy === 'distance_asc') {
+    return filtered
+      .map((restaurant, idx) => ({ restaurant, idx }))
+      .sort((a, b) => {
+        const cmp = compareRestaurantsByDistance(a.restaurant, b.restaurant, travelEstimatesById);
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      })
+      .map((entry) => entry.restaurant);
+  }
+
+  if (state.sortBy === 'travel_time_asc') {
+    return filtered
+      .map((restaurant, idx) => ({ restaurant, idx }))
+      .sort((a, b) => {
+        const cmp = compareRestaurantsByTravelTime(a.restaurant, b.restaurant, travelEstimatesById);
         return cmp !== 0 ? cmp : a.idx - b.idx;
       })
       .map((entry) => entry.restaurant);

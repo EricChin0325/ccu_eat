@@ -9,7 +9,7 @@
 > - **Task 002.3（最終收尾）**（分支 `feat/task-002-restaurant-data`）：已正式套用 PO 核准之 **11 大類＋15 料理細分類**（46 個受控標籤、`cafe`/`dessert` 沿用既有 ID、暫緩並阻斷 `便當`）、建立未來搜尋純函式契約、修正 15 家正式餐廳料理查證狀態與未查證招牌／人氣宣稱、升級人工蒐集版 Excel `v1.2.0`（6 工作表）與工程版 Excel `v2.4.0`（15 工作表），經產品負責人最終人工驗收 **10/10 全部通過**，**Task 002 系列開發正式結案**。
 > - **Task 002 結案開發基線**：凍結基線提交 `110e0ea`（工程 `f5046d2`｜Excel `e1f6733`）｜人工版 `v1.2.0`｜工程版 `v2.4.0`｜`dataHash: 6f96ba90524089c5`｜人工最終驗收 **10/10**。
 > - **Task 003（正式驗收結案）**（分支 `feat/task-002-restaurant-data`，初版 `369f55b` → 一修 `cc21226` → 二修 `42c723d`）：移除首頁獨立品牌橫幅、精簡首頁搜尋控制區（手機 `79px`／電腦 `53px`）、單列 5 項快速篩選（**`食物種類` → `預算` → `營業中` → `免費續` → `其他特色`**；移除首頁獨立排序鈕，保留於完整篩選面板）、**免費續（4 項）**＋**其他特色（6 項）**、**`$50–$300` 元**每 `10` 元調整之零延遲 GPU 橫向預算滑桿（預設不限、舊有 `>300` 自動夾限）、快速篩選即時生效與全螢幕草稿態篩選面板、單一來源地圖／清單同步與詳情頁狀態保留，經產品負責人第二次實機複驗 **8/8 全部通過**，**Task 003 正式結案**。
-> - **Task 004 鎖定開發基線**：開發分支 `feat/task-002-restaurant-data`（`main` 維持 `5d6b4ce`）｜人工版 `v1.2.0`｜工程版 `v2.4.0`｜`dataHash: 6f96ba90524089c5`｜Vitest **135/135**｜Playwright E2E（Chromium + WebKit）**22/22 單次全通過**｜實機複驗 **8/8**（正式資料、標籤字典與 Excel 較 `110e0ea` 零異動，等待 Task 004 正式產品規劃）。
+> - **Task 004（正式實作完成，待產品負責人驗收）**（分支 `feat/task-002-restaurant-data`）：新增預建置原始 OSM 在地靜態路網（`public/routing/ccu-road-graph.v1.json`，`9,113` 節點 / `9,992` 路段）、校園交通規則疊加層（`data/campus-routing-overlay.json`，步行／電動自行車牽行／機車 4 情境＋4 外圍停車場）、Web Worker 路徑運算、`OriginControlButton`（無自動定位、GPS／7 地標／地圖點選、零寫盤隱私）、Scheme B 頂部 `TravelModeSelector`、詳情頁主動勾選起點 Google Maps 導航與 `距離最近／時間最短` 排序；Vitest **149/149**、Playwright E2E（Chromium + WebKit）**34/34** 全部通過，正式資料 `dataHash: 6f96ba90524089c5` 與 Excel 零異動。
 
 ---
 
@@ -30,11 +30,11 @@
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 002.2.1 與 002.3 最終收尾紀錄） |
-| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何 JSON & GeoJSON 結構、階層式料理分類與查證規範 |
+| [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何／在地路網與出發地標規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
 | [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（`v1.2.0`，6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
 | [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向工程版 Excel（`.xlsx` `v2.4.0`）匯出、店內實價政策、`candidateId` 與 46 受控標籤治理指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-017）與方案取捨 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-019）與方案取捨 |
 
 ---
 
@@ -62,8 +62,11 @@ pnpm install
 # 啟動本機開發伺服器
 pnpm dev
 
-# 驗證正式餐廳與生活圈資料（區分 Error 與 Warning）
+# 驗證正式餐廳、生活圈與在地靜態路網資料（區分 Error 與 Warning）
 pnpm validate:data
+
+# 重新從原始 OSM 道路萃取建置靜態壓縮路網 (public/routing/ccu-road-graph.v1.json)
+pnpm build:routing
 
 # 匯出 6 工作表學生實地調查版 Excel（v1.2.0，輸出至 exports/CCU_Eats_人工資料蒐集版.xlsx）
 pnpm export:data:fieldwork

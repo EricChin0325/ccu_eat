@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, RotateCcw, SearchX } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, RotateCcw, Route, SearchX } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
+import { formatCompactTravelSummary } from '@/features/routing/formatters';
+import type { TravelEstimate } from '@/features/routing/types';
 import {
   formatRestaurantPrice,
   getEffectiveMealRange,
@@ -19,6 +21,8 @@ interface RestaurantListProps {
   onSelectRestaurant: (id: string) => void;
   layout?: 'column' | 'grid';
   warnings?: readonly string[];
+  estimatesById?: Record<string, TravelEstimate>;
+  originLabel?: string;
   /** Controls whether selecting an item scrolls the enclosing list container. Disabled in collapsed mobile map mode. */
   isVisible?: boolean;
   /** Shared live timestamp so opening badges stay aligned with the open-now filter. */
@@ -35,6 +39,8 @@ export function RestaurantList({
   onSelectRestaurant,
   layout = 'column',
   warnings = [],
+  estimatesById,
+  originLabel,
   isVisible = true,
   now,
   emptyDiagnostic = null,
@@ -139,6 +145,18 @@ export function RestaurantList({
         </div>
       )}
 
+      {estimatesById && originLabel && (
+        <div
+          data-testid="restaurant-list-origin-basis"
+          className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
+        >
+          <span className="truncate">
+            出發基準：<strong className="font-semibold text-ink">{originLabel}</strong>
+          </span>
+          <span className="shrink-0 text-[10px] text-ink-muted">靜態路網參考</span>
+        </div>
+      )}
+
       <div
         className={cn(
           layout === 'grid'
@@ -159,6 +177,8 @@ export function RestaurantList({
             },
             now,
           );
+          const estimate = estimatesById?.[restaurant.id];
+          const travelSummary = estimate ? formatCompactTravelSummary(estimate) : null;
 
           return (
             <article
@@ -208,6 +228,30 @@ export function RestaurantList({
                     {priceLabel}
                   </span>
                 </div>
+
+                {travelSummary && (
+                  <div
+                    data-testid={`restaurant-card-travel-${restaurant.id}`}
+                    className="flex flex-wrap items-center gap-1.5 text-xs text-ink-secondary"
+                  >
+                    <Route className="h-3.5 w-3.5 shrink-0 text-brand" />
+                    <span className="font-semibold text-ink tabular-nums">
+                      {travelSummary.primaryText}
+                    </span>
+                    {travelSummary.badgeText && (
+                      <span
+                        className={cn(
+                          'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                          travelSummary.isEstimatedOrFallback
+                            ? 'bg-warning-bg text-warning'
+                            : 'bg-subtle text-ink-secondary',
+                        )}
+                      >
+                        {travelSummary.badgeText}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
                   <span className="inline-flex min-w-0 items-center gap-1">

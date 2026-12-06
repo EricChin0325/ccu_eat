@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { AlertTriangle, List, RefreshCw, WifiOff } from 'lucide-react';
+import { AlertTriangle, Crosshair, List, MapPin, RefreshCw, WifiOff, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import {
@@ -11,11 +11,24 @@ import {
 } from '@/features/restaurants/data/restaurantRepository';
 import type {
   CampusZone,
+  Coordinates,
   DiningZone,
   Landmark,
   Restaurant,
 } from '@/features/restaurants/data/schema';
+import type {
+  GpsLocationStatus,
+  OriginState,
+  ScooterParkingId,
+  TravelMode,
+} from '@/features/routing/types';
+import {
+  haversineDistanceMeters,
+  loadCampusRoutingOverlay,
+} from '@/features/routing/campusOverlay';
 import { CampusZoneNavigator } from './CampusZoneNavigator';
+import { OriginControlButton } from './OriginControlButton';
+import { TravelModeSelector } from './TravelModeSelector';
 import {
   FAILURE_MESSAGES,
   INITIAL_MAP_HEALTH,
@@ -45,7 +58,7 @@ interface CampusMapProps {
   theme: ResolvedTheme;
   isVisible: boolean;
   isCompactAttribution?: boolean;
-  /** Shows MapLibre top-right +/- zoom controls on desktop while omitting them on mobile (pinch/gesture zoom). */
+  /** Shows MapLibre bottom-right +/- zoom controls on desktop while omitting them on mobile (pinch/gesture zoom). */
   showZoomControls?: boolean;
   bottomInsetPx?: number;
   initialViewport?: MapViewport;
@@ -53,11 +66,30 @@ interface CampusMapProps {
   initialActiveZoneId?: CampusZone | null;
   onActiveZoneChange?: (zoneId: CampusZone | null) => void;
   onSwitchToListMode: () => void;
+  // Task 004 props
+  origin: OriginState;
+  travelMode: TravelMode;
+  scooterParkingId: ScooterParkingId;
+  gpsStatus: GpsLocationStatus;
+  gpsMessage: string | null;
+  isPickingMapOrigin: boolean;
+  isOutOfServiceArea: boolean;
+  outOfAreaDismissed: boolean;
+  onSelectTravelMode: (mode: TravelMode) => void;
+  onSelectScooterParking: (parkingId: ScooterParkingId) => void;
+  onRequestGps: () => void;
+  onSelectLandmarkOrigin: (landmark: Landmark) => void;
+  onSetMapPickOriginMode: (active: boolean) => void;
+  onPickMapOriginCoordinates: (coords: Coordinates) => void;
+  onConfirmSwitchToGateOrigin: () => void;
+  onDismissOutOfArea: () => void;
+  onDismissGpsMessage: () => void;
 }
 
 const LANDMARKS_SOURCE_ID = 'ccu-landmarks-source';
 const DINING_ZONES_SOURCE_ID = 'ccu-dining-zones-source';
 const RESTAURANTS_SOURCE_ID = 'ccu-restaurants-source';
+const ORIGIN_SOURCE_ID = 'ccu-origin-source';
 
 export const RESTAURANTS_PIN_LAYER_ID = 'ccu-restaurants-pin-base';
 export const RESTAURANTS_COMPACT_LABEL_LAYER_ID = 'ccu-restaurants-label-compact';
@@ -72,6 +104,32 @@ const INTERACTIVE_RESTAURANT_LAYERS = [
   RESTAURANTS_DETAILED_LABEL_LAYER_ID,
   RESTAURANTS_COMPACT_LABEL_LAYER_ID,
 ] as const;
+
+function toOriginGeoJson(origin: OriginState) {
+  const accuracyMeters = origin.kind === 'gps' ? origin.accuracyMeters : 0;
+  return {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [origin.coordinates.lng, origin.coordinates.lat] as [number, number],
+        },
+        properties: {
+          kind: origin.kind,
+          label:
+            origin.kind === 'gps'
+              ? '目前位置'
+              : origin.kind === 'manual_map'
+                ? '自訂起點'
+                : '出發地標',
+          accuracyMeters,
+        },
+      },
+    ],
+  };
+}
 
 function syncDatasetAttributes(shell: HTMLDivElement | null, map: maplibregl.Map): MapViewport {
   const center = map.getCenter();
@@ -98,6 +156,7 @@ function attachIndependentOverlayLayers(
   diningZones: readonly DiningZone[],
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null,
+  origin: OriginState,
   theme: ResolvedTheme,
 ): void {
   ensureSharedPinSprites(map, theme);
@@ -105,6 +164,7 @@ function attachIndependentOverlayLayers(
   const landmarkGeoJson = toLandmarksGeoJson(landmarks);
   const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
   const restaurantGeoJson = toRestaurantsGeoJson(restaurants, selectedRestaurantId);
+  const originGeoJson = toOriginGeoJson(origin);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
     map.addSource(LANDMARKS_SOURCE_ID, { type: 'geojson', data: landmarkGeoJson });
@@ -119,6 +179,14 @@ function attachIndependentOverlayLayers(
   } else {
     (map.getSource(DINING_ZONES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
       diningZoneGeoJson,
+    );
+  }
+
+  if (!map.getSource(ORIGIN_SOURCE_ID)) {
+    map.addSource(ORIGIN_SOURCE_ID, { type: 'geojson', data: originGeoJson });
+  } else {
+    (map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      originGeoJson,
     );
   }
 
@@ -332,6 +400,81 @@ function attachIndependentOverlayLayers(
       },
     });
   }
+
+  // 4. Origin Marker Layers (strictly distinguishes real GPS vs manual map pick vs campus landmark)
+  if (!map.getLayer('ccu-origin-accuracy-halo')) {
+    map.addLayer({
+      id: 'ccu-origin-accuracy-halo',
+      type: 'circle',
+      source: ORIGIN_SOURCE_ID,
+      filter: ['==', ['get', 'kind'], 'gps'],
+      paint: {
+        'circle-radius': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          13,
+          12,
+          16,
+          ['min', 48, ['max', 16, ['*', ['get', 'accuracyMeters'], 0.35]]],
+        ],
+        'circle-color': 'rgba(37, 99, 235, 0.16)',
+        'circle-stroke-width': 1.5,
+        'circle-stroke-color': 'rgba(37, 99, 235, 0.45)',
+      },
+    });
+  }
+
+  if (!map.getLayer('ccu-origin-dot')) {
+    map.addLayer({
+      id: 'ccu-origin-dot',
+      type: 'circle',
+      source: ORIGIN_SOURCE_ID,
+      paint: {
+        'circle-radius': ['match', ['get', 'kind'], 'gps', 7, 'manual_map', 7, 5.5],
+        'circle-color': [
+          'match',
+          ['get', 'kind'],
+          'gps',
+          '#2563EB',
+          'manual_map',
+          '#0D9488',
+          '#0F766E',
+        ],
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': isDark ? '#0F172A' : '#FFFFFF',
+      },
+    });
+  }
+
+  if (!map.getLayer('ccu-origin-label')) {
+    map.addLayer({
+      id: 'ccu-origin-label',
+      type: 'symbol',
+      source: ORIGIN_SOURCE_ID,
+      filter: ['!=', ['get', 'kind'], 'landmark'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 11,
+        'text-offset': [0, 1.35],
+        'text-anchor': 'top',
+        'text-allow-overlap': true,
+        'symbol-sort-key': 95,
+      },
+      paint: {
+        'text-color': [
+          'match',
+          ['get', 'kind'],
+          'gps',
+          isDark ? '#93C5FD' : '#1D4ED8',
+          isDark ? '#5EEAD4' : '#0F766E',
+        ],
+        'text-halo-color': labelHaloColor,
+        'text-halo-width': 2,
+      },
+    });
+  }
 }
 
 function collapseCompactAttribution(container: HTMLElement | null): void {
@@ -362,6 +505,23 @@ export function CampusMap({
   initialActiveZoneId = null,
   onActiveZoneChange,
   onSwitchToListMode,
+  origin,
+  travelMode,
+  scooterParkingId,
+  gpsStatus,
+  gpsMessage,
+  isPickingMapOrigin,
+  isOutOfServiceArea,
+  outOfAreaDismissed,
+  onSelectTravelMode,
+  onSelectScooterParking,
+  onRequestGps,
+  onSelectLandmarkOrigin,
+  onSetMapPickOriginMode,
+  onPickMapOriginCoordinates,
+  onConfirmSwitchToGateOrigin,
+  onDismissOutOfArea,
+  onDismissGpsMessage,
 }: CampusMapProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -381,12 +541,17 @@ export function CampusMap({
   const landmarksRef = useRef(landmarks);
   const diningZonesRef = useRef(diningZones);
   const selectedIdRef = useRef(selectedRestaurantId);
+  const originRef = useRef(origin);
+  const isPickingMapOriginRef = useRef(isPickingMapOrigin);
+  const onPickMapOriginRef = useRef(onPickMapOriginCoordinates);
   const isCompactAttribRef = useRef(isCompactAttribution);
   const showZoomControlsRef = useRef(showZoomControls);
 
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
   const [retryToken, setRetryToken] = useState(0);
   const [zoneMenuOpen, setZoneMenuOpen] = useState(false);
+  const [travelMenuOpen, setTravelMenuOpen] = useState(false);
+  const [originMenuOpen, setOriginMenuOpen] = useState(false);
   const [activeZoneId, setActiveZoneId] = useState<CampusZone | null>(initialActiveZoneId);
 
   themeRef.current = theme;
@@ -398,6 +563,9 @@ export function CampusMap({
   landmarksRef.current = landmarks;
   diningZonesRef.current = diningZones;
   selectedIdRef.current = selectedRestaurantId;
+  originRef.current = origin;
+  isPickingMapOriginRef.current = isPickingMapOrigin;
+  onPickMapOriginRef.current = onPickMapOriginCoordinates;
   isCompactAttribRef.current = isCompactAttribution;
   showZoomControlsRef.current = showZoomControls;
 
@@ -505,13 +673,6 @@ export function CampusMap({
       map.setPadding({ top: 0, right: 0, left: 0, bottom: bottomInsetRef.current });
     }
 
-    if (showZoomControlsRef.current) {
-      const navControl = new maplibregl.NavigationControl({ showCompass: false });
-      navControlRef.current = navControl;
-      map.addControl(navControl, 'top-right');
-    } else {
-      navControlRef.current = null;
-    }
     const attribControl = new maplibregl.AttributionControl({
       compact: isCompactAttribRef.current,
       customAttribution: DEFAULT_TILE_SOURCE.attribution,
@@ -520,6 +681,14 @@ export function CampusMap({
     map.addControl(attribControl, 'bottom-right');
     if (isCompactAttribRef.current) {
       collapseCompactAttribution(container);
+    }
+
+    if (showZoomControlsRef.current) {
+      const navControl = new maplibregl.NavigationControl({ showCompass: false });
+      navControlRef.current = navControl;
+      map.addControl(navControl, 'bottom-right');
+    } else {
+      navControlRef.current = null;
     }
 
     const styleTimeoutId = window.setTimeout(() => {
@@ -542,6 +711,7 @@ export function CampusMap({
           diningZonesRef.current,
           restaurantsRef.current,
           selectedIdRef.current,
+          originRef.current,
           themeRef.current,
         );
         lastGeoJsonKeyRef.current = `${selectedIdRef.current ?? ''}::${restaurantsRef.current.map((r) => r.id).join(',')}`;
@@ -584,6 +754,8 @@ export function CampusMap({
 
     const handleDragStart = () => {
       setZoneMenuOpen(false);
+      setTravelMenuOpen(false);
+      setOriginMenuOpen(false);
     };
 
     const handleMoveEnd = () => {
@@ -595,6 +767,16 @@ export function CampusMap({
     // Native WebGL multi-tier hit-test with touch-friendly ±6px hit-slop
     const handleMapClick = (event: maplibregl.MapMouseEvent) => {
       setZoneMenuOpen(false);
+      setTravelMenuOpen(false);
+      setOriginMenuOpen(false);
+      if (isPickingMapOriginRef.current) {
+        onPickMapOriginRef.current({
+          lng: Number(event.lngLat.lng.toFixed(6)),
+          lat: Number(event.lngLat.lat.toFixed(6)),
+        });
+        return;
+      }
+
       const activeLayers = INTERACTIVE_RESTAURANT_LAYERS.filter((layerId) =>
         Boolean(map.getLayer(layerId)),
       );
@@ -616,11 +798,13 @@ export function CampusMap({
     };
 
     const handleMouseEnter = () => {
-      map.getCanvas().style.cursor = 'pointer';
+      if (!isPickingMapOriginRef.current) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
     };
 
     const handleMouseLeave = () => {
-      map.getCanvas().style.cursor = '';
+      map.getCanvas().style.cursor = isPickingMapOriginRef.current ? 'crosshair' : '';
     };
 
     const handleMapError = (event: maplibregl.ErrorEvent & { sourceId?: string }) => {
@@ -737,7 +921,7 @@ export function CampusMap({
     };
   }, [retryToken]);
 
-  // Dynamically add/remove top-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
+  // Dynamically add/remove bottom-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -745,13 +929,60 @@ export function CampusMap({
       if (!navControlRef.current) {
         const navControl = new maplibregl.NavigationControl({ showCompass: false });
         navControlRef.current = navControl;
-        map.addControl(navControl, 'top-right');
+        if (attribControlRef.current) {
+          map.removeControl(attribControlRef.current);
+        }
+        map.addControl(navControl, 'bottom-right');
+        if (attribControlRef.current) {
+          map.addControl(attribControlRef.current, 'bottom-right');
+        }
       }
     } else if (navControlRef.current) {
       map.removeControl(navControlRef.current);
       navControlRef.current = null;
     }
   }, [showZoomControls]);
+
+  // Sync user/campus origin marker source & ease camera to GPS/manual origin when newly chosen
+  const lastOriginKeyRef = useRef<string>(
+    `${origin.kind}:${origin.coordinates.lng},${origin.coordinates.lat}:${origin.kind === 'gps' ? origin.accuracyMeters : 0}`,
+  );
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const source = map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(toOriginGeoJson(origin));
+    }
+
+    const nextKey = `${origin.kind}:${origin.coordinates.lng},${origin.coordinates.lat}:${origin.kind === 'gps' ? origin.accuracyMeters : 0}`;
+    if (lastOriginKeyRef.current !== nextKey) {
+      lastOriginKeyRef.current = nextKey;
+      if (origin.kind === 'gps' || origin.kind === 'manual_map' || origin.kind === 'landmark') {
+        const overlay = loadCampusRoutingOverlay();
+        const distFromGate = haversineDistanceMeters(
+          origin.coordinates,
+          overlay.serviceArea.campusCenter,
+        );
+        if (distFromGate <= overlay.serviceArea.maxServiceRadiusMeters + 500) {
+          map.easeTo({
+            center: [origin.coordinates.lng, origin.coordinates.lat],
+            zoom: Math.max(map.getZoom(), 15.2),
+            padding: { top: 0, right: 0, left: 0, bottom: bottomInsetRef.current },
+            duration: 500,
+          });
+        }
+      }
+    }
+  }, [origin]);
+
+  // Update map canvas cursor during manual map-click origin picking
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor = isPickingMapOrigin ? 'crosshair' : '';
+  }, [isPickingMapOrigin]);
 
   // Keep MapLibre camera padding aligned with mobile bottom sheet visible height without unmounting or flickering
   const appliedBottomInsetRef = useRef<number>(bottomInsetPx);
@@ -888,6 +1119,9 @@ export function CampusMap({
       data-rendered-restaurant-count={String(restaurants.length)}
       data-map-center={`${viewportRef.current.center[0]},${viewportRef.current.center[1]}`}
       data-map-zoom={String(viewportRef.current.zoom)}
+      data-travel-mode={travelMode}
+      data-origin-kind={origin.kind}
+      data-gps-status={gpsStatus}
     >
       <div
         ref={containerRef}
@@ -896,18 +1130,131 @@ export function CampusMap({
         aria-label="國立中正大學周邊餐廳地圖"
       />
 
-      {/* Top-left Campus Recenter + Dining Zone Dropdown Navigator */}
+      {/* Scheme B Top Row: Top-left Dining Zone Selector + Top-right Compact Travel Mode Dropdown */}
       {!isUnavailable && (
-        <div className="pointer-events-none absolute top-3 left-3 z-10">
-          <CampusZoneNavigator
-            diningZones={diningZones}
-            activeZoneId={activeZoneId}
-            isOpen={zoneMenuOpen}
-            onToggleOpen={() => setZoneMenuOpen((prev) => !prev)}
-            onClose={() => setZoneMenuOpen(false)}
-            onRecenterCampus={handleRecenterCcu}
-            onSelectZone={handleSelectDiningZone}
+        <>
+          <div className="pointer-events-none absolute top-3 left-3 z-20">
+            <CampusZoneNavigator
+              diningZones={diningZones}
+              activeZoneId={activeZoneId}
+              isOpen={zoneMenuOpen}
+              onToggleOpen={() => {
+                setTravelMenuOpen(false);
+                setOriginMenuOpen(false);
+                setZoneMenuOpen((prev) => !prev);
+              }}
+              onClose={() => setZoneMenuOpen(false)}
+              onRecenterCampus={handleRecenterCcu}
+              onSelectZone={handleSelectDiningZone}
+            />
+          </div>
+
+          <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end">
+            <TravelModeSelector
+              mode={travelMode}
+              scooterParkingId={scooterParkingId}
+              isOpen={travelMenuOpen}
+              onToggleOpen={() => {
+                setZoneMenuOpen(false);
+                setOriginMenuOpen(false);
+                setTravelMenuOpen((prev) => !prev);
+              }}
+              onClose={() => setTravelMenuOpen(false)}
+              onSelectMode={onSelectTravelMode}
+              onSelectScooterParking={onSelectScooterParking}
+            />
+          </div>
+
+          <OriginControlButton
+            origin={origin}
+            gpsStatus={gpsStatus}
+            isPickingMapOrigin={isPickingMapOrigin}
+            isOpen={originMenuOpen}
+            isDesktop={showZoomControls}
+            landmarks={landmarks}
+            onToggleOpen={() => {
+              setZoneMenuOpen(false);
+              setTravelMenuOpen(false);
+              setOriginMenuOpen((prev) => !prev);
+            }}
+            onClose={() => setOriginMenuOpen(false)}
+            onRequestGps={onRequestGps}
+            onSelectLandmark={onSelectLandmarkOrigin}
+            onStartMapPick={() => onSetMapPickOriginMode(true)}
           />
+        </>
+      )}
+
+      {/* Manual Map-Click Origin Pick Prompt */}
+      {!isUnavailable && isPickingMapOrigin && (
+        <div
+          role="status"
+          data-testid="map-pick-origin-banner"
+          className="glass-surface pointer-events-auto absolute top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-teal-500/40 bg-elevated/95 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-md)]"
+        >
+          <Crosshair className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+          <span className="whitespace-nowrap">點選地圖任一處作為出發點</span>
+          <button
+            type="button"
+            onClick={() => onSetMapPickOriginMode(false)}
+            data-testid="map-pick-origin-cancel"
+            className="ml-1 cursor-pointer rounded-full bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary hover:bg-line"
+          >
+            取消
+          </button>
+        </div>
+      )}
+
+      {/* GPS Status / Error Notification Banner */}
+      {!isUnavailable && gpsMessage && !isPickingMapOrigin && (
+        <div
+          role="status"
+          data-testid="gps-status-banner"
+          className="glass-surface pointer-events-auto absolute top-14 left-3 z-20 flex max-w-[min(340px,calc(100vw-24px))] items-start gap-2 rounded-[var(--radius-md)] border border-line px-3 py-2 text-xs text-ink shadow-[var(--shadow-sm)]"
+        >
+          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+          <p className="min-w-0 flex-1 leading-relaxed">{gpsMessage}</p>
+          <button
+            type="button"
+            onClick={onDismissGpsMessage}
+            aria-label="關閉定位訊息"
+            className="shrink-0 cursor-pointer rounded-full p-0.5 text-ink-muted hover:bg-subtle hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Out-of-Service-Area Confirmation Prompt (never silently swaps user GPS to gate) */}
+      {!isUnavailable && isOutOfServiceArea && !outOfAreaDismissed && (
+        <div
+          role="region"
+          aria-label="超出道路計算範圍提醒"
+          data-testid="out-of-area-banner"
+          className="glass-surface pointer-events-auto absolute top-28 left-3 z-20 w-[min(340px,calc(100vw-24px))] rounded-[var(--radius-lg)] border border-amber-500/40 bg-elevated/95 p-3 text-xs text-ink shadow-[var(--shadow-md)]"
+        >
+          <p className="font-semibold text-ink">目前位置超出在地道路計算範圍</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
+            清單改以直線估算僅供參考。是否改以「中正大學校門口」作為計算基準？
+          </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onConfirmSwitchToGateOrigin}
+              data-testid="out-of-area-switch-gate-btn"
+            >
+              改用校門口基準
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onDismissOutOfArea}
+              data-testid="out-of-area-keep-btn"
+            >
+              維持目前參考
+            </Button>
+          </div>
         </div>
       )}
 

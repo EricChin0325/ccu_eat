@@ -4,6 +4,7 @@ import {
   createDefaultSearchState,
   type RestaurantSearchState,
 } from '@/features/restaurants/domain/searchEngine';
+import { resetTravelSessionStore } from '@/features/routing/travelSessionStore';
 import type { HomeViewMode } from './bottomSheet';
 import { CCU_DEFAULT_VIEWPORT } from './tileSource';
 
@@ -71,4 +72,5 @@ export function updateHomeViewSnapshot(patch: Partial<HomeViewSnapshot>): void {
 
 export function resetHomeViewSnapshot(): void {
   currentSnapshot = createDefaultSnapshot();
+  resetTravelSessionStore();
 }

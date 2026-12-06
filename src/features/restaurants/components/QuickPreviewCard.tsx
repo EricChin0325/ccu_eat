@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, Phone, Tag, X } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, Phone, Route, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { formatCompactTravelSummary } from '@/features/routing/formatters';
+import type { TravelEstimate } from '@/features/routing/types';
 import {
   formatRestaurantPrice,
   getRestaurantCuisineLabels,
@@ -12,10 +14,17 @@ import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/opening
 
 interface QuickPreviewCardProps {
   restaurant: Restaurant;
+  estimate?: TravelEstimate;
+  originLabel?: string;
   onClose: () => void;
 }
 
-export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps) {
+export function QuickPreviewCard({
+  restaurant,
+  estimate,
+  originLabel,
+  onClose,
+}: QuickPreviewCardProps) {
   const displayName = getRestaurantDisplayName(restaurant);
   const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
   const priceLabel = formatRestaurantPrice(restaurant);
@@ -24,6 +33,7 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
     operatingStatus: restaurant.operatingStatus,
     openingHours: restaurant.openingHours,
   });
+  const travelSummary = estimate ? formatCompactTravelSummary(estimate) : null;
 
   return (
     <aside
@@ -57,6 +67,30 @@ export function QuickPreviewCard({ restaurant, onClose }: QuickPreviewCardProps)
           <X className="h-4 w-4" />
         </Button>
       </div>
+
+      {travelSummary && (
+        <div
+          data-testid="quick-preview-travel"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-subtle/85 px-2.5 py-1.5 text-xs"
+        >
+          <div className="flex min-w-0 items-center gap-1.5 text-ink">
+            <Route className="h-3.5 w-3.5 shrink-0 text-brand" />
+            <span className="truncate font-semibold tabular-nums">{travelSummary.primaryText}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {travelSummary.badgeText && (
+              <Badge variant={travelSummary.isEstimatedOrFallback ? 'warning' : 'neutral'}>
+                {travelSummary.badgeText}
+              </Badge>
+            )}
+            {originLabel && (
+              <span className="max-w-[130px] truncate text-[10.5px] text-ink-muted">
+                自 {originLabel}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-2.5 grid grid-cols-1 gap-1.5 text-xs text-ink-secondary sm:grid-cols-2">
         <div className="flex items-center gap-1.5">

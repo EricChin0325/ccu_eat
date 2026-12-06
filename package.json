@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "validate:data": "node scripts/validate-data.ts",
+    "build:routing": "node scripts/build-road-graph.ts",
     "import:data": "node scripts/import-restaurants.ts",
     "export:data:xlsx": "node scripts/export-data-xlsx.ts",
     "import:data:xlsx": "node scripts/import-data-xlsx.ts",

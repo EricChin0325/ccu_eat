@@ -684,4 +684,68 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       expect(combined).toEqual(official);
     });
   });
+
+  describe('Task 004 — distance_asc & travel_time_asc sorting with missing/unreachable tails', () => {
+    it('sorts ascending by route distance/duration and keeps null/unreachable items at the end cleanly', () => {
+      const a = makeFixtureRestaurant({ id: 'fx-near', name: '近店' });
+      const b = makeFixtureRestaurant({ id: 'fx-mid', name: '中距離店' });
+      const c = makeFixtureRestaurant({ id: 'fx-far', name: '遠店' });
+      const d = makeFixtureRestaurant({ id: 'fx-unreachable', name: '不可達店' });
+
+      const estimates = {
+        'fx-near': {
+          restaurantId: 'fx-near',
+          mode: 'walking' as const,
+          status: 'road_network' as const,
+          distanceMeters: 250,
+          durationMinutes: 4,
+          straightLineMeters: 210,
+          basisLabel: 'OSM 道路網計算',
+        },
+        'fx-mid': {
+          restaurantId: 'fx-mid',
+          mode: 'walking' as const,
+          status: 'road_network' as const,
+          distanceMeters: 600,
+          durationMinutes: 8,
+          straightLineMeters: 480,
+          basisLabel: 'OSM 道路網計算',
+        },
+        'fx-far': {
+          restaurantId: 'fx-far',
+          mode: 'walking' as const,
+          status: 'road_network' as const,
+          distanceMeters: 1200,
+          durationMinutes: 15,
+          straightLineMeters: 950,
+          basisLabel: 'OSM 道路網計算',
+        },
+        'fx-unreachable': {
+          restaurantId: 'fx-unreachable',
+          mode: 'scooter' as const,
+          status: 'unreachable' as const,
+          distanceMeters: null,
+          durationMinutes: null,
+          straightLineMeters: 150,
+          basisLabel: '無法抵達',
+        },
+      };
+
+      const byDist = filterAndSortRestaurants(
+        [d, c, a, b],
+        { ...createDefaultSearchState(), sortBy: 'distance_asc' },
+        new Date('2026-12-03T12:00:00+08:00'),
+        estimates,
+      );
+      expect(byDist.map((r) => r.id)).toEqual(['fx-near', 'fx-mid', 'fx-far', 'fx-unreachable']);
+
+      const byTime = filterAndSortRestaurants(
+        [c, d, b, a],
+        { ...createDefaultSearchState(), sortBy: 'travel_time_asc' },
+        new Date('2026-12-03T12:00:00+08:00'),
+        estimates,
+      );
+      expect(byTime.map((r) => r.id)).toEqual(['fx-near', 'fx-mid', 'fx-far', 'fx-unreachable']);
+    });
+  });
 });

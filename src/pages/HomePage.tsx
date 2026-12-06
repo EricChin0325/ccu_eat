@@ -48,6 +48,19 @@ import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreview
 import { RestaurantList } from '@/features/restaurants/components/RestaurantList';
 import { FilterModal } from '@/features/search/FilterModal';
 import { SearchControlBar } from '@/features/search/SearchControlBar';
+import {
+  clearGpsNotice,
+  dismissOutOfAreaPrompt,
+  requestUserGpsLocation,
+  selectDefaultGateOrigin,
+  selectLandmarkOrigin,
+  selectManualMapOrigin,
+  setMapPickOriginMode,
+  setScooterParkingId,
+  setTravelMode,
+  syncRoutingTargets,
+  useTravelSession,
+} from '@/features/routing/travelSessionStore';
 
 export type { HomeViewMode };
 
@@ -64,6 +77,11 @@ export function HomePage({ theme }: HomePageProps) {
   const diningZones = useMemo(() => loadDiningZones(), []);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const prefersReducedMotion = usePrefersReducedMotion();
+  const travelSession = useTravelSession();
+
+  useEffect(() => {
+    syncRoutingTargets(dataset.restaurants);
+  }, [dataset.restaurants]);
 
   const initialSnapshot = useMemo(() => getHomeViewSnapshot(), []);
 
@@ -238,8 +256,14 @@ export function HomePage({ theme }: HomePageProps) {
 
   // Single Source of Truth shared across CampusMap, MobileBottomSheet, Desktop List, and counters
   const filteredRestaurants = useMemo(
-    () => filterAndSortRestaurants(dataset.restaurants, deferredSearchState, nowTick),
-    [dataset.restaurants, deferredSearchState, nowTick],
+    () =>
+      filterAndSortRestaurants(
+        dataset.restaurants,
+        deferredSearchState,
+        nowTick,
+        travelSession.estimatesById,
+      ),
+    [dataset.restaurants, deferredSearchState, nowTick, travelSession.estimatesById],
   );
 
   const availableCuisines = useMemo(
@@ -478,6 +502,23 @@ export function HomePage({ theme }: HomePageProps) {
               initialActiveZoneId={initialSnapshot.activeZoneId}
               onActiveZoneChange={handleActiveZoneChange}
               onSwitchToListMode={() => setViewMode('list')}
+              origin={travelSession.origin}
+              travelMode={travelSession.travelMode}
+              scooterParkingId={travelSession.scooterParkingId}
+              gpsStatus={travelSession.gpsStatus}
+              gpsMessage={travelSession.gpsMessage}
+              isPickingMapOrigin={travelSession.isPickingMapOrigin}
+              isOutOfServiceArea={travelSession.isOutOfServiceArea}
+              outOfAreaDismissed={travelSession.outOfAreaDismissed}
+              onSelectTravelMode={setTravelMode}
+              onSelectScooterParking={setScooterParkingId}
+              onRequestGps={requestUserGpsLocation}
+              onSelectLandmarkOrigin={selectLandmarkOrigin}
+              onSetMapPickOriginMode={setMapPickOriginMode}
+              onPickMapOriginCoordinates={selectManualMapOrigin}
+              onConfirmSwitchToGateOrigin={selectDefaultGateOrigin}
+              onDismissOutOfArea={dismissOutOfAreaPrompt}
+              onDismissGpsMessage={clearGpsNotice}
             />
           </Suspense>
 
@@ -502,7 +543,12 @@ export function HomePage({ theme }: HomePageProps) {
           {isDesktop && selectedRestaurant && viewMode !== 'list' && (
             <div className="pointer-events-none absolute bottom-8 left-6 z-20 w-[380px]">
               <div className="pointer-events-auto">
-                <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
+                <QuickPreviewCard
+                  restaurant={selectedRestaurant}
+                  estimate={travelSession.estimatesById[selectedRestaurant.id]}
+                  originLabel={travelSession.origin.label}
+                  onClose={handleClosePreview}
+                />
               </div>
             </div>
           )}
@@ -530,6 +576,8 @@ export function HomePage({ theme }: HomePageProps) {
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
+              estimatesById={travelSession.estimatesById}
+              originLabel={travelSession.origin.label}
               isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
               now={nowTick}
               emptyDiagnostic={emptyDiagnostic}
@@ -562,6 +610,8 @@ export function HomePage({ theme }: HomePageProps) {
             >
               <QuickPreviewCard
                 restaurant={mobileRenderedRestaurant}
+                estimate={travelSession.estimatesById[mobileRenderedRestaurant.id]}
+                originLabel={travelSession.origin.label}
                 onClose={handleClosePreview}
               />
             </div>
@@ -621,6 +671,8 @@ export function HomePage({ theme }: HomePageProps) {
                 onSelectRestaurant={handleListSelect}
                 layout={viewMode === 'list' ? 'grid' : 'column'}
                 warnings={dataset.warnings}
+                estimatesById={travelSession.estimatesById}
+                originLabel={travelSession.origin.label}
                 isVisible
                 now={nowTick}
                 emptyDiagnostic={emptyDiagnostic}
@@ -632,7 +684,12 @@ export function HomePage({ theme }: HomePageProps) {
             {viewMode === 'list' && selectedRestaurant && (
               <div className="pointer-events-none absolute right-3 bottom-4 left-3 z-20 mx-auto max-w-md">
                 <div className="pointer-events-auto">
-                  <QuickPreviewCard restaurant={selectedRestaurant} onClose={handleClosePreview} />
+                  <QuickPreviewCard
+                    restaurant={selectedRestaurant}
+                    estimate={travelSession.estimatesById[selectedRestaurant.id]}
+                    originLabel={travelSession.origin.label}
+                    onClose={handleClosePreview}
+                  />
                 </div>
               </div>
             )}
@@ -647,6 +704,9 @@ export function HomePage({ theme }: HomePageProps) {
         appliedState={searchState}
         allRestaurants={dataset.restaurants}
         now={nowTick}
+        travelEstimatesById={travelSession.estimatesById}
+        travelMode={travelSession.travelMode}
+        originLabel={travelSession.origin.label}
         onApply={handleSearchStateChange}
         onClose={() => setIsFilterModalOpen(false)}
         returnFocusRef={filterButtonRef}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  Route,
   ShieldAlert,
   ShoppingBag,
   Tag,
@@ -19,6 +20,13 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
+import {
+  formatDistanceLabel,
+  formatDurationLabel,
+  TRAVEL_MODE_LABELS,
+} from '@/features/routing/formatters';
+import { routingClient } from '@/features/routing/routingClient';
+import { syncRoutingTargets, useTravelSession } from '@/features/routing/travelSessionStore';
 import {
   formatPriceRange,
   getEffectiveMealRange,
@@ -76,12 +84,30 @@ function getGroupDiningText(restaurant: Restaurant): string {
 export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDetailPageProps) {
   const { slug } = useParams();
   const [activePhoto, setActivePhoto] = useState<RestaurantPhoto | null>(null);
+  const [includeOriginInMaps, setIncludeOriginInMaps] = useState(false);
 
   const dataset = useMemo(() => loadProductionRestaurants(), []);
   const restaurant = useMemo(
     () => restaurantOverride ?? getRestaurantBySlug(dataset.restaurants, slug),
     [dataset.restaurants, restaurantOverride, slug],
   );
+  const travelSession = useTravelSession();
+
+  useEffect(() => {
+    if (!restaurant) return undefined;
+    const targets =
+      restaurantOverride && !dataset.restaurants.some((r) => r.id === restaurantOverride.id)
+        ? [...dataset.restaurants, restaurantOverride]
+        : dataset.restaurants;
+    if (routingClient.hasCachedGraph()) {
+      syncRoutingTargets(targets);
+      return undefined;
+    }
+    const timerId = window.setTimeout(() => {
+      syncRoutingTargets(targets);
+    }, 600);
+    return () => window.clearTimeout(timerId);
+  }, [dataset.restaurants, restaurant, restaurantOverride]);
 
   const evaluationTime = useMemo(() => now ?? new Date(), [now]);
 
@@ -125,8 +151,18 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
   const freshnessReport = evaluateDataFreshness(restaurant, { now: evaluationTime });
 
+  const travelEstimate = travelSession.estimatesById[restaurant.id];
   const googleMapsPlace = buildGoogleMapsPlaceUrl(restaurant);
-  const googleMapsDirections = buildGoogleMapsDirectionsUrl(restaurant);
+  const googleMapsTravelMode =
+    travelSession.travelMode === 'walking'
+      ? 'walking'
+      : travelSession.travelMode === 'ebike'
+        ? 'bicycling'
+        : 'two-wheeler';
+  const googleMapsDirections = buildGoogleMapsDirectionsUrl(restaurant, {
+    explicitOrigin: includeOriginInMaps ? travelSession.origin.coordinates : undefined,
+    travelMode: includeOriginInMaps ? googleMapsTravelMode : undefined,
+  });
   const hasAnyTransportNote = Boolean(
     restaurant.transport?.walk?.note ||
     restaurant.transport?.ebike?.note ||
@@ -320,7 +356,92 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 )}
               <p className="mt-0.5 text-xs text-ink-muted">生活圈：{zoneLabel}</p>
 
+              {travelEstimate && (
+                <div
+                  data-testid="detail-travel-estimate"
+                  className="mt-3 rounded-[var(--radius-lg)] border border-line-subtle bg-subtle/60 p-3 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                      <Route className="h-3.5 w-3.5 text-brand" />
+                      <span>
+                        {TRAVEL_MODE_LABELS[travelEstimate.mode]}估計 ·{' '}
+                        {formatDistanceLabel(travelEstimate.distanceMeters)}（
+                        {formatDurationLabel(travelEstimate.durationMinutes)}）
+                      </span>
+                    </span>
+                    <Badge
+                      variant={
+                        travelEstimate.status === 'straight_line_only' ||
+                        travelEstimate.status === 'rough_estimate' ||
+                        travelEstimate.status === 'unreachable' ||
+                        travelEstimate.status === 'prohibited' ||
+                        travelEstimate.isAssumedParkingLot
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                    >
+                      {travelEstimate.basisLabel}
+                    </Badge>
+                  </div>
+
+                  <p className="mt-1.5 text-[11px] text-ink-secondary">
+                    出發基準：
+                    <strong className="font-semibold text-ink">{travelSession.origin.label}</strong>
+                    {' · '}直線參考 {formatDistanceLabel(travelEstimate.straightLineMeters)}
+                  </p>
+
+                  {travelEstimate.detailNote && (
+                    <p
+                      data-testid="detail-travel-note"
+                      className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
+                    >
+                      {travelEstimate.detailNote}
+                    </p>
+                  )}
+
+                  {travelEstimate.legs && (
+                    <div
+                      data-testid="detail-travel-legs"
+                      className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-ink-secondary"
+                    >
+                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                        騎乘 {formatDistanceLabel(travelEstimate.legs.rideMeters)}（約{' '}
+                        {Math.round(travelEstimate.legs.rideMinutes)} 分）
+                      </span>
+                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                        步行轉乘 {formatDistanceLabel(travelEstimate.legs.walkMeters)}（約{' '}
+                        {Math.round(travelEstimate.legs.walkMinutes)} 分）
+                      </span>
+                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                        停取車緩衝 {Math.round(travelEstimate.legs.transferOverheadSeconds)} 秒
+                      </span>
+                    </div>
+                  )}
+
+                  <p className="mt-2 text-[10.5px] text-ink-muted">
+                    依本地靜態路網與基準均速模型推估，非即時交通路況，僅供行前參考。
+                  </p>
+                </div>
+              )}
+
               <div className="mt-3.5 flex flex-col gap-2">
+                <label className="flex cursor-pointer items-start gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/40 px-2.5 py-2 text-[11px] text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    checked={includeOriginInMaps}
+                    onChange={(event) => setIncludeOriginInMaps(event.target.checked)}
+                    data-testid="detail-include-origin-toggle"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--brand-primary)]"
+                  />
+                  <span className="leading-relaxed">
+                    帶入目前出發點（
+                    <strong className="text-ink">{travelSession.origin.label}</strong>
+                    ）開啟 Google Maps
+                    導航（預設不傳送起點；外部導航路線不一定反映中正校內管制規定）
+                  </span>
+                </label>
+
                 <a
                   href={googleMapsDirections.url}
                   target="_blank"
@@ -330,9 +451,11 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 >
                   <Navigation className="h-3.5 w-3.5" />
                   <span>
-                    {googleMapsDirections.isCoordinateFallback
-                      ? '以座標開啟 Google Maps 導航'
-                      : '開始 Google Maps 導航'}
+                    {includeOriginInMaps
+                      ? '帶入目前起點開啟 Google Maps 導航'
+                      : googleMapsDirections.isCoordinateFallback
+                        ? '以座標開啟 Google Maps 導航'
+                        : '開始 Google Maps 導航'}
                   </span>
                   <ExternalLink className="h-3 w-3 opacity-85" />
                 </a>
