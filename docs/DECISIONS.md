@@ -220,11 +220,11 @@
 ---
 
 ## ADR-018：首頁移除獨立品牌橫幅、精簡搜尋列與全螢幕草稿態篩選架構（Task 003）
-- **狀態**：`[實作完成，待產品負責人實機驗收]`（Task 003 Rev.2）
+- **狀態**：`[已確認並結案]`（Task 003 含兩次驗收修正；產品負責人第二次實機複驗 **8/8 全部通過**，Task 003 正式結案）
 - **背景**：在 `375px` 手機上同時保留獨立 `57px` 品牌橫幅、搜尋輸入框、快速篩選與底部餐廳面板會嚴重壓縮地圖可用高度；同時需在不更動既有正式餐廳資料／Excel（`dataHash: 6f96ba90524089c5`）前提下，落地精準且誠實的搜尋、階層式料理篩選、10 核心特色篩選、預算篩選、即時營業判定與穩定排序。
 - **決策**：
   1. **移除首頁視覺品牌橫幅，改以 `sr-only` `<h1>` 與緊湊控制列取代**：
-     - 手機版頂部搜尋與單行橫向捲動快速篩選列總高壓縮至約 **`87px`**（不含 `safe-area-inset-top`），且快速篩選列嚴格維持單行（`flex-nowrap`）不換行、零水平溢出；電腦版將搜尋、快速篩選、全部篩選與檢視切換整合於單一 **`57px`** 工具列，桌面地圖高度零縮水（`743px`）。
+     - 手機版頂部搜尋與單行橫向捲動快速篩選列總高壓縮至 **`79px`**（不含 `safe-area-inset-top`），且快速篩選列嚴格維持單行（`flex-nowrap`）不換行、零水平溢出；電腦版將搜尋、快速篩選、全部篩選與檢視切換整合於單一 **`53px`** 工具列，桌面地圖高度達 **`747px`**。
      - 保留 `<title>`、favicon、詳情頁導覽列與 `sr-only` 頁面標題，兼顧無障礙語意與首頁視覺空間。
   2. **手機全螢幕篩選面板（獨立草稿態）＋ 桌面置中 Dialog**：
      - 手機點擊「篩選」改開啟全螢幕覆蓋層（[`FilterModal.tsx`](../src/features/search/FilterModal.tsx)）而非疊加第二層 Bottom Sheet，並以純狀態機（[`filterModalTransition.ts`](../src/features/search/filterModalTransition.ts)）驅動 `340ms cubic-bezier(0.25, 0.8, 0.25, 1)` GPU 動畫與中斷反轉。
@@ -234,12 +234,16 @@
      - **階層式料理篩選**：完整套用 11 大類＋15 PO 核准細分類契約（沿用 `cafe`/`dessert`、`便當` 維持暫緩），**目前 0 家正式餐廳的細分類預設隱藏**，但保留字典與已選取態，未來資料補入即自動浮現。
      - **預算上限規則（`typicalMealRange.max <= maxBudget`）**：同步更新 [`pricePolicy.ts`](../src/features/restaurants/domain/pricePolicy.ts)，僅以已查證店內實價上限比對（例：`$80–$120` 不符 `100 元以內`、符合 `150 元以內`），未知與外送價永不納入有限預算；價格排序依 `max` 升冪（同上限再比 `min` 並維持原順序穩定度），未知價固定置底且不強制重移地圖視角。
      - **單一來源地圖／清單同步與 5 種誠實空結果診斷**：`CampusMap`、`MobileBottomSheet` 與桌面 `RestaurantList` 共用同一 `filteredRestaurants` 陣列，且篩選更新僅呼叫 `source.setData()` 而不重建 MapLibre 或重置鏡頭；若已選取店家被篩除則自動平滑關閉 QuickPreview；無結果時誠實區分店內價格待補充、特色待確認、目前無確認營業中、無關鍵字匹配與條件交集為空，絕不自動清除條件或回填不符店家。
-  4. **Vite Vendor 拆包（[`vite.config.ts`](../vite.config.ts)）**：新增 `react` 獨立 chunk 維持主應用 `index-*.js` 輕量且不影響 `CampusMap`／`maplibre` 懶載入策略。
-  5. **Task 003 驗收修正（快速篩選精簡、`$50–$300` 預算滑桿與零延遲拖曳優化）**：
-     - 進一步精簡手機頂部控制區至 `79px`（電腦 `53px`），快速篩選改採固定 5 入口順序：**`食物種類` → `預算` → `營業中` → `免費續` → `其他特色`**，並移除首頁獨立快速排序鈕（排序保留於完整篩選面板）。
+  4. **Vite Vendor 拆包（[`vite.config.ts`](../vite.config.ts)）**：新增 `react` 獨立 chunk，維持 `CampusMap`／`maplibre` 懶載入策略。
+  5. **Task 003 兩次驗收修正定案（快速篩選精簡、`$50–$300` 預算滑桿與零延遲拖曳）**：
+     - 首頁快速篩選固定為 5 入口單列橫向滑動：**`食物種類` → `預算` → `營業中` → `免費續` → `其他特色`**，並移除首頁獨立快速排序鈕（排序保留於完整篩選面板）。
      - 共用橫向滑桿元件（[`BudgetSliderControl.tsx`](../src/features/search/BudgetSliderControl.tsx)）範圍定案為 **`$50–$300`**（步進 **`$10`**、等距刻度 `$50/$100/$150/$200/$250/$300`，舊有超過 `$300` 狀態自動正規化夾限至 `$300`）；預設 `null`（「不限預算」）且展開不自動套用有限預算。
-     - **零延遲拖曳架構**：移除進度條 `75ms` CSS `width` 過渡改以零重排 GPU `transform: scaleX()` 鎖定 22px 控制點圓心（`0.0px` 偏移），拖曳當幀同步更新進度條與金額文字，搭配 rAF 合併通知、`HomePage` `useDeferredValue` 並發解耦與 `CampusMap` 同結果集略過冗餘 `source.setData()`，確保快速來回拖曳於 iOS Safari／WebKit 與 Chromium 皆零延遲且放開即精準落點。
-     - 於前端介面層（[`featureGroups.ts`](../src/features/search/featureGroups.ts)）將 10 項核心特色拆分為「**免費續**（4 項）」與「**其他特色**（6 項）」，不異動正式標籤字典與資料契約。
+     - **零延遲拖曳架構**：移除進度條 `75ms` CSS `width` 過渡改以零重排 GPU `transform: scaleX()` 鎖定 22px 控制點圓心（`0.0px` 偏移），拖曳當幀同步更新進度條與金額文字，搭配 rAF 合併通知（含卸載前未送出值 flush 保護）、`HomePage` `useDeferredValue` 並發解耦與 `CampusMap` 同結果集略過冗餘 `source.setData()`（並於 `handleStyleLoad` 同步簽章）。
+     - 於前端介面層（[`featureGroups.ts`](../src/features/search/featureGroups.ts)）將 10 項核心特色拆分為「**免費續**（4 項：免費加飯、免費續麵、免費續湯、提供免費飲料）」與「**其他特色**（6 項：份量大、提供蔬食選項、非正餐時段、宵夜、適合多人聚餐、寒暑假營業）」，不異動正式標籤字典與資料契約。
+- **結案驗收與 Task 004 開發基線**：
+  - 演進提交：Task 002 凍結基線 `110e0ea` → Task 003 初版 `369f55b` → 一修 `cc21226` → 二修 `42c723d`；`main` 維持 `5d6b4ce`；`dataHash: 6f96ba90524089c5`（人工版 `v1.2.0`、工程版 `v2.4.0` 零異動）。
+  - 驗證結果：Vitest **135/135**｜Playwright E2E（Chromium + WebKit）**22/22 單次全通過**｜`dist/` 隔離掃描零洩漏｜產品負責人最終實機複驗 **8/8 全部通過**。
+  - **後續注意事項（Task 004）**：現行 15 家正式餐廳之店內實價、6 項新核心特色與 13 項新細分類待實地補齊；若 Task 004 新增會改變地圖標記外觀的本機狀態（如收藏標記），須一併納入 `CampusMap.tsx` `lastGeoJsonKeyRef` 簽章，並適時檢視主 chunk 拆包策略。
 
 
 

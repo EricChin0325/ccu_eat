@@ -579,82 +579,99 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         expect(metrics.attribBottom!).toBeLessThanOrEqual(metrics.previewTop! + 4);
       };
 
-      const sampleSheetPreviewTransition = (targetHidden: 'true' | 'false') =>
-        page.evaluate(
-          (expectedHidden) =>
-            new Promise<
-              Array<{
-                sheetTop: number;
-                sheetOpacity: number;
-                previewPhase: string | null;
-                previewTop: number | null;
-                previewOpacity: number | null;
-              }>
-            >((resolve) => {
-              const start = performance.now();
-              let flippedAt: number | null = null;
-              let done = false;
-              const frames: Array<{
-                sheetTop: number;
-                sheetOpacity: number;
-                previewPhase: string | null;
-                previewTop: number | null;
-                previewOpacity: number | null;
-              }> = [];
+      type TransitionSampleFrame = {
+        sheetTop: number;
+        sheetOpacity: number;
+        previewPhase: string | null;
+        previewTop: number | null;
+        previewOpacity: number | null;
+      };
 
-              const record = () => {
-                if (done) return;
-                const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
-                const previewWrap = document.querySelector(
-                  '[data-testid="mobile-quick-preview-container"]',
-                );
-                if (
-                  flippedAt === null &&
-                  sheet?.getAttribute('data-sheet-hidden') === expectedHidden
-                ) {
-                  flippedAt = performance.now();
-                }
-                frames.push({
-                  sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
-                  sheetOpacity: sheet ? parseFloat(getComputedStyle(sheet).opacity) : -1,
-                  previewPhase: previewWrap?.getAttribute('data-preview-phase') ?? null,
-                  previewTop: previewWrap
-                    ? Math.round(previewWrap.getBoundingClientRect().top)
-                    : null,
-                  previewOpacity: previewWrap
-                    ? parseFloat(getComputedStyle(previewWrap).opacity)
-                    : null,
-                });
-                const finished =
-                  flippedAt !== null
-                    ? performance.now() - flippedAt >= 520
-                    : performance.now() - start >= 3_500;
-                if (finished) {
-                  done = true;
-                  window.clearInterval(intervalId);
-                  resolve(frames);
-                }
-              };
+      // Arm in-page rAF + MutationObserver BEFORE triggering tap/click so zero frames are missed on slow software WebGL
+      const armSheetPreviewSampler = async (targetHidden: 'true' | 'false') => {
+        await page.evaluate((expectedHidden) => {
+          const w = window as unknown as {
+            __ccuAnimPromise?: Promise<TransitionSampleFrame[]>;
+          };
+          w.__ccuAnimPromise = new Promise<TransitionSampleFrame[]>((resolve) => {
+            const start = performance.now();
+            let flippedAt: number | null = null;
+            let done = false;
+            const frames: TransitionSampleFrame[] = [];
 
-              const intervalId = window.setInterval(record, 20);
-              const rafLoop = () => {
-                record();
-                if (!done) requestAnimationFrame(rafLoop);
-              };
-              requestAnimationFrame(rafLoop);
-            }),
-          targetHidden,
-        );
+            const record = () => {
+              if (done) return;
+              const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+              const previewWrap = document.querySelector(
+                '[data-testid="mobile-quick-preview-container"]',
+              );
+              if (
+                flippedAt === null &&
+                sheet?.getAttribute('data-sheet-hidden') === expectedHidden
+              ) {
+                flippedAt = performance.now();
+              }
+              frames.push({
+                sheetTop: sheet ? Math.round(sheet.getBoundingClientRect().top) : -1,
+                sheetOpacity: sheet ? parseFloat(getComputedStyle(sheet).opacity) : -1,
+                previewPhase: previewWrap?.getAttribute('data-preview-phase') ?? null,
+                previewTop: previewWrap
+                  ? Math.round(previewWrap.getBoundingClientRect().top)
+                  : null,
+                previewOpacity: previewWrap
+                  ? parseFloat(getComputedStyle(previewWrap).opacity)
+                  : null,
+              });
+              const finished =
+                flippedAt !== null
+                  ? performance.now() - flippedAt >= 520
+                  : performance.now() - start >= 3_500;
+              if (finished) {
+                done = true;
+                window.clearInterval(intervalId);
+                observer?.disconnect();
+                resolve(frames);
+              }
+            };
+
+            const sheetEl = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+            const observer = sheetEl
+              ? new MutationObserver(() => {
+                  record();
+                })
+              : null;
+            observer?.observe(sheetEl!, {
+              attributes: true,
+              attributeFilter: ['data-sheet-hidden', 'data-preview-phase'],
+            });
+
+            const intervalId = window.setInterval(record, 16);
+            const rafLoop = () => {
+              record();
+              if (!done) requestAnimationFrame(rafLoop);
+            };
+            requestAnimationFrame(rafLoop);
+          });
+        }, targetHidden);
+      };
+
+      const collectSheetPreviewSamples = () =>
+        page.evaluate(async () => {
+          const w = window as unknown as {
+            __ccuAnimPromise?: Promise<TransitionSampleFrame[]>;
+          };
+          return (await w.__ccuAnimPromise) ?? [];
+        });
 
       // Task 002.2.1 Animation Verification (OPEN): record live frames while opening from `split`
       const initialSplitTop = await page.evaluate(() => {
         const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
         return sheet ? Math.round(sheet.getBoundingClientRect().top) : -1;
       });
-      const openMotionPromise = sampleSheetPreviewTransition('true');
+      await armSheetPreviewSampler('true');
 
       await page.getByTestId('restaurant-card-ccu-dachi-chiviens').tap();
-      const openFrames = await openMotionPromise;
+      const openFrames = await collectSheetPreviewSamples();
       await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await expect(page.getByTestId('home-page')).toHaveAttribute('data-view-mode', 'split');
@@ -683,10 +700,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       }
 
       // Task 002.2.1 Animation Verification (CLOSE): record live frames while closing back to `split`
-      const closeMotionPromise = sampleSheetPreviewTransition('false');
+      await armSheetPreviewSampler('false');
 
       await page.getByTestId('quick-preview-close').click();
-      const closeFrames = await closeMotionPromise;
+      const closeFrames = await collectSheetPreviewSamples();
       await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'false');
       await expect(sheetLoc).toHaveAttribute('data-sheet-mode', 'split');

@@ -544,7 +544,9 @@ export function CampusMap({
           selectedIdRef.current,
           themeRef.current,
         );
+        lastGeoJsonKeyRef.current = `${selectedIdRef.current ?? ''}::${restaurantsRef.current.map((r) => r.id).join(',')}`;
       } catch {
+        lastGeoJsonKeyRef.current = null;
         // Ignore transient style transition errors; next style.load will re-attach
       }
     };

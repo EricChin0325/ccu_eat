@@ -467,4 +467,27 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     await user.click(screen.getByTestId('open-filter-modal-btn'));
     expect(screen.getByTestId('filter-sort-price_asc')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('flushes final dragged budget value cleanly even if popover closes mid-drag before pointerup', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <HomePage theme="light" />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('map-fallback-overlay');
+
+    await user.click(screen.getByTestId('quick-filter-budget'));
+    const slider = screen.getByTestId('quick-budget-slider');
+
+    // Simulate rapid drag followed immediately by Escape closing popover BEFORE pointerup
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: '190' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByTestId('quick-filter-popover')).not.toBeInTheDocument();
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$190 內');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
+  });
 });

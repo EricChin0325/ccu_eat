@@ -71,8 +71,18 @@ export function BudgetSliderControl({
     setLocalValue(sanitizedPropValue);
   }, [sanitizedPropValue]);
 
-  // Clean up any scheduled rAF on unmount
-  useEffect(() => cancelPendingRaf, [cancelPendingRaf]);
+  // Clean up any scheduled rAF on unmount and flush pending dragged value so rapid drag + close never drops updates
+  useEffect(
+    () => () => {
+      cancelPendingRaf();
+      if (isDraggingRef.current && latestValueRef.current !== lastEmittedRef.current) {
+        isDraggingRef.current = false;
+        lastEmittedRef.current = latestValueRef.current;
+        onChangeRef.current(latestValueRef.current);
+      }
+    },
+    [cancelPendingRaf],
+  );
 
   const applyImmediateVisualDom = useCallback((next: BudgetLimitOption) => {
     const ratio = computeThumbRatio(next);
