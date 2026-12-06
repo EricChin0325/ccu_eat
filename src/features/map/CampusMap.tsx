@@ -731,6 +731,7 @@ export function CampusMap({
       mapRef.current = null;
       navControlRef.current = null;
       attribControlRef.current = null;
+      lastGeoJsonKeyRef.current = null;
     };
   }, [retryToken]);
 
@@ -796,6 +797,7 @@ export function CampusMap({
     const currentCenter = map.getCenter();
     const currentZoom = map.getZoom();
     map.setStyle(buildMinimalMapStyle(theme, DEFAULT_TILE_SOURCE), { diff: false });
+    lastGeoJsonKeyRef.current = null;
     map.jumpTo({
       center: currentCenter,
       zoom: currentZoom,
@@ -821,13 +823,19 @@ export function CampusMap({
     return () => window.cancelAnimationFrame(rafId);
   }, [isVisible]);
 
-  // 1. Update native GeoJSON source whenever filtered restaurants or selection change (zero DOM churn, zero map reset)
+  // 1. Update native GeoJSON source ONLY when matched restaurant IDs or selection actually change
+  // (eliminates redundant WebGL worker traffic during rapid budget slider drags when matched set is unchanged)
+  const lastGeoJsonKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
+    const nextKey = `${selectedRestaurantId ?? ''}::${restaurants.map((r) => r.id).join(',')}`;
+    if (lastGeoJsonKeyRef.current === nextKey) return;
+
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
+      lastGeoJsonKeyRef.current = nextKey;
       source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId));
     }
   }, [restaurants, selectedRestaurantId]);

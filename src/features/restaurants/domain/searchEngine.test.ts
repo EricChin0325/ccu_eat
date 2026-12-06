@@ -614,10 +614,10 @@ describe('searchEngine — Task 003 pure domain rules', () => {
     });
   });
 
-  describe('Task 003 Revision — 10-TWD budget slider helpers & 免費續 / 其他特色 10-tag partition', () => {
-    it('normalizes budget limits onto 10-TWD steps [50, 500] while preserving null for unlimited', () => {
+  describe('Task 003 Revision — 10-TWD budget slider helpers (50–300) & 免費續 / 其他特色 10-tag partition', () => {
+    it('normalizes budget limits onto 10-TWD steps [50, 300], preserves null, and safely clamps legacy >300 states', () => {
       expect(BUDGET_SLIDER_MIN).toBe(50);
-      expect(BUDGET_SLIDER_MAX).toBe(500);
+      expect(BUDGET_SLIDER_MAX).toBe(300);
       expect(BUDGET_SLIDER_STEP).toBe(10);
 
       expect(normalizeBudgetLimit(null)).toBeNull();
@@ -626,12 +626,37 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       expect(normalizeBudgetLimit(10)).toBe(50);
       expect(normalizeBudgetLimit(124)).toBe(120);
       expect(normalizeBudgetLimit(126)).toBe(130);
-      expect(normalizeBudgetLimit(650)).toBe(500);
+      // Legacy >300 values (e.g. 350, 500, 650) safely clamp to 300
+      expect(normalizeBudgetLimit(350)).toBe(300);
+      expect(normalizeBudgetLimit(500)).toBe(300);
+      expect(normalizeBudgetLimit(650)).toBe(300);
 
       expect(formatBudgetShortLabel(null)).toBe('預算');
       expect(formatBudgetShortLabel(130)).toBe('$130 內');
+      expect(formatBudgetShortLabel(450)).toBe('$300 內');
       expect(formatBudgetDisplayLabel(null)).toBe('不限預算');
       expect(formatBudgetDisplayLabel(130)).toBe('$130 元以內');
+      expect(formatBudgetDisplayLabel(450)).toBe('$300 元以內');
+
+      // Legacy >300 store check: $280–$350 must NOT match a legacy 450 budget (clamped to 300)!
+      const priceyStore = makeFixtureRestaurant({
+        id: 'fx-pricey-350',
+        name: '高價排餐測試店',
+        pricing: {
+          currency: 'TWD',
+          typicalMealRange: {
+            min: 280,
+            max: 350,
+            isEstimated: false,
+            priceSource: 'field_menu_photo',
+          },
+        },
+      });
+      const legacyState: RestaurantSearchState = {
+        ...createDefaultSearchState(),
+        maxBudget: 450,
+      };
+      expect(filterAndSortRestaurants([priceyStore], legacyState)).toHaveLength(0);
     });
 
     it('partitions all 10 official core tags cleanly into 免費續 (4) and 其他特色 (6) with zero loss or overlap', () => {

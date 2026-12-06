@@ -25,14 +25,14 @@ import {
 export type BudgetLimitOption = number | null;
 
 export const BUDGET_SLIDER_MIN = 50;
-export const BUDGET_SLIDER_MAX = 500;
+export const BUDGET_SLIDER_MAX = 300;
 export const BUDGET_SLIDER_STEP = 10;
 
-export const BUDGET_SLIDER_TICKS: readonly number[] = [50, 150, 300, 500];
+export const BUDGET_SLIDER_TICKS: readonly number[] = [50, 100, 150, 200, 250, 300];
 
 /**
- * Normalizes a candidate budget limit onto the valid 10-TWD slider grid `[50, 500]`,
- * preserving `null` for「不限預算」without ever auto-coercing unset budgets to a finite number.
+ * Normalizes a candidate budget limit onto the valid 10-TWD slider grid `[50, 300]`,
+ * preserving `null` for「不限預算」and safely clamping legacy values > 300 or < 50.
  */
 export function normalizeBudgetLimit(value: number | null | undefined): BudgetLimitOption {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
@@ -41,11 +41,13 @@ export function normalizeBudgetLimit(value: number | null | undefined): BudgetLi
 }
 
 export function formatBudgetShortLabel(maxBudget: BudgetLimitOption): string {
-  return maxBudget === null ? '預算' : `$${maxBudget} 內`;
+  const normalized = normalizeBudgetLimit(maxBudget);
+  return normalized === null ? '預算' : `$${normalized} 內`;
 }
 
 export function formatBudgetDisplayLabel(maxBudget: BudgetLimitOption): string {
-  return maxBudget === null ? '不限預算' : `$${maxBudget} 元以內`;
+  const normalized = normalizeBudgetLimit(maxBudget);
+  return normalized === null ? '不限預算' : `$${normalized} 元以內`;
 }
 
 export type RestaurantSortOption = 'default' | 'price_asc';
@@ -88,7 +90,7 @@ export function cloneSearchState(state: RestaurantSearchState): RestaurantSearch
     selectedCuisineParents: [...state.selectedCuisineParents],
     selectedCuisineSubcategories: [...state.selectedCuisineSubcategories],
     openNowOnly: state.openNowOnly,
-    maxBudget: state.maxBudget,
+    maxBudget: normalizeBudgetLimit(state.maxBudget),
     selectedCoreTags: [...state.selectedCoreTags],
     sortBy: state.sortBy,
   };
@@ -343,8 +345,9 @@ export function matchesRestaurantBudget(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
   maxBudget: BudgetLimitOption,
 ): boolean {
-  if (maxBudget === null) return true;
-  return matchesPublicBudgetFilter(restaurant, { max: maxBudget });
+  const normalized = normalizeBudgetLimit(maxBudget);
+  if (normalized === null) return true;
+  return matchesPublicBudgetFilter(restaurant, { max: normalized });
 }
 
 /**

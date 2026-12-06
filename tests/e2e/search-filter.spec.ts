@@ -118,21 +118,70 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '15');
 
-        // 3. Budget horizontal 10-TWD slider: hidden until click, opening does NOT auto-apply finite budget
+        // 3. Budget horizontal 10-TWD slider (50–300): hidden until click, opening does NOT auto-apply finite budget
         await expect(page.getByTestId('quick-budget-slider')).toHaveCount(0);
         await page.getByTestId('quick-filter-budget').click();
         const quickSlider = page.getByTestId('quick-budget-slider');
         await expect(quickSlider).toBeVisible();
+        await expect(quickSlider).toHaveAttribute('min', '50');
+        await expect(quickSlider).toHaveAttribute('max', '300');
         await expect(quickSlider).toHaveAttribute('step', '10');
         await expect(quickSlider).toHaveAttribute('data-unlimited', 'true');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
 
-        // Adjust slider to $160 -> instant apply updates button label, map & list + honest empty state
+        // Real rapid back-and-forth pointer drag: thumb center, red fill bar & dollar readout stay strictly synchronized!
+        const sliderBox = await quickSlider.boundingBox();
+        expect(sliderBox).not.toBeNull();
+        const dragY = sliderBox!.y + sliderBox!.height / 2;
+        await page.mouse.move(sliderBox!.x + sliderBox!.width * 0.5, dragY);
+        await page.mouse.down();
+        for (const frac of [0.15, 0.85, 0.25, 0.95, 0.4, 0.65, 0.44]) {
+          const targetX = sliderBox!.x + 11 + (sliderBox!.width - 22) * frac;
+          await page.mouse.move(targetX, dragY);
+          const sync = await page.evaluate(() => {
+            const input = document.querySelector<HTMLInputElement>(
+              '[data-testid="quick-budget-slider"]',
+            );
+            const fill = document.querySelector<HTMLElement>('[data-testid="quick-budget-fill"]');
+            const label = document.querySelector<HTMLElement>(
+              '[data-testid="quick-budget-value-label"]',
+            );
+            if (!input || !fill || !label) return null;
+            const inputRect = input.getBoundingClientRect();
+            const fillRect = fill.getBoundingClientRect();
+            const min = Number(input.min);
+            const max = Number(input.max);
+            const val = Number(input.value);
+            const ratio = (val - min) / (max - min);
+            const expectedCenterX = inputRect.left + 11 + (inputRect.width - 22) * ratio;
+            return {
+              val,
+              labelText: label.textContent?.trim() ?? '',
+              desyncPx: Math.abs(fillRect.right - expectedCenterX),
+              transitionDuration: getComputedStyle(fill).transitionDuration,
+            };
+          });
+          expect(sync).not.toBeNull();
+          expect(sync!.transitionDuration).toBe('0s');
+          expect(sync!.desyncPx).toBeLessThanOrEqual(2);
+          expect(sync!.labelText).toContain(`$${sync!.val}`);
+        }
+        await page.mouse.up();
+
+        // Final dragged value ($160) settles immediately with zero catch-up lag
         await quickSlider.fill('160');
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
         await expect(page.getByTestId('quick-budget-value-label')).toHaveText('$160 元以內');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '0');
+
+        // Verify -10 / +10 steppers & quick tick jump ($250)
+        await page.getByTestId('quick-budget-inc-btn').click();
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('$170 內');
+        await page.getByTestId('quick-budget-dec-btn').click();
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
+        await page.getByTestId('quick-budget-tick-250').click();
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('$250 內');
 
         // Click 不限預算 inside popover -> instantly resets back to 15
         await page.getByTestId('quick-budget-unlimited-btn').click();

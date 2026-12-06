@@ -2,6 +2,7 @@ import {
   Suspense,
   lazy,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useReducer,
@@ -232,10 +233,13 @@ export function HomePage({ theme }: HomePageProps) {
     });
   }, []);
 
+  // Decouple heavy downstream filtering & map/list renders from urgent slider drag frames
+  const deferredSearchState = useDeferredValue(searchState);
+
   // Single Source of Truth shared across CampusMap, MobileBottomSheet, Desktop List, and counters
   const filteredRestaurants = useMemo(
-    () => filterAndSortRestaurants(dataset.restaurants, searchState, nowTick),
-    [dataset.restaurants, searchState, nowTick],
+    () => filterAndSortRestaurants(dataset.restaurants, deferredSearchState, nowTick),
+    [dataset.restaurants, deferredSearchState, nowTick],
   );
 
   const availableCuisines = useMemo(
@@ -252,9 +256,9 @@ export function HomePage({ theme }: HomePageProps) {
   const emptyDiagnostic = useMemo(
     () =>
       filteredRestaurants.length === 0
-        ? classifyEmptySearchReason(dataset.restaurants, searchState, nowTick)
+        ? classifyEmptySearchReason(dataset.restaurants, deferredSearchState, nowTick)
         : null,
-    [dataset.restaurants, filteredRestaurants.length, nowTick, searchState],
+    [dataset.restaurants, deferredSearchState, filteredRestaurants.length, nowTick],
   );
 
   // If currently selected restaurant is filtered out, safely clear selection & close QuickPreview

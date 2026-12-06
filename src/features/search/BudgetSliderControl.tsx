@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -18,10 +19,22 @@ interface BudgetSliderControlProps {
   compact?: boolean;
 }
 
+function computeThumbRatio(val: BudgetLimitOption): number {
+  const numeric = val ?? BUDGET_SLIDER_MAX;
+  return (numeric - BUDGET_SLIDER_MIN) / (BUDGET_SLIDER_MAX - BUDGET_SLIDER_MIN);
+}
+
 /**
- * Shared horizontal budget slider (50–500 TWD, 10 TWD step) with explicit「不限預算」control.
- * - Never auto-applies a finite budget when `value === null`.
- * - Used identically by the HomePage quick budget popover (instant apply) and FilterModal (draft state).
+ * Zero-lag shared horizontal budget slider (50–300 TWD, 10 TWD step) with explicit「不限預算」control.
+ *
+ * Frame-locked drag architecture:
+ * - Progress fill uses GPU-composited `transform: scaleX(ratio)` inside a thumb-radius-inset rail
+ *   (`left: 11px; right: 11px`) + fixed 11px left cap with `transition: none`, mathematically locking
+ *   the fill right edge to the exact center pixel of the 22px circular thumb (`0.0px` offset, zero reflow).
+ * - Synchronous DOM sync updates the GPU fill transform and amount text directly on every input frame
+ *   BEFORE React schedules any parent re-render.
+ * - Parent `onChange` notifications are coalesced to at most 1 per animation frame during rapid drag
+ *   and flushed immediately on pointer/touch release so the final filter state commits with zero trailing lag.
  */
 export function BudgetSliderControl({
   value,
@@ -29,19 +42,131 @@ export function BudgetSliderControl({
   testIdPrefix,
   compact = false,
 }: BudgetSliderControlProps) {
-  const isUnlimited = value === null;
-  const sliderNumericValue = value ?? BUDGET_SLIDER_MAX;
-  const progressPercent =
-    ((sliderNumericValue - BUDGET_SLIDER_MIN) / (BUDGET_SLIDER_MAX - BUDGET_SLIDER_MIN)) * 100;
+  const sanitizedPropValue = normalizeBudgetLimit(value);
+  const [localValue, setLocalValue] = useState<BudgetLimitOption>(sanitizedPropValue);
+
+  const isDraggingRef = useRef(false);
+  const latestValueRef = useRef<BudgetLimitOption>(sanitizedPropValue);
+  const lastEmittedRef = useRef<BudgetLimitOption>(sanitizedPropValue);
+  const rafIdRef = useRef<number | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const fillRef = useRef<HTMLDivElement | null>(null);
+  const leftCapRef = useRef<HTMLDivElement | null>(null);
+  const valueLabelRef = useRef<HTMLSpanElement | null>(null);
+
+  const cancelPendingRaf = useCallback(() => {
+    if (rafIdRef.current !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  // Sync external prop updates (e.g. Clear All / Reset / legacy >300 sanitization) when not actively dragging
+  useEffect(() => {
+    if (isDraggingRef.current) return;
+    latestValueRef.current = sanitizedPropValue;
+    lastEmittedRef.current = sanitizedPropValue;
+    setLocalValue(sanitizedPropValue);
+  }, [sanitizedPropValue]);
+
+  // Clean up any scheduled rAF on unmount
+  useEffect(() => cancelPendingRaf, [cancelPendingRaf]);
+
+  const applyImmediateVisualDom = useCallback((next: BudgetLimitOption) => {
+    const ratio = computeThumbRatio(next);
+    const isUnlimitedNext = next === null;
+    if (fillRef.current) {
+      fillRef.current.style.transform = `scaleX(${isUnlimitedNext ? 1 : ratio})`;
+    }
+    if (leftCapRef.current) {
+      leftCapRef.current.dataset.unlimited = isUnlimitedNext ? 'true' : 'false';
+    }
+    if (valueLabelRef.current) {
+      valueLabelRef.current.textContent = formatBudgetDisplayLabel(next);
+    }
+  }, []);
+
+  const flushImmediateChange = useCallback(
+    (next: BudgetLimitOption) => {
+      cancelPendingRaf();
+      latestValueRef.current = next;
+      applyImmediateVisualDom(next);
+      setLocalValue(next);
+      if (lastEmittedRef.current !== next) {
+        lastEmittedRef.current = next;
+        onChangeRef.current(next);
+      }
+    },
+    [applyImmediateVisualDom, cancelPendingRaf],
+  );
+
+  const scheduleDragChange = useCallback(
+    (next: BudgetLimitOption) => {
+      latestValueRef.current = next;
+      // 1. Frame-0 synchronous DOM paint lock (0ms delay between thumb, red bar, and dollar readout)
+      applyImmediateVisualDom(next);
+      setLocalValue((prev) => (prev === next ? prev : next));
+
+      // 2. Coalesce parent search/map updates to 1 per paint frame during rapid drag bursts
+      if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+        if (lastEmittedRef.current !== next) {
+          lastEmittedRef.current = next;
+          onChangeRef.current(next);
+        }
+        return;
+      }
+
+      if (rafIdRef.current === null) {
+        rafIdRef.current = window.requestAnimationFrame(() => {
+          rafIdRef.current = null;
+          const target = latestValueRef.current;
+          if (lastEmittedRef.current !== target) {
+            lastEmittedRef.current = target;
+            onChangeRef.current(target);
+          }
+        });
+      }
+    },
+    [applyImmediateVisualDom],
+  );
+
+  const handleDragStart = useCallback(() => {
+    isDraggingRef.current = true;
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    flushImmediateChange(latestValueRef.current);
+  }, [flushImmediateChange]);
+
+  const handleRangeChange = useCallback(
+    (rawValue: string) => {
+      const parsed = normalizeBudgetLimit(Number(rawValue));
+      if (isDraggingRef.current) {
+        scheduleDragChange(parsed);
+      } else {
+        // Programmatic change, keyboard ArrowLeft/Right, or click-to-jump commits immediately
+        flushImmediateChange(parsed);
+      }
+    },
+    [flushImmediateChange, scheduleDragChange],
+  );
+
+  const isUnlimited = localValue === null;
+  const sliderNumericValue = localValue ?? BUDGET_SLIDER_MAX;
+  const thumbRatio = computeThumbRatio(localValue);
 
   const handleStep = (delta: number) => {
     if (isUnlimited) {
-      // Starting from unlimited: -10 starts at a practical default ($200), +10 starts at min ($50)
-      onChange(delta < 0 ? 200 : BUDGET_SLIDER_MIN);
+      // Starting from unlimited: -10 starts at practical student midpoint ($150), +10 starts at min ($50)
+      flushImmediateChange(delta < 0 ? 150 : BUDGET_SLIDER_MIN);
       return;
     }
-    const next = normalizeBudgetLimit(value + delta);
-    onChange(next);
+    const next = normalizeBudgetLimit(localValue + delta);
+    flushImmediateChange(next);
   };
 
   return (
@@ -50,6 +175,7 @@ export function BudgetSliderControl({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-1.5">
           <span
+            ref={valueLabelRef}
             data-testid={`${testIdPrefix}-value-label`}
             className={cn(
               'font-semibold tabular-nums',
@@ -57,14 +183,14 @@ export function BudgetSliderControl({
               isUnlimited ? 'text-ink-secondary' : 'text-brand',
             )}
           >
-            {formatBudgetDisplayLabel(value)}
+            {formatBudgetDisplayLabel(localValue)}
           </span>
           {!isUnlimited && <span className="text-[11px] text-ink-muted">（每次 10 元調整）</span>}
         </div>
 
         <button
           type="button"
-          onClick={() => onChange(null)}
+          onClick={() => flushImmediateChange(null)}
           aria-pressed={isUnlimited}
           data-testid={`${testIdPrefix}-unlimited-btn`}
           className={cn(
@@ -83,7 +209,7 @@ export function BudgetSliderControl({
         <button
           type="button"
           onClick={() => handleStep(-BUDGET_SLIDER_STEP)}
-          disabled={!isUnlimited && value <= BUDGET_SLIDER_MIN}
+          disabled={!isUnlimited && localValue <= BUDGET_SLIDER_MIN}
           aria-label="預算減少 10 元"
           data-testid={`${testIdPrefix}-dec-btn`}
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-subtle bg-elevated text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -92,18 +218,34 @@ export function BudgetSliderControl({
         </button>
 
         <div className="relative flex flex-1 items-center">
-          {/* Background + active filled track */}
+          {/* Background track + zero-transition GPU scaleX active fill aligned strictly to 22px thumb center */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-subtle"
           >
+            {/* Fixed 11px left endcap aligns fill start cleanly under the thumb's leftmost center */}
             <div
+              ref={leftCapRef}
+              data-unlimited={isUnlimited ? 'true' : 'false'}
               className={cn(
-                'h-full rounded-full transition-[width,background-color] duration-75',
+                'absolute inset-y-0 left-0 w-[11px] rounded-l-full',
                 isUnlimited ? 'bg-ink-muted/25' : 'bg-brand',
               )}
-              style={{ width: `${isUnlimited ? 100 : progressPercent}%` }}
             />
+            {/* GPU scaleX rail spans [11px, width - 11px] so fillRect.right === exact thumb centerX */}
+            <div
+              ref={fillRef}
+              data-testid={`${testIdPrefix}-fill`}
+              className={cn(
+                'absolute inset-y-0 right-[11px] left-[11px] origin-left will-change-transform',
+                isUnlimited ? 'bg-ink-muted/25' : 'bg-brand',
+              )}
+              style={{ transform: `scaleX(${isUnlimited ? 1 : thumbRatio})` }}
+            />
+            {/* Muted right endcap ONLY when unlimited so full muted bar spans end-to-end cleanly */}
+            {isUnlimited && (
+              <div className="absolute inset-y-0 right-0 w-[11px] rounded-r-full bg-ink-muted/25" />
+            )}
           </div>
 
           <input
@@ -112,15 +254,19 @@ export function BudgetSliderControl({
             max={BUDGET_SLIDER_MAX}
             step={BUDGET_SLIDER_STEP}
             value={sliderNumericValue}
-            onChange={(event) => {
-              const parsed = Number(event.currentTarget.value);
-              onChange(normalizeBudgetLimit(parsed));
-            }}
+            onPointerDown={handleDragStart}
+            onTouchStart={handleDragStart}
+            onChange={(event) => handleRangeChange(event.currentTarget.value)}
+            onPointerUp={handleDragEnd}
+            onPointerCancel={handleDragEnd}
+            onTouchEnd={handleDragEnd}
+            onTouchCancel={handleDragEnd}
+            onBlur={handleDragEnd}
             aria-label="一餐消費預算上限（新台幣）"
             aria-valuemin={BUDGET_SLIDER_MIN}
             aria-valuemax={BUDGET_SLIDER_MAX}
-            aria-valuenow={isUnlimited ? undefined : value}
-            aria-valuetext={formatBudgetDisplayLabel(value)}
+            aria-valuenow={isUnlimited ? undefined : localValue}
+            aria-valuetext={formatBudgetDisplayLabel(localValue)}
             data-testid={`${testIdPrefix}-slider`}
             data-unlimited={isUnlimited ? 'true' : 'false'}
             className="budget-range-slider relative z-10"
@@ -130,7 +276,7 @@ export function BudgetSliderControl({
         <button
           type="button"
           onClick={() => handleStep(BUDGET_SLIDER_STEP)}
-          disabled={!isUnlimited && value >= BUDGET_SLIDER_MAX}
+          disabled={!isUnlimited && localValue >= BUDGET_SLIDER_MAX}
           aria-label="預算增加 10 元"
           data-testid={`${testIdPrefix}-inc-btn`}
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-subtle bg-elevated text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -139,15 +285,16 @@ export function BudgetSliderControl({
         </button>
       </div>
 
-      {/* Reference scale ticks (clickable quick jumps on 10-TWD grid) */}
-      <div className="flex items-center justify-between px-9 text-[11px] text-ink-muted tabular-nums">
+      {/* Evenly spaced reference scale ticks ($50 / $100 / $150 / $200 / $250 / $300) aligned with track */}
+      <div className="flex items-center justify-between px-8 text-[11px] text-ink-muted tabular-nums">
         {BUDGET_SLIDER_TICKS.map((tick) => {
-          const isCurrent = value === tick;
+          const isCurrent = localValue === tick;
           return (
             <button
               key={tick}
               type="button"
-              onClick={() => onChange(tick)}
+              onClick={() => flushImmediateChange(tick)}
+              data-testid={`${testIdPrefix}-tick-${tick}`}
               className={cn(
                 'cursor-pointer rounded px-1 py-0.5 transition-colors hover:text-ink',
                 isCurrent && 'font-semibold text-brand',

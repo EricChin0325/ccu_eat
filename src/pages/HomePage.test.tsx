@@ -317,10 +317,12 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(screen.getByTestId('quick-filter-open-now')).toHaveTextContent('營業中');
     expect(screen.getByTestId('quick-filter-open-now')).not.toHaveTextContent('目前營業中');
 
-    // Opening budget popover MUST NOT auto-apply a finite budget; slider only renders after click
+    // Opening budget popover MUST NOT auto-apply a finite budget; slider only renders after click (50–300, step 10)
     expect(screen.queryByTestId('quick-budget-slider')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('quick-filter-budget'));
     const quickSlider = screen.getByTestId('quick-budget-slider');
+    expect(quickSlider).toHaveAttribute('min', '50');
+    expect(quickSlider).toHaveAttribute('max', '300');
     expect(quickSlider).toHaveAttribute('step', '10');
     expect(quickSlider).toHaveAttribute('data-unlimited', 'true');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
@@ -329,6 +331,14 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     fireEvent.change(quickSlider, { target: { value: '160' } });
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$160 內');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
+
+    // Stepper +10 / -10 and quick tick jump ($250) work smoothly on 10-TWD grid
+    await user.click(screen.getByTestId('quick-budget-inc-btn'));
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$170 內');
+    await user.click(screen.getByTestId('quick-budget-dec-btn'));
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$160 內');
+    await user.click(screen.getByTestId('quick-budget-tick-250'));
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$250 內');
 
     // Clicking 不限預算 resets immediately back to 15
     await user.click(screen.getByTestId('quick-budget-unlimited-btn'));
