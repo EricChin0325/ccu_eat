@@ -21,7 +21,6 @@ import type {
   CuisineSubcategoryId,
 } from '@/features/restaurants/data/cuisineTaxonomy';
 import {
-  BUDGET_LIMIT_OPTIONS,
   RESTAURANT_SORT_OPTIONS,
   cloneSearchState,
   computeAvailableCuisineTaxonomy,
@@ -33,29 +32,14 @@ import {
   toggleCuisineSubcategoryInState,
   type RestaurantSearchState,
 } from '@/features/restaurants/domain/searchEngine';
+import { BudgetSliderControl } from './BudgetSliderControl';
+import { FREE_REFILL_TAGS, OTHER_FEATURE_TAGS, getCoreTagDisplayLabel } from './featureGroups';
 import {
   FILTER_MODAL_TRANSITION_FALLBACK_MS,
   createInitialFilterModalState,
   getFilterModalMotionStyle,
   reduceFilterModalState,
 } from './filterModalTransition';
-
-const STUDENT_NEED_TAGS: readonly TagDictionaryMetadataEntry[] = CORE_NON_CUISINE_TAGS.filter(
-  (tag) => tag.publicFacet === 'student_need',
-);
-const DINING_TIME_TAGS: readonly TagDictionaryMetadataEntry[] = CORE_NON_CUISINE_TAGS.filter(
-  (tag) => tag.publicFacet === 'dining_time',
-);
-const SPECIAL_NEED_TAGS: readonly TagDictionaryMetadataEntry[] = CORE_NON_CUISINE_TAGS.filter(
-  (tag) => tag.publicFacet === 'special_need',
-);
-
-function getCoreTagDisplayLabel(tag: TagDictionaryMetadataEntry): string {
-  if (tag.category === 'occasion' && tag.tagId === 'group_dining') {
-    return '適合多人聚餐';
-  }
-  return tag.label;
-}
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -69,10 +53,10 @@ interface FilterModalProps {
 }
 
 /**
- * Fullscreen Mobile Filter Overlay + Desktop Centered Filter Dialog.
+ * Fullscreen Mobile Filter Overlay + Desktop Centered Filter Dialog (Task 003 Revision).
  * - Independent draft state: live preview count updates immediately without mutating map/list until Apply.
+ * - Uses shared horizontal 10-TWD BudgetSliderControl and consistent 免費續 (4) + 其他特色 (6) sections.
  * - Smooth 340ms GPU-composited enter/exit animation with Frame-0 commit & mid-flight interruption handling.
- * - Preserves MapLibre canvas behind it without unmounting or resetting viewport.
  */
 export function FilterModal({
   isOpen,
@@ -379,7 +363,7 @@ export function FilterModal({
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
         >
           <div className="flex flex-col gap-6 pb-4">
-            {/* 1. 排序方式 */}
+            {/* 1. 排序方式 (Kept cleanly inside FilterModal after removing home quick sort) */}
             <section data-testid="filter-section-sort" className="flex flex-col gap-2.5">
               <div>
                 <h3 className="text-sm font-semibold text-ink">排序方式</h3>
@@ -414,7 +398,21 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 2. 目前營業中 */}
+            {/* 2. 預算上限（店內實價滑桿，與首頁一致，須按套用才正式生效） */}
+            <section data-testid="filter-section-budget" className="flex flex-col gap-2.5">
+              <h3 className="text-sm font-semibold text-ink">預算上限（店內實際價）</h3>
+              <BudgetSliderControl
+                value={draftState.maxBudget}
+                onChange={(nextBudget) =>
+                  setDraftState((prev) => ({ ...prev, maxBudget: nextBudget }))
+                }
+                testIdPrefix="filter-budget"
+              />
+            </section>
+
+            <hr className="border-line-subtle" />
+
+            {/* 3. 營業狀態 */}
             <section data-testid="filter-section-open-now" className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -439,43 +437,8 @@ export function FilterModal({
                   )}
                 >
                   <Clock className="h-3.5 w-3.5" />
-                  <span>目前營業中</span>
+                  <span>營業中</span>
                 </button>
-              </div>
-            </section>
-
-            <hr className="border-line-subtle" />
-
-            {/* 3. 預算區間 */}
-            <section data-testid="filter-section-budget" className="flex flex-col gap-2.5">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">預算區間（店內實際價）</h3>
-                <p className="mt-0.5 text-[11px] text-ink-muted">
-                  僅符合已查證店內一般消費上限 ≤ 預算的店家；外送平台價格不作為依據。
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {BUDGET_LIMIT_OPTIONS.map((opt) => {
-                  const selected = draftState.maxBudget === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      onClick={() => setDraftState((prev) => ({ ...prev, maxBudget: opt.value }))}
-                      aria-pressed={selected}
-                      data-testid={`filter-budget-${opt.value === null ? 'all' : opt.value}`}
-                      className={cn(
-                        'inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border px-3.5 text-xs font-medium transition-colors',
-                        selected
-                          ? 'border-brand bg-brand text-brand-fg shadow-[var(--shadow-xs)]'
-                          : 'border-line-subtle bg-elevated text-ink hover:border-line hover:bg-subtle',
-                      )}
-                    >
-                      {selected && <Check className="h-3.5 w-3.5" />}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
               </div>
             </section>
 
@@ -576,32 +539,22 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 5. 學生需求 (6) */}
+            {/* 5. 免費續 (4) — Unified with HomePage quick filter */}
             {renderCoreTagGroup(
-              '學生需求',
+              '免費續',
               '多選為同時符合；未查證特色不會假設為提供或未提供。',
-              STUDENT_NEED_TAGS,
-              'filter-section-student-needs',
+              FREE_REFILL_TAGS,
+              'filter-section-free-refill',
             )}
 
             <hr className="border-line-subtle" />
 
-            {/* 6. 適合用餐時段 (2) */}
+            {/* 6. 其他特色 (6) — Unified with HomePage quick filter */}
             {renderCoreTagGroup(
-              '適合用餐時段',
-              '針對空堂不中休與深夜宵夜等中正學生高頻時段需求。',
-              DINING_TIME_TAGS,
-              'filter-section-dining-times',
-            )}
-
-            <hr className="border-line-subtle" />
-
-            {/* 7. 特殊需求 (2) */}
-            {renderCoreTagGroup(
-              '特殊需求',
-              '寒暑假營業僅納入具當期查證依據之店家，不永久假設照常營業。',
-              SPECIAL_NEED_TAGS,
-              'filter-section-special-needs',
+              '其他特色',
+              '包含份量大、蔬食、空堂／宵夜時段、聚餐與當期查證之寒暑假營業。',
+              OTHER_FEATURE_TAGS,
+              'filter-section-other-features',
             )}
           </div>
         </div>

@@ -45,14 +45,14 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(dims.scrollWidth).toBeLessThanOrEqual(dims.innerWidth);
 }
 
-test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List Sync', () => {
+test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budget Slider & Map-List Sync', () => {
   test.describe('Mobile (375 / 390 / 430px)', () => {
     for (const vp of [
       { width: 375, height: 812, label: '375' },
       { width: 390, height: 844, label: '390' },
       { width: 430, height: 932, label: '430' },
     ]) {
-      test(`compact layout, zero brand banner, search/quick-filter/modal draft & map-list sync (${vp.label}px)`, async ({
+      test(`compact control bar, 5-chip order, 10-TWD budget slider, 免費續/其他特色 & modal sync (${vp.label}px)`, async ({
         page,
       }) => {
         const { consoleErrors, pageErrors } = await attachErrorTracking(page);
@@ -63,7 +63,7 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         await page.waitForSelector('.maplibregl-canvas', { timeout: 15_000 });
         await assertNoHorizontalOverflow(page);
 
-        // 1. Standalone brand banner completely removed; H1 is sr-only; top bar compact (~80–96px)
+        // 1. Standalone brand banner completely removed; H1 is sr-only; tighter mobile bar (~79px <= 84px)
         await expect(page.locator('[data-testid="home-page"] > header')).toHaveCount(0);
         const h1Rect = await page.locator('h1').evaluate((el) => {
           const r = el.getBoundingClientRect();
@@ -75,13 +75,27 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         const barBox = await page.getByTestId('search-control-bar').boundingBox();
         expect(barBox).not.toBeNull();
         expect(barBox!.y).toBe(0);
-        expect(barBox!.height).toBeGreaterThanOrEqual(72);
-        expect(barBox!.height).toBeLessThanOrEqual(100);
+        expect(barBox!.height).toBeGreaterThanOrEqual(68);
+        expect(barBox!.height).toBeLessThanOrEqual(84);
 
-        // Quick filter bar MUST remain single-line (no 2-row wrapping)
-        const quickBarBox = await page.getByTestId('quick-filter-bar').boundingBox();
+        // Quick filter bar MUST remain single-line & follow strict 5-pill order (no home sort button)
+        const quickBar = page.getByTestId('quick-filter-bar');
+        const quickBarBox = await quickBar.boundingBox();
         expect(quickBarBox).not.toBeNull();
-        expect(quickBarBox!.height).toBeLessThanOrEqual(38);
+        expect(quickBarBox!.height).toBeLessThanOrEqual(34);
+
+        const pillIds = await quickBar
+          .locator('button')
+          .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+        expect(pillIds).toEqual([
+          'quick-filter-cuisine',
+          'quick-filter-budget',
+          'quick-filter-open-now',
+          'quick-filter-free-refill',
+          'quick-filter-other-features',
+        ]);
+        await expect(page.getByTestId('quick-filter-sort')).toHaveCount(0);
+        await expect(page.getByTestId('quick-filter-open-now')).toHaveText('營業中');
 
         // Record original MapLibre canvas reference to verify ZERO re-init across all filter/modal operations
         await page.evaluate(() => {
@@ -104,27 +118,47 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '15');
 
-        // 3. Instant Quick Filter: Budget -> honest 0-result empty state (never auto-clears)
+        // 3. Budget horizontal 10-TWD slider: hidden until click, opening does NOT auto-apply finite budget
+        await expect(page.getByTestId('quick-budget-slider')).toHaveCount(0);
         await page.getByTestId('quick-filter-budget').click();
-        await expect(page.getByTestId('quick-filter-popover')).toBeVisible();
-        await page.getByTestId('quick-budget-150').click();
+        const quickSlider = page.getByTestId('quick-budget-slider');
+        await expect(quickSlider).toBeVisible();
+        await expect(quickSlider).toHaveAttribute('step', '10');
+        await expect(quickSlider).toHaveAttribute('data-unlimited', 'true');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+
+        // Adjust slider to $160 -> instant apply updates button label, map & list + honest empty state
+        await quickSlider.fill('160');
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
+        await expect(page.getByTestId('quick-budget-value-label')).toHaveText('$160 元以內');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '0');
-        const emptyState = page.getByTestId('restaurant-list-empty');
-        await expect(emptyState).toBeVisible();
-        await expect(emptyState).toHaveAttribute('data-empty-reason', 'price_data_insufficient');
-        await expect(emptyState).toContainText('店內實際消費區間仍在實地查證補充中');
 
-        // Relax button restores 15
-        await page.getByTestId('empty-relax-action-btn').click();
+        // Click 不限預算 inside popover -> instantly resets back to 15
+        await page.getByTestId('quick-budget-unlimited-btn').click();
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('預算');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '15');
 
-        // 4. Fullscreen Mobile Filter Modal: smooth transition, draft isolation, cancel & apply
+        // 4. Verify 免費續 (4) & 其他特色 (6) quick popovers
+        await page.getByTestId('quick-filter-free-refill').click();
+        await expect(
+          page.getByTestId('quick-filter-popover').locator('[data-testid^="quick-refill-"]'),
+        ).toHaveCount(4);
+
+        await page.getByTestId('quick-filter-other-features').click();
+        await expect(
+          page.getByTestId('quick-filter-popover').locator('[data-testid^="quick-other-"]'),
+        ).toHaveCount(6);
+
+        // Close popover by clicking trigger again
+        await page.getByTestId('quick-filter-other-features').click();
+        await expect(page.getByTestId('quick-filter-popover')).toHaveCount(0);
+
+        // 5. Fullscreen Mobile Filter Modal: smooth transition, draft budget slider + unified feature groups, cancel & apply
         await page.getByTestId('open-filter-modal-btn').click();
         const modal = page.getByTestId('filter-modal');
         await expect(modal).toBeVisible();
-        // Verify fullscreen mobile overlay covers viewport cleanly
         await expect
           .poll(async () => modal.getAttribute('data-modal-phase'), { timeout: 2_000 })
           .toBe('open');
@@ -134,8 +168,16 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         expect(Math.round(modalBox!.height)).toBe(vp.height);
         await assertNoHorizontalOverflow(page);
 
-        // Edit draft (select 早餐／早午餐) -> preview updates, background map/list stays 15
-        await page.getByTestId('filter-cuisine-parent-breakfast').click();
+        await expect(page.getByTestId('filter-section-free-refill').locator('button')).toHaveCount(
+          4,
+        );
+        await expect(
+          page.getByTestId('filter-section-other-features').locator('button'),
+        ).toHaveCount(6);
+
+        // Slide budget to $180 in draft -> preview drops to 0, background map/list stays 15!
+        await page.getByTestId('filter-budget-slider').fill('180');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('0 間');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '15');
 
@@ -143,8 +185,9 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         await page.getByTestId('filter-modal-close-btn').click();
         await expect(modal).toHaveCount(0);
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+        await expect(page.getByTestId('quick-filter-budget')).toContainText('預算');
 
-        // Reopen, select 早餐／早午餐 + sort price_asc, Apply -> commits to map & list
+        // Reopen, select 早餐／早午餐 + sort price_asc inside modal, Apply -> commits to map & list
         await page.getByTestId('open-filter-modal-btn').click();
         await expect(modal).toBeVisible();
         await page.getByTestId('filter-cuisine-parent-breakfast').click();
@@ -164,7 +207,7 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         );
         await expect(page.getByTestId('active-filter-badge')).toHaveText('2');
 
-        // 5. Verify MapLibre canvas was NEVER destroyed or recreated!
+        // 6. Verify MapLibre canvas was NEVER destroyed or recreated!
         const sameCanvas = await page.evaluate(
           () =>
             document.querySelector('.maplibregl-canvas') ===
@@ -172,7 +215,7 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
         );
         expect(sameCanvas).toBe(true);
 
-        // 6. Detail Page navigation & return preserves active search/filter/sort state
+        // 7. Detail Page navigation & return preserves active cuisine + FilterModal sort state
         await page.getByTestId('restaurant-card-detail-ccu-zhongchi-abao').click();
         await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
         await page.getByTestId('detail-back-link').click();
@@ -181,7 +224,6 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
           String(filteredCount),
         );
         await expect(page.getByTestId('active-filter-badge')).toHaveText('2');
-        await expect(page.getByTestId('quick-filter-sort')).toContainText('價格低→高');
 
         await assertNoHorizontalOverflow(page);
         expect(consoleErrors).toEqual([]);
@@ -190,7 +232,7 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
     }
   });
 
-  test('Desktop (1280×800): unified 56px top bar with zero map height loss, centered dialog, dark mode & view toggle', async ({
+  test('Desktop (1280×800): sleek 53px bar, 5-chip order, budget slider, centered dialog, dark mode & view toggle', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = await attachErrorTracking(page);
@@ -202,24 +244,43 @@ test.describe('Task 003 — Compact Search, Hierarchical Filter, Sort & Map-List
     await page.waitForSelector('.maplibregl-canvas', { timeout: 15_000 });
     await assertNoHorizontalOverflow(page);
 
-    // No standalone brand banner; unified 56px search control bar
+    // No standalone brand banner; sleek ~53px unified top bar (even taller map >= 743px!)
     await expect(page.locator('[data-testid="home-page"] > header')).toHaveCount(0);
     const barBox = await page.getByTestId('search-control-bar').boundingBox();
     expect(barBox).not.toBeNull();
-    expect(barBox!.height).toBeLessThanOrEqual(60);
+    expect(barBox!.height).toBeLessThanOrEqual(56);
 
-    // Map height >= 740px (at least as tall as before 743px!)
     const mapBox = await page.getByTestId('map-pane').boundingBox();
     expect(mapBox).not.toBeNull();
-    expect(mapBox!.height).toBeGreaterThanOrEqual(740);
+    expect(mapBox!.height).toBeGreaterThanOrEqual(743);
 
-    // Desktop Filter Dialog opens centered (not fullscreen 1280px wide)
+    // Desktop syncs identical 5-chip order with zero quick sort pill
+    const pillIds = await page
+      .getByTestId('quick-filter-bar')
+      .locator('button')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+    expect(pillIds).toEqual([
+      'quick-filter-cuisine',
+      'quick-filter-budget',
+      'quick-filter-open-now',
+      'quick-filter-free-refill',
+      'quick-filter-other-features',
+    ]);
+    await expect(page.getByTestId('quick-filter-sort')).toHaveCount(0);
+
+    // Quick budget slider syncs with FilterModal
+    await page.getByTestId('quick-filter-budget').click();
+    await page.getByTestId('quick-budget-slider').fill('220');
+    await expect(page.getByTestId('quick-filter-budget')).toContainText('$220 內');
+
+    // Desktop Filter Dialog opens centered and reflects synced $220 budget
     await page.getByTestId('open-filter-modal-btn').click();
     const modal = page.getByTestId('filter-modal');
     await expect(modal).toBeVisible();
     await expect
       .poll(async () => modal.getAttribute('data-modal-phase'), { timeout: 2_000 })
       .toBe('open');
+    await expect(page.getByTestId('filter-budget-value-label')).toHaveText('$220 元以內');
     const modalBox = await modal.boundingBox();
     expect(modalBox).not.toBeNull();
     expect(modalBox!.width).toBeLessThanOrEqual(620);

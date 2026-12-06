@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  ArrowUpDown,
   ChevronDown,
   Clock,
   List,
@@ -12,18 +11,13 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import type { HomeViewMode } from '@/features/map/bottomSheet';
-import {
-  CORE_NON_CUISINE_TAGS,
-  type TagDictionaryMetadataEntry,
-} from '@/features/restaurants/data/tagDictionary';
 import type {
   CuisineParentId,
   CuisineSubcategoryId,
 } from '@/features/restaurants/data/cuisineTaxonomy';
 import {
-  BUDGET_LIMIT_OPTIONS,
-  RESTAURANT_SORT_OPTIONS,
   countActiveFilterConditions,
+  formatBudgetShortLabel,
   hasAnyActiveSearchOrFilter,
   toggleCoreTagInState,
   toggleCuisineParentInState,
@@ -31,14 +25,11 @@ import {
   type AvailableCuisineParentInfo,
   type BudgetLimitOption,
   type RestaurantSearchState,
-  type RestaurantSortOption,
 } from '@/features/restaurants/domain/searchEngine';
+import { BudgetSliderControl } from './BudgetSliderControl';
+import { FREE_REFILL_TAGS, OTHER_FEATURE_TAGS, getCoreTagDisplayLabel } from './featureGroups';
 
-type QuickPopoverKey = 'cuisine' | 'budget' | 'student' | 'sort' | null;
-
-const STUDENT_NEED_TAGS: readonly TagDictionaryMetadataEntry[] = CORE_NON_CUISINE_TAGS.filter(
-  (tag) => tag.publicFacet === 'student_need',
-);
+type QuickPopoverKey = 'cuisine' | 'budget' | 'free_refill' | 'other_features' | null;
 
 interface SearchControlBarProps {
   searchState: RestaurantSearchState;
@@ -54,9 +45,10 @@ interface SearchControlBarProps {
 }
 
 /**
- * Compact Apple Maps–inspired top search & single-line quick filter bar.
- * Replaces the legacy standalone brand banner on both mobile and desktop while
- * keeping mobile top controls ultra-compact (~86–92px) and desktop unified in a single 56px row.
+ * Compact Apple Maps–inspired top search & single-line quick filter bar (Task 003 Revision).
+ * - Mobile: tighter ~78px two-row footprint (34px search/filter + 30px single-line quick pills).
+ * - Desktop: single sleek 52px bar integrating search, 5 quick filters, full filter modal & view toggle.
+ * - Strict 5-pill order: 食物種類 → 預算 → 營業中 → 免費續 → 其他特色 (sorting lives inside FilterModal).
  */
 export function SearchControlBar({
   searchState,
@@ -137,10 +129,18 @@ export function SearchControlBar({
     searchState.selectedCuisineSubcategories,
   ]);
 
-  const selectedStudentCount = useMemo(
+  const selectedFreeRefillCount = useMemo(
     () =>
       searchState.selectedCoreTags.filter((key) =>
-        STUDENT_NEED_TAGS.some((tag) => `${tag.category}:${tag.tagId}` === key),
+        FREE_REFILL_TAGS.some((tag) => `${tag.category}:${tag.tagId}` === key),
+      ).length,
+    [searchState.selectedCoreTags],
+  );
+
+  const selectedOtherFeaturesCount = useMemo(
+    () =>
+      searchState.selectedCoreTags.filter((key) =>
+        OTHER_FEATURE_TAGS.some((tag) => `${tag.category}:${tag.tagId}` === key),
       ).length,
     [searchState.selectedCoreTags],
   );
@@ -166,15 +166,16 @@ export function SearchControlBar({
     selectedCuisineCount,
   ]);
 
-  const budgetPillLabel = useMemo(() => {
-    const match = BUDGET_LIMIT_OPTIONS.find((opt) => opt.value === searchState.maxBudget);
-    return match ? match.shortLabel : '預算';
-  }, [searchState.maxBudget]);
+  const budgetPillLabel = useMemo(
+    () => formatBudgetShortLabel(searchState.maxBudget),
+    [searchState.maxBudget],
+  );
 
-  const studentPillLabel =
-    selectedStudentCount > 0 ? `學生需求 · ${selectedStudentCount}` : '學生需求';
+  const freeRefillPillLabel =
+    selectedFreeRefillCount > 0 ? `免費續 · ${selectedFreeRefillCount}` : '免費續';
 
-  const sortPillLabel = searchState.sortBy === 'price_asc' ? '價格低→高' : '排序';
+  const otherFeaturesPillLabel =
+    selectedOtherFeaturesCount > 0 ? `其他特色 · ${selectedOtherFeaturesCount}` : '其他特色';
 
   const handleQueryInputChange = useCallback(
     (nextValue: string) => {
@@ -212,25 +213,16 @@ export function SearchControlBar({
     [onSearchStateChange, searchState],
   );
 
-  const handleSelectBudget = useCallback(
+  const handleBudgetChange = useCallback(
     (budget: BudgetLimitOption) => {
       onSearchStateChange({ ...searchState, maxBudget: budget });
-      setOpenPopover(null);
     },
     [onSearchStateChange, searchState],
   );
 
-  const handleToggleStudentTag = useCallback(
+  const handleToggleCoreTag = useCallback(
     (tagKey: string) => {
       onSearchStateChange(toggleCoreTagInState(searchState, tagKey));
-    },
-    [onSearchStateChange, searchState],
-  );
-
-  const handleSelectSort = useCallback(
-    (sortBy: RestaurantSortOption) => {
-      onSearchStateChange({ ...searchState, sortBy });
-      setOpenPopover(null);
     },
     [onSearchStateChange, searchState],
   );
@@ -245,7 +237,7 @@ export function SearchControlBar({
     >
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
       />
       <input
         ref={inputRef}
@@ -268,7 +260,7 @@ export function SearchControlBar({
         spellCheck={false}
         enterKeyHint="search"
         data-testid="search-input"
-        className="h-9 w-full rounded-full border border-line-subtle bg-elevated/95 pr-8 pl-9 text-[16px] text-ink shadow-[var(--shadow-xs)] transition-colors placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:text-[13px]"
+        className="h-[34px] w-full rounded-full border border-line-subtle bg-elevated/95 pr-8 pl-8 text-[16px] text-ink shadow-[var(--shadow-xs)] transition-colors placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:h-9 lg:pl-9 lg:text-[13px]"
       />
       {localQuery.length > 0 && (
         <button
@@ -276,7 +268,7 @@ export function SearchControlBar({
           onClick={handleClearQuery}
           aria-label="清除搜尋字詞"
           data-testid="search-clear-btn"
-          className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
+          className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -296,7 +288,7 @@ export function SearchControlBar({
       aria-expanded={isFilterModalOpen}
       data-testid="open-filter-modal-btn"
       className={cn(
-        'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-[var(--shadow-xs)] transition-colors',
+        'inline-flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-colors lg:h-9 lg:px-3',
         activeFilterCount > 0
           ? 'border-brand bg-brand/10 text-brand hover:bg-brand/15'
           : 'border-line-subtle bg-elevated text-ink hover:bg-subtle',
@@ -326,9 +318,10 @@ export function SearchControlBar({
         onClick={() => togglePopover('cuisine')}
         aria-expanded={openPopover === 'cuisine'}
         data-testid="quick-filter-cuisine"
+        data-quick-order="1"
         data-active={selectedCuisineCount > 0 ? 'true' : 'false'}
         className={cn(
-          'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
+          'inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors lg:h-8',
           selectedCuisineCount > 0 || openPopover === 'cuisine'
             ? 'border-brand bg-brand/10 text-brand'
             : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
@@ -340,33 +333,16 @@ export function SearchControlBar({
         />
       </button>
 
-      {/* 2. 目前營業中 (Instant 1-tap toggle) */}
-      <button
-        type="button"
-        onClick={handleToggleOpenNow}
-        aria-pressed={searchState.openNowOnly}
-        data-testid="quick-filter-open-now"
-        data-active={searchState.openNowOnly ? 'true' : 'false'}
-        className={cn(
-          'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
-          searchState.openNowOnly
-            ? 'border-brand bg-brand text-brand-fg shadow-[var(--shadow-xs)]'
-            : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
-        )}
-      >
-        <Clock className="h-3 w-3" />
-        <span>目前營業中</span>
-      </button>
-
-      {/* 3. 預算 */}
+      {/* 2. 預算 (Click to reveal horizontal 10-TWD slider) */}
       <button
         type="button"
         onClick={() => togglePopover('budget')}
         aria-expanded={openPopover === 'budget'}
         data-testid="quick-filter-budget"
+        data-quick-order="2"
         data-active={searchState.maxBudget !== null ? 'true' : 'false'}
         className={cn(
-          'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
+          'inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap tabular-nums transition-colors lg:h-8',
           searchState.maxBudget !== null || openPopover === 'budget'
             ? 'border-brand bg-brand/10 text-brand'
             : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
@@ -378,45 +354,74 @@ export function SearchControlBar({
         />
       </button>
 
-      {/* 4. 學生需求 */}
+      {/* 3. 營業中 (Instant 1-tap toggle) */}
       <button
         type="button"
-        onClick={() => togglePopover('student')}
-        aria-expanded={openPopover === 'student'}
-        data-testid="quick-filter-student"
-        data-active={selectedStudentCount > 0 ? 'true' : 'false'}
+        onClick={handleToggleOpenNow}
+        aria-pressed={searchState.openNowOnly}
+        data-testid="quick-filter-open-now"
+        data-quick-order="3"
+        data-active={searchState.openNowOnly ? 'true' : 'false'}
         className={cn(
-          'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
-          selectedStudentCount > 0 || openPopover === 'student'
+          'inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors lg:h-8',
+          searchState.openNowOnly
+            ? 'border-brand bg-brand text-brand-fg shadow-[var(--shadow-xs)]'
+            : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
+        )}
+      >
+        <Clock className="h-3 w-3" />
+        <span>營業中</span>
+      </button>
+
+      {/* 4. 免費續 (4 refill tags, multi-select AND, instant apply) */}
+      <button
+        type="button"
+        onClick={() => togglePopover('free_refill')}
+        aria-expanded={openPopover === 'free_refill'}
+        data-testid="quick-filter-free-refill"
+        data-quick-order="4"
+        data-active={selectedFreeRefillCount > 0 ? 'true' : 'false'}
+        className={cn(
+          'inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors lg:h-8',
+          selectedFreeRefillCount > 0 || openPopover === 'free_refill'
             ? 'border-brand bg-brand/10 text-brand'
             : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
         )}
       >
-        <span>{studentPillLabel}</span>
+        <span>{freeRefillPillLabel}</span>
         <ChevronDown
-          className={cn('h-3 w-3 transition-transform', openPopover === 'student' && 'rotate-180')}
+          className={cn(
+            'h-3 w-3 transition-transform',
+            openPopover === 'free_refill' && 'rotate-180',
+          )}
         />
       </button>
 
-      {/* 5. 排序 */}
+      {/* 5. 其他特色 (6 core feature tags, multi-select AND, instant apply) */}
       <button
         type="button"
-        onClick={() => togglePopover('sort')}
-        aria-expanded={openPopover === 'sort'}
-        data-testid="quick-filter-sort"
-        data-active={searchState.sortBy !== 'default' ? 'true' : 'false'}
+        onClick={() => togglePopover('other_features')}
+        aria-expanded={openPopover === 'other_features'}
+        data-testid="quick-filter-other-features"
+        data-quick-order="5"
+        data-active={selectedOtherFeaturesCount > 0 ? 'true' : 'false'}
         className={cn(
-          'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
-          searchState.sortBy !== 'default' || openPopover === 'sort'
+          'inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors lg:h-8',
+          selectedOtherFeaturesCount > 0 || openPopover === 'other_features'
             ? 'border-brand bg-brand/10 text-brand'
             : 'border-line-subtle bg-elevated/90 text-ink-secondary hover:bg-subtle hover:text-ink',
         )}
       >
-        <ArrowUpDown className="h-3 w-3" />
-        <span>{sortPillLabel}</span>
+        <span>{otherFeaturesPillLabel}</span>
+        <ChevronDown
+          className={cn(
+            'h-3 w-3 transition-transform',
+            openPopover === 'other_features' && 'rotate-180',
+          )}
+        />
       </button>
 
-      {/* 6. Quick Reset (only when any search/filter is active) */}
+      {/* Quick Reset (only visible when any search/filter is active) */}
       {hasAnyActive && (
         <button
           type="button"
@@ -425,7 +430,7 @@ export function SearchControlBar({
             onResetAll();
           }}
           data-testid="quick-filter-reset"
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2 text-xs font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
+          className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2 text-xs font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-subtle hover:text-ink lg:h-8"
         >
           <RotateCcw className="h-3 w-3" />
           <span>重設</span>
@@ -454,7 +459,7 @@ export function SearchControlBar({
       className="glass-surface pt-safe relative z-30 shrink-0 border-b border-line-subtle"
     >
       {isDesktop ? (
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2.5 px-4">
+        <div className="mx-auto flex h-[52px] max-w-[1600px] items-center gap-2.5 px-4">
           {searchInputNode}
           {quickFilterPillsNode}
           {fullFilterButtonNode}
@@ -483,8 +488,8 @@ export function SearchControlBar({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5 px-3 py-1.5">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-1 px-2.5 pt-1.5 pb-1">
+          <div className="flex items-center gap-1.5">
             {searchInputNode}
             {fullFilterButtonNode}
           </div>
@@ -497,7 +502,7 @@ export function SearchControlBar({
         <div
           data-testid="quick-filter-popover"
           data-popover-key={openPopover}
-          className="glass-surface absolute inset-x-3 top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line bg-elevated/98 p-3.5 shadow-[var(--shadow-lg)] lg:right-auto lg:left-4 lg:w-[460px]"
+          className="glass-surface absolute inset-x-2.5 top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line bg-elevated/98 p-3.5 shadow-[var(--shadow-lg)] lg:right-auto lg:left-4 lg:w-[460px]"
         >
           {openPopover === 'cuisine' && (
             <div className="flex flex-col gap-3">
@@ -597,43 +602,22 @@ export function SearchControlBar({
           )}
 
           {openPopover === 'budget' && (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">預算區間（依店內實價上限）</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {BUDGET_LIMIT_OPTIONS.map((opt) => {
-                  const selected = searchState.maxBudget === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      onClick={() => handleSelectBudget(opt.value)}
-                      aria-pressed={selected}
-                      data-testid={`quick-budget-${opt.value === null ? 'all' : opt.value}`}
-                      className={cn(
-                        'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors',
-                        selected
-                          ? 'border-brand bg-brand text-brand-fg'
-                          : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] leading-relaxed text-ink-muted">
-                只比對已查證的店內實際消費上限，不含外送平台價；價格待查證店家僅於「不限預算」顯示。
-              </p>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-ink">預算上限（依店內一餐實價）</span>
+              <BudgetSliderControl
+                value={searchState.maxBudget}
+                onChange={handleBudgetChange}
+                testIdPrefix="quick-budget"
+                compact
+              />
             </div>
           )}
 
-          {openPopover === 'student' && (
+          {openPopover === 'free_refill' && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">學生需求（多選為同時符合）</span>
-                {selectedStudentCount > 0 && (
+                <span className="text-xs font-semibold text-ink">免費續（可多選，同時符合）</span>
+                {selectedFreeRefillCount > 0 && (
                   <button
                     type="button"
                     onClick={() =>
@@ -641,7 +625,7 @@ export function SearchControlBar({
                         ...searchState,
                         selectedCoreTags: searchState.selectedCoreTags.filter(
                           (key) =>
-                            !STUDENT_NEED_TAGS.some((t) => `${t.category}:${t.tagId}` === key),
+                            !FREE_REFILL_TAGS.some((t) => `${t.category}:${t.tagId}` === key),
                         ),
                       })
                     }
@@ -652,16 +636,16 @@ export function SearchControlBar({
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {STUDENT_NEED_TAGS.map((tag) => {
+                {FREE_REFILL_TAGS.map((tag) => {
                   const key = `${tag.category}:${tag.tagId}`;
                   const selected = searchState.selectedCoreTags.includes(key);
                   return (
                     <button
                       key={key}
                       type="button"
-                      onClick={() => handleToggleStudentTag(key)}
+                      onClick={() => handleToggleCoreTag(key)}
                       aria-pressed={selected}
-                      data-testid={`quick-student-${tag.tagId}`}
+                      data-testid={`quick-refill-${tag.tagId}`}
                       className={cn(
                         'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors',
                         selected
@@ -669,7 +653,7 @@ export function SearchControlBar({
                           : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
                       )}
                     >
-                      {tag.label}
+                      {getCoreTagDisplayLabel(tag)}
                     </button>
                   );
                 })}
@@ -677,32 +661,47 @@ export function SearchControlBar({
             </div>
           )}
 
-          {openPopover === 'sort' && (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-ink">餐廳排序</span>
-              <div className="flex flex-col gap-1.5">
-                {RESTAURANT_SORT_OPTIONS.map((opt) => {
-                  const selected = searchState.sortBy === opt.value;
+          {openPopover === 'other_features' && (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink">其他特色（可多選，同時符合）</span>
+                {selectedOtherFeaturesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSearchStateChange({
+                        ...searchState,
+                        selectedCoreTags: searchState.selectedCoreTags.filter(
+                          (key) =>
+                            !OTHER_FEATURE_TAGS.some((t) => `${t.category}:${t.tagId}` === key),
+                        ),
+                      })
+                    }
+                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {OTHER_FEATURE_TAGS.map((tag) => {
+                  const key = `${tag.category}:${tag.tagId}`;
+                  const selected = searchState.selectedCoreTags.includes(key);
                   return (
                     <button
-                      key={opt.value}
+                      key={key}
                       type="button"
-                      onClick={() => handleSelectSort(opt.value)}
+                      onClick={() => handleToggleCoreTag(key)}
                       aria-pressed={selected}
-                      data-testid={`quick-sort-${opt.value}`}
+                      data-testid={`quick-other-${tag.tagId}`}
                       className={cn(
-                        'flex cursor-pointer items-center justify-between rounded-[12px] border px-3 py-2 text-left text-xs font-medium transition-colors',
+                        'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors',
                         selected
-                          ? 'border-brand bg-brand/10 text-brand'
-                          : 'border-line-subtle bg-subtle/40 text-ink hover:bg-subtle',
+                          ? 'border-brand bg-brand text-brand-fg'
+                          : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
                       )}
                     >
-                      <span>{opt.label}</span>
-                      {opt.value === 'price_asc' && (
-                        <span className="text-[11px] font-normal text-ink-muted">
-                          價格待查證排在最後
-                        </span>
-                      )}
+                      {getCoreTagDisplayLabel(tag)}
                     </button>
                   );
                 })}
@@ -719,7 +718,7 @@ export function SearchControlBar({
               }}
               className="cursor-pointer text-xs font-medium text-brand hover:underline"
             >
-              開啟全部篩選條件
+              開啟全部篩選與排序
             </button>
             <button
               type="button"

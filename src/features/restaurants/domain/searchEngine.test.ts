@@ -2,15 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { loadProductionRestaurants } from '../data/restaurantRepository';
 import type { Restaurant } from '../data/schema';
 import type { CuisineSubcategoryId } from '../data/cuisineTaxonomy';
+import { CORE_NON_CUISINE_TAGS } from '../data/tagDictionary';
+import { FREE_REFILL_TAGS, OTHER_FEATURE_TAGS } from '@/features/search/featureGroups';
 import {
+  BUDGET_SLIDER_MAX,
+  BUDGET_SLIDER_MIN,
+  BUDGET_SLIDER_STEP,
   classifyEmptySearchReason,
   computeAvailableCuisineTaxonomy,
   countActiveFilterConditions,
   createDefaultSearchState,
   filterAndSortRestaurants,
+  formatBudgetDisplayLabel,
+  formatBudgetShortLabel,
   hasConfirmedCoreFeature,
   isRestaurantCurrentlyOpen,
   matchesRestaurantTextQuery,
+  normalizeBudgetLimit,
   normalizeSearchText,
   toggleCoreTagInState,
   toggleCuisineParentInState,
@@ -603,6 +611,52 @@ describe('searchEngine — Task 003 pure domain rules', () => {
         expect(currMax).toBeGreaterThanOrEqual(prevMax);
       }
       expect(elapsedMs).toBeLessThan(50);
+    });
+  });
+
+  describe('Task 003 Revision — 10-TWD budget slider helpers & 免費續 / 其他特色 10-tag partition', () => {
+    it('normalizes budget limits onto 10-TWD steps [50, 500] while preserving null for unlimited', () => {
+      expect(BUDGET_SLIDER_MIN).toBe(50);
+      expect(BUDGET_SLIDER_MAX).toBe(500);
+      expect(BUDGET_SLIDER_STEP).toBe(10);
+
+      expect(normalizeBudgetLimit(null)).toBeNull();
+      expect(normalizeBudgetLimit(undefined)).toBeNull();
+      expect(normalizeBudgetLimit(Number.NaN)).toBeNull();
+      expect(normalizeBudgetLimit(10)).toBe(50);
+      expect(normalizeBudgetLimit(124)).toBe(120);
+      expect(normalizeBudgetLimit(126)).toBe(130);
+      expect(normalizeBudgetLimit(650)).toBe(500);
+
+      expect(formatBudgetShortLabel(null)).toBe('預算');
+      expect(formatBudgetShortLabel(130)).toBe('$130 內');
+      expect(formatBudgetDisplayLabel(null)).toBe('不限預算');
+      expect(formatBudgetDisplayLabel(130)).toBe('$130 元以內');
+    });
+
+    it('partitions all 10 official core tags cleanly into 免費續 (4) and 其他特色 (6) with zero loss or overlap', () => {
+      expect(FREE_REFILL_TAGS.map((t) => `${t.category}:${t.tagId}`)).toEqual([
+        'feature:free_rice_refill',
+        'feature:free_noodle_refill',
+        'feature:free_soup_refill',
+        'feature:free_drink',
+      ]);
+      expect(OTHER_FEATURE_TAGS.map((t) => `${t.category}:${t.tagId}`)).toEqual([
+        'feature:large_portion',
+        'flavor:vegetarian_friendly',
+        'occasion:off_peak',
+        'occasion:late_night',
+        'occasion:group_dining',
+        'feature:open_during_vacations',
+      ]);
+
+      const combined = new Set([
+        ...FREE_REFILL_TAGS.map((t) => `${t.category}:${t.tagId}`),
+        ...OTHER_FEATURE_TAGS.map((t) => `${t.category}:${t.tagId}`),
+      ]);
+      const official = new Set(CORE_NON_CUISINE_TAGS.map((t) => `${t.category}:${t.tagId}`));
+      expect(combined.size).toBe(10);
+      expect(combined).toEqual(official);
     });
   });
 });

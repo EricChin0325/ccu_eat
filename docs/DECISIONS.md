@@ -235,6 +235,10 @@
      - **預算上限規則（`typicalMealRange.max <= maxBudget`）**：同步更新 [`pricePolicy.ts`](../src/features/restaurants/domain/pricePolicy.ts)，僅以已查證店內實價上限比對（例：`$80–$120` 不符 `100 元以內`、符合 `150 元以內`），未知與外送價永不納入有限預算；價格排序依 `max` 升冪（同上限再比 `min` 並維持原順序穩定度），未知價固定置底且不強制重移地圖視角。
      - **單一來源地圖／清單同步與 5 種誠實空結果診斷**：`CampusMap`、`MobileBottomSheet` 與桌面 `RestaurantList` 共用同一 `filteredRestaurants` 陣列，且篩選更新僅呼叫 `source.setData()` 而不重建 MapLibre 或重置鏡頭；若已選取店家被篩除則自動平滑關閉 QuickPreview；無結果時誠實區分店內價格待補充、特色待確認、目前無確認營業中、無關鍵字匹配與條件交集為空，絕不自動清除條件或回填不符店家。
   4. **Vite Vendor 拆包（[`vite.config.ts`](../vite.config.ts)）**：新增 `react` 獨立 chunk 維持主應用 `index-*.js` 輕量且不影響 `CampusMap`／`maplibre` 懶載入策略。
+  5. **Task 003 驗收修正（快速篩選精簡與預算滑桿）**：
+     - 進一步精簡手機頂部控制區至約 `78px`（電腦 `53px`），快速篩選改採固定 5 入口順序：**`食物種類` → `預算` → `營業中` → `免費續` → `其他特色`**，並移除首頁獨立快速排序鈕（排序保留於完整篩選面板）。
+     - 以共用橫向滑桿元件（[`BudgetSliderControl.tsx`](../src/features/search/BudgetSliderControl.tsx)）取代固定金額按鈕：範圍 **`$50–$500`**（涵蓋中正小吃至聚餐排餐）、每次 **`$10`** 調整、預設 `null`（「不限預算」）且展開不自動套用有限預算；首頁即時生效、完整面板採草稿態套用。
+     - 於前端介面層（[`featureGroups.ts`](../src/features/search/featureGroups.ts)）將 10 項核心特色拆分為「**免費續**（4 項）」與「**其他特色**（6 項）」，不異動正式標籤字典與資料契約。
 
 
 

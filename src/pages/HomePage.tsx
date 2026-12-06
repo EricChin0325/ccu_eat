@@ -89,7 +89,7 @@ export function HomePage({ theme }: HomePageProps) {
 
   const mainRef = useRef<HTMLElement | null>(null);
   const [mainHeight, setMainHeight] = useState<number>(() =>
-    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 90) : 722,
+    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 78) : 734,
   );
 
   // Periodic 60s + tab visibility/focus refresh so 「目前營業中」 stays accurate in real time

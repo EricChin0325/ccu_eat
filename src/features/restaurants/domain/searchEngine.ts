@@ -21,19 +21,32 @@ import {
   matchesPublicBudgetFilter,
 } from './pricePolicy';
 
-export type BudgetLimitOption = null | 100 | 150 | 200 | 300;
+/** Null represents「不限預算」(includes unknown-price stores); a finite number is an inclusive TWD upper bound in 10-TWD steps. */
+export type BudgetLimitOption = number | null;
 
-export const BUDGET_LIMIT_OPTIONS: readonly {
-  value: BudgetLimitOption;
-  label: string;
-  shortLabel: string;
-}[] = [
-  { value: null, label: '不限預算', shortLabel: '預算' },
-  { value: 100, label: '100 元以內', shortLabel: '$100 內' },
-  { value: 150, label: '150 元以內', shortLabel: '$150 內' },
-  { value: 200, label: '200 元以內', shortLabel: '$200 內' },
-  { value: 300, label: '300 元以內', shortLabel: '$300 內' },
-];
+export const BUDGET_SLIDER_MIN = 50;
+export const BUDGET_SLIDER_MAX = 500;
+export const BUDGET_SLIDER_STEP = 10;
+
+export const BUDGET_SLIDER_TICKS: readonly number[] = [50, 150, 300, 500];
+
+/**
+ * Normalizes a candidate budget limit onto the valid 10-TWD slider grid `[50, 500]`,
+ * preserving `null` for「不限預算」without ever auto-coercing unset budgets to a finite number.
+ */
+export function normalizeBudgetLimit(value: number | null | undefined): BudgetLimitOption {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const snapped = Math.round(value / BUDGET_SLIDER_STEP) * BUDGET_SLIDER_STEP;
+  return Math.min(BUDGET_SLIDER_MAX, Math.max(BUDGET_SLIDER_MIN, snapped));
+}
+
+export function formatBudgetShortLabel(maxBudget: BudgetLimitOption): string {
+  return maxBudget === null ? '預算' : `$${maxBudget} 內`;
+}
+
+export function formatBudgetDisplayLabel(maxBudget: BudgetLimitOption): string {
+  return maxBudget === null ? '不限預算' : `$${maxBudget} 元以內`;
+}
 
 export type RestaurantSortOption = 'default' | 'price_asc';
 
@@ -523,7 +536,7 @@ export function classifyEmptySearchReason(
         title: '目前無可確認正在營業中的店家',
         description:
           '依目前台北時間與可信營業時段尚無確認營業中的店家（營業時間待查證或有衝突的店家不計入營業中）。',
-        relaxActionLabel: '取消「目前營業中」',
+        relaxActionLabel: '取消「營業中」',
         relaxPatch: { openNowOnly: false },
       };
     }

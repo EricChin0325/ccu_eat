@@ -300,9 +300,58 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     // Clear button restores all 15 restaurants
     await user.click(screen.getByTestId('search-clear-btn'));
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+
+    // Verify strict 5-pill order (食物種類 → 預算 → 營業中 → 免費續 → 其他特色) and NO standalone home quick sort button
+    const quickBar = screen.getByTestId('quick-filter-bar');
+    const quickButtons = Array.from(quickBar.querySelectorAll('button')).map((btn) =>
+      btn.getAttribute('data-testid'),
+    );
+    expect(quickButtons).toEqual([
+      'quick-filter-cuisine',
+      'quick-filter-budget',
+      'quick-filter-open-now',
+      'quick-filter-free-refill',
+      'quick-filter-other-features',
+    ]);
+    expect(screen.queryByTestId('quick-filter-sort')).not.toBeInTheDocument();
+    expect(screen.getByTestId('quick-filter-open-now')).toHaveTextContent('營業中');
+    expect(screen.getByTestId('quick-filter-open-now')).not.toHaveTextContent('目前營業中');
+
+    // Opening budget popover MUST NOT auto-apply a finite budget; slider only renders after click
+    expect(screen.queryByTestId('quick-budget-slider')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('quick-filter-budget'));
+    const quickSlider = screen.getByTestId('quick-budget-slider');
+    expect(quickSlider).toHaveAttribute('step', '10');
+    expect(quickSlider).toHaveAttribute('data-unlimited', 'true');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+
+    // Sliding to 160 applies immediately and updates button text to "$160 內"
+    fireEvent.change(quickSlider, { target: { value: '160' } });
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$160 內');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
+
+    // Clicking 不限預算 resets immediately back to 15
+    await user.click(screen.getByTestId('quick-budget-unlimited-btn'));
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('預算');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+
+    // Verify 免費續 (4) & 其他特色 (6) popovers
+    await user.click(screen.getByTestId('quick-filter-free-refill'));
+    expect(screen.getByTestId('quick-refill-free_rice_refill')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-refill-free_noodle_refill')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-refill-free_soup_refill')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-refill-free_drink')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('quick-filter-other-features'));
+    expect(screen.getByTestId('quick-other-large_portion')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-other-vegetarian_friendly')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-other-off_peak')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-other-late_night')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-other-group_dining')).toBeInTheDocument();
+    expect(screen.getByTestId('quick-other-open_during_vacations')).toBeInTheDocument();
   });
 
-  it('keeps FilterModal draft isolated until Apply, discards on Close/Escape, and clears selection if filtered out', async () => {
+  it('keeps FilterModal draft isolated until Apply (budget slider + unified feature groups), discards on Close, and clears selection if filtered out', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -316,19 +365,29 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     await user.click(screen.getByTestId('restaurant-card-ccu-dachi-chiviens'));
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('食凡');
 
-    // Open Filter Modal
+    // Open Filter Modal -> verify consistent 免費續 (4) & 其他特色 (6) sections + budget slider
     await user.click(screen.getByTestId('open-filter-modal-btn'));
     const modal = screen.getByTestId('filter-modal');
     expect(modal).toBeInTheDocument();
+    expect(
+      screen.getByTestId('filter-section-free-refill').querySelectorAll('button'),
+    ).toHaveLength(4);
+    expect(
+      screen.getByTestId('filter-section-other-features').querySelectorAll('button'),
+    ).toHaveLength(6);
 
-    // Toggle 預算 150 元以內 in draft -> live preview drops to 0, but HomePage STILL shows 15!
-    await user.click(screen.getByTestId('filter-budget-150'));
+    // Adjust budget slider to $150 in draft -> live preview drops to 0, but HomePage STILL shows 15!
+    const modalSlider = screen.getByTestId('filter-budget-slider');
+    expect(modalSlider).toHaveAttribute('data-unlimited', 'true');
+    fireEvent.change(modalSlider, { target: { value: '150' } });
+    expect(screen.getByTestId('filter-budget-value-label')).toHaveTextContent('$150 元以內');
     expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（0 間）');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
 
-    // Clear All in draft only clears draft (preview back to 15)
+    // Clear All in draft only clears draft (preview back to 15, slider back to unlimited)
     await user.click(screen.getByTestId('filter-modal-clear-btn'));
     expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（15 間）');
+    expect(screen.getByTestId('filter-budget-value-label')).toHaveTextContent('不限預算');
 
     // Pick 早餐／早午餐 in draft, then cancel via Close button -> HomePage stays 15
     await user.click(screen.getByTestId('filter-cuisine-parent-breakfast'));
@@ -337,15 +396,16 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(screen.queryByTestId('filter-modal')).not.toBeInTheDocument();
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
 
-    // Re-open, select 預算 150 元以內 and Apply -> HomePage drops to 0, honest empty state appears,
-    // AND previously selected 食凡 preview cleanly starts closing!
+    // Re-open, slide budget to $150 and Apply -> HomePage drops to 0, quick budget button syncs to "$150 內",
+    // honest empty state appears, AND previously selected 食凡 preview cleanly closes!
     await user.click(screen.getByTestId('open-filter-modal-btn'));
     const reopenedModal = screen.getByTestId('filter-modal');
-    await user.click(screen.getByTestId('filter-budget-150'));
+    fireEvent.change(screen.getByTestId('filter-budget-slider'), { target: { value: '150' } });
     await user.click(screen.getByTestId('filter-modal-apply-btn'));
     dispatchTransformTransitionEnd(reopenedModal);
 
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$150 內');
     expect(screen.getByTestId('active-filter-badge')).toHaveTextContent('1');
     const emptyBox = screen.getByTestId('restaurant-list-empty');
     expect(emptyBox).toHaveAttribute('data-empty-reason', 'price_data_insufficient');
@@ -354,9 +414,10 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     // Clicking relax button restores all 15 without manual reload
     await user.click(screen.getByTestId('empty-relax-action-btn'));
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+    expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('預算');
   });
 
-  it('preserves search query, quick filter cuisine selection, and sort order across DetailPage navigation and return', async () => {
+  it('preserves search query, quick filter cuisine selection, and FilterModal sort order across DetailPage navigation and return', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -369,12 +430,15 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
 
     await screen.findByTestId('map-fallback-overlay');
 
-    // Apply quick cuisine filter (早餐／早午餐) + keyword "阿寶" + sort price_asc
+    // Apply quick cuisine filter (早餐／早午餐) + keyword "阿寶" + sort price_asc inside FilterModal
     await user.click(screen.getByTestId('quick-filter-cuisine'));
     await user.click(screen.getByTestId('quick-cuisine-parent-breakfast'));
     await user.type(screen.getByTestId('search-input'), '阿寶');
-    await user.click(screen.getByTestId('quick-filter-sort'));
-    await user.click(screen.getByTestId('quick-sort-price_asc'));
+    await user.click(screen.getByTestId('open-filter-modal-btn'));
+    const modal = screen.getByTestId('filter-modal');
+    await user.click(screen.getByTestId('filter-sort-price_asc'));
+    await user.click(screen.getByTestId('filter-modal-apply-btn'));
+    dispatchTransformTransitionEnd(modal);
 
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '1');
     expect(screen.getByTestId('active-filter-badge')).toHaveTextContent('2');
@@ -388,6 +452,9 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '1');
     expect(screen.getByTestId('search-input')).toHaveValue('阿寶');
     expect(screen.getByTestId('active-filter-badge')).toHaveTextContent('2');
-    expect(screen.getByTestId('quick-filter-sort')).toHaveTextContent('價格低→高');
+
+    // Reopen FilterModal -> sort selection `price_asc` is preserved!
+    await user.click(screen.getByTestId('open-filter-modal-btn'));
+    expect(screen.getByTestId('filter-sort-price_asc')).toHaveAttribute('aria-pressed', 'true');
   });
 });
