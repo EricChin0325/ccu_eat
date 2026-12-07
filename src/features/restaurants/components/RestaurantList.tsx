@@ -188,8 +188,9 @@ export function RestaurantList({
             },
             now,
           );
-          const estimate = estimatesById?.[restaurant.id];
-          const travelSummary = estimate ? formatCompactTravelSummary(estimate) : null;
+          const showTravelRow = Boolean(estimatesById && originLabel);
+          const estimate = isCalculating ? undefined : estimatesById?.[restaurant.id];
+          const travelSummary = showTravelRow ? formatCompactTravelSummary(estimate) : null;
 
           return (
             <article

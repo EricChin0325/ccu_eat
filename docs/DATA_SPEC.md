@@ -300,9 +300,11 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
    - **`motorcycleParkingLots`（4 座已查證外圍停車場）**：含 `大門口東側`（X/Y 證）、`學士班宿舍`（限 X 證，位於校區西側）、`西南側門`（X/Y/Z 證）、`東側門`（X/Y/Z 證），各自獨立記錄機車入口（`scooterAccessPoint`）與校內步行接駁出口（`walkAccessPoint`），並於計算步行接駁段時納入出口至機車區之場內接駁距離。未指定特定停車場（`auto_nearest_reference`）時，僅能以 X/Y/Z 全車證通用場站作參考並明確標示車證資格未確認（`isPermitTierUnconfirmed: true`），不得擅自假設限 X 證或 X/Y 證場站可用。
    - **`modelParameters`**：明確標註 `isCalibratedFieldTiming: false`，區分道路幾何距離、模型基準假設速度（步行 `4.5 km/h`、`walkingStepsFactor: 0.7`；電動自行車外圍 `20 km/h`／校內慢車道 `15 km/h`／紅磚道牽行 `4.5 km/h`；機車幹道 `35`／支道 `30`／巷弄 `22 km/h`；外圍停取車緩衝各 `60` 秒；無路網粗估繞行係數 `1.25`）與尚未取得之實測行車秒數。
 3. **預建置靜態路網產物（`public/routing/ccu-road-graph.v1.json`，`CompactRoadGraphSchema`）**：
-   - 由 `pnpm build:routing` 自 `data/routing/osm-highway-extract.json` 建置，並納入 `pnpm validate:data` 驗證清單；節點採相對於 `metadata.origin` 之分米整數座標，保留道路分類、通行權限（行人／電動車騎行／電動車牽行／機車雙向／私人與封閉路段衝突標記 `IS_PRIVATE_OR_BLOCKED`）、邊狀態轉向限制（`restrictions` 與 `restrictionDiagnostics`）與來源授權署名（`© OpenStreetMap contributors`, ODbL）。
-4. **使用者隱私不寫盤與圖磚邊界誠實揭露**：
-   - 使用者 GPS 座標、定位精度與地圖點選之自訂出發點僅存於記憶體 `travelSessionStore`，嚴禁寫入 `LocalStorage`、`IndexedDB` 或在未經明示勾選下傳送至 Google Maps；同時介面誠實揭露瀏覽底圖時仍會向 OpenFreeMap 請求可視範圍底圖圖磚（僅涉及地圖視窗而非個人精確路線規劃請求）。
+   - 由 `pnpm build:routing` 自 `data/routing/osm-highway-extract.json` 建置，並納入 `pnpm validate:data` 驗證清單；節點採相對於 `metadata.origin` 之分米整數座標，保留道路分類、通行權限（行人／電動車騎行／電動車牽行／機車雙向／私人與封閉路段衝突標記 `IS_PRIVATE_OR_BLOCKED`）、邊狀態轉向限制（`restrictions` 與含 `skippedReasons` 之 `restrictionDiagnostics`）與來源授權署名（`© OpenStreetMap contributors`, ODbL）。
+   - **轉向限制支援邊界誠實聲明**：支援以節點（`via type="node"`）為轉向樞紐之 `no_*`／`only_*`（含同 OSM way `no_u_turn` 僅阻斷原段迴轉而不阻斷直行、一般限制與 `restriction:motorcycle`／`restriction:bicycle` 並存獨立解析及 `except`）；明確辨識並記錄未支援之格式（如 `via type="way"`、時段條件 `restriction:conditional`／`hour_on`／`day_on` 及未識別型別），不於離線圖資偽造時段推論。
+4. **條件識別契約、使用者隱私不寫盤與圖磚邊界誠實揭露**：
+   - [`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts) 以標準化條件鍵 `conditionKey` 綁定每筆計算結果之 `estimatesConditionKey`，切換起點／運具／停車場時即時隔離過時結果，不以舊條件數據冒充新條件；降級模式之校內步行覆寫亦嚴格標註 `status: 'rough_estimate'`（`粗略估算（校內改計步行）`）。
+   - 使用者 GPS 座標、定位精度與地圖點選之自訂出發點僅存於記憶體，嚴禁寫入 `LocalStorage`、`IndexedDB` 或在未經明示勾選下傳送至 Google Maps；同時介面誠實揭露瀏覽底圖時會向 OpenFreeMap 請求可視範圍底圖圖磚。
 
 
 

@@ -153,7 +153,10 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
   const freshnessReport = evaluateDataFreshness(restaurant, { now: evaluationTime });
 
-  const travelEstimate = travelSession.estimatesById[restaurant.id];
+  const isTravelUpdating =
+    travelSession.isCalculating ||
+    travelSession.estimatesConditionKey !== travelSession.conditionKey;
+  const travelEstimate = isTravelUpdating ? undefined : travelSession.estimatesById[restaurant.id];
   const googleMapsPlace = buildGoogleMapsPlaceUrl(restaurant);
   const googleMapsTravelMode =
     travelSession.travelMode === 'walking'
@@ -358,74 +361,103 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 )}
               <p className="mt-0.5 text-xs text-ink-muted">生活圈：{zoneLabel}</p>
 
-              {travelEstimate && (
+              {isTravelUpdating ? (
                 <div
                   data-testid="detail-travel-estimate"
+                  data-calculating="true"
                   className="mt-3 rounded-[var(--radius-lg)] border border-line-subtle bg-subtle/60 p-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                       <Route className="h-3.5 w-3.5 text-brand" />
-                      <span>
-                        {TRAVEL_MODE_LABELS[travelEstimate.mode]}估計 ·{' '}
-                        {formatDistanceLabel(travelEstimate.distanceMeters)}（
-                        {formatDurationLabel(travelEstimate.durationMinutes)}）
-                      </span>
+                      <span>交通資訊計算中…</span>
                     </span>
-                    <Badge
-                      variant={
-                        travelEstimate.status === 'straight_line_only' ||
-                        travelEstimate.status === 'rough_estimate' ||
-                        travelEstimate.status === 'unreachable' ||
-                        travelEstimate.status === 'prohibited' ||
-                        travelEstimate.isAssumedParkingLot ||
-                        travelEstimate.isPermitTierUnconfirmed
-                          ? 'warning'
-                          : 'neutral'
-                      }
-                    >
-                      {travelEstimate.basisLabel}
-                    </Badge>
+                    <Badge variant="neutral">更新中</Badge>
                   </div>
-
                   <p className="mt-1.5 text-[11px] text-ink-secondary">
                     出發基準：
                     <strong className="font-semibold text-ink">{travelSession.origin.label}</strong>
-                    {' · '}直線參考 {formatDistanceLabel(travelEstimate.straightLineMeters)}
-                  </p>
-
-                  {travelEstimate.detailNote && (
-                    <p
-                      data-testid="detail-travel-note"
-                      className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
-                    >
-                      {travelEstimate.detailNote}
-                    </p>
-                  )}
-
-                  {travelEstimate.legs && (
-                    <div
-                      data-testid="detail-travel-legs"
-                      className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-ink-secondary"
-                    >
-                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                        騎乘 {formatDistanceLabel(travelEstimate.legs.rideMeters)}（約{' '}
-                        {Math.round(travelEstimate.legs.rideMinutes)} 分）
-                      </span>
-                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                        步行轉乘 {formatDistanceLabel(travelEstimate.legs.walkMeters)}（約{' '}
-                        {Math.round(travelEstimate.legs.walkMinutes)} 分）
-                      </span>
-                      <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                        停取車緩衝 {Math.round(travelEstimate.legs.transferOverheadSeconds)} 秒
-                      </span>
-                    </div>
-                  )}
-
-                  <p className="mt-2 text-[10.5px] text-ink-muted">
-                    依本地靜態路網與基準均速模型推估，非即時交通路況，僅供行前參考。
+                    {' · '}運具：{TRAVEL_MODE_LABELS[travelSession.travelMode]}
                   </p>
                 </div>
+              ) : (
+                travelEstimate && (
+                  <div
+                    data-testid="detail-travel-estimate"
+                    data-calculating="false"
+                    className="mt-3 rounded-[var(--radius-lg)] border border-line-subtle bg-subtle/60 p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                        <Route className="h-3.5 w-3.5 text-brand" />
+                        <span>
+                          {travelEstimate.status === 'campus_walk_override' ||
+                          travelEstimate.isCampusWalkOverride
+                            ? '步行（校內禁行機車）'
+                            : `${TRAVEL_MODE_LABELS[travelEstimate.mode]}估計`}
+                          {' · '}
+                          {travelEstimate.status === 'rough_estimate' ? '約 ' : ''}
+                          {formatDistanceLabel(travelEstimate.distanceMeters)}（
+                          {formatDurationLabel(travelEstimate.durationMinutes)}）
+                        </span>
+                      </span>
+                      <Badge
+                        variant={
+                          travelEstimate.status === 'straight_line_only' ||
+                          travelEstimate.status === 'rough_estimate' ||
+                          travelEstimate.status === 'unreachable' ||
+                          travelEstimate.status === 'prohibited' ||
+                          travelEstimate.isAssumedParkingLot ||
+                          travelEstimate.isPermitTierUnconfirmed
+                            ? 'warning'
+                            : 'neutral'
+                        }
+                      >
+                        {travelEstimate.basisLabel}
+                      </Badge>
+                    </div>
+
+                    <p className="mt-1.5 text-[11px] text-ink-secondary">
+                      出發基準：
+                      <strong className="font-semibold text-ink">
+                        {travelSession.origin.label}
+                      </strong>
+                      {' · '}直線參考 {formatDistanceLabel(travelEstimate.straightLineMeters)}
+                    </p>
+
+                    {travelEstimate.detailNote && (
+                      <p
+                        data-testid="detail-travel-note"
+                        className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
+                      >
+                        {travelEstimate.detailNote}
+                      </p>
+                    )}
+
+                    {travelEstimate.legs && (
+                      <div
+                        data-testid="detail-travel-legs"
+                        className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-ink-secondary"
+                      >
+                        <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                          騎乘 {formatDistanceLabel(travelEstimate.legs.rideMeters)}（約{' '}
+                          {Math.round(travelEstimate.legs.rideMinutes)} 分）
+                        </span>
+                        <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                          步行轉乘 {formatDistanceLabel(travelEstimate.legs.walkMeters)}（約{' '}
+                          {Math.round(travelEstimate.legs.walkMinutes)} 分）
+                        </span>
+                        <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
+                          停取車緩衝 {Math.round(travelEstimate.legs.transferOverheadSeconds)} 秒
+                        </span>
+                      </div>
+                    )}
+
+                    <p className="mt-2 text-[10.5px] text-ink-muted">
+                      依本地靜態路網與基準均速模型推估，非即時交通路況，僅供行前參考。
+                    </p>
+                  </div>
+                )
               )}
 
               <div className="mt-3.5 flex flex-col gap-2">

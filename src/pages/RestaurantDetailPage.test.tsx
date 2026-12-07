@@ -1,11 +1,20 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getRestaurantBySlug,
+  loadCampusLandmarks,
   loadProductionRestaurants,
 } from '@/features/restaurants/data/restaurantRepository';
+import { computeFallbackTravelEstimates } from '@/features/routing/fallbackEstimator';
+import { routingClient } from '@/features/routing/routingClient';
+import {
+  resetTravelSessionStore,
+  selectLandmarkOrigin,
+  setTravelMode,
+  syncRoutingTargets,
+} from '@/features/routing/travelSessionStore';
 import { RestaurantDetailPage } from './RestaurantDetailPage';
 
 function renderDetailAt(path: string, now?: Date) {
@@ -189,5 +198,64 @@ describe('RestaurantDetailPage', () => {
     renderDetailAt('/restaurant/non-existent-slug-xyz');
     expect(screen.getByTestId('restaurant-not-found')).toBeInTheDocument();
     expect(screen.getByTestId('not-found-home-link')).toHaveAttribute('href', '/');
+  });
+
+  describe('Task 004 condition consistency & fallback labeling', () => {
+    afterEach(() => {
+      resetTravelSessionStore();
+      vi.restoreAllMocks();
+    });
+
+    it('replaces stale estimates with updating indicator while recomputing and marks fallback campus override honestly', async () => {
+      const { restaurants } = loadProductionRestaurants();
+      const louisa = restaurants.find((r) => r.id === 'ccu-campus-louisa')!;
+      const landmarks = loadCampusLandmarks();
+      const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+      const resolvers: Array<
+        (val: Awaited<ReturnType<typeof routingClient.computeBatch>>) => void
+      > = [];
+
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        () =>
+          new Promise((res) => {
+            resolvers.push(res);
+          }),
+      );
+
+      syncRoutingTargets(restaurants);
+      renderDetailAt(`/restaurant/${louisa.slug}`);
+
+      // Switch origin to library & scooter while Worker promise is unresolved
+      await act(async () => {
+        selectLandmarkOrigin(library);
+        setTravelMode('scooter');
+      });
+
+      const travelBox = screen.getByTestId('detail-travel-estimate');
+      expect(travelBox).toHaveAttribute('data-calculating', 'true');
+      expect(travelBox).toHaveTextContent('交通資訊計算中');
+      expect(travelBox).toHaveTextContent('圖書資訊大樓');
+      expect(travelBox).toHaveTextContent('機車');
+
+      // Resolve with rough fallback -> Library to Louisa must clearly mark 步行（校內禁行機車） & 粗略估算
+      const fallbackRes = computeFallbackTravelEstimates(
+        library.coordinates,
+        'scooter',
+        'auto_nearest_reference',
+        restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+      );
+      await act(async () => {
+        resolvers[resolvers.length - 1]!({
+          estimates: fallbackRes,
+          graphStatus: 'failed',
+          usedFallback: true,
+        });
+      });
+
+      const settledBox = screen.getByTestId('detail-travel-estimate');
+      expect(settledBox).toHaveAttribute('data-calculating', 'false');
+      expect(settledBox).toHaveTextContent('步行（校內禁行機車）');
+      expect(settledBox).toHaveTextContent('粗略估算（校內改計步行）');
+    });
   });
 });

@@ -51,6 +51,7 @@ import { SearchControlBar } from '@/features/search/SearchControlBar';
 import {
   clearGpsNotice,
   dismissOutOfAreaPrompt,
+  getMatchingTravelEstimates,
   requestUserGpsLocation,
   selectDefaultGateOrigin,
   selectLandmarkOrigin,
@@ -78,6 +79,13 @@ export function HomePage({ theme }: HomePageProps) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const prefersReducedMotion = usePrefersReducedMotion();
   const travelSession = useTravelSession();
+  const validEstimatesById = useMemo(
+    () => getMatchingTravelEstimates(travelSession),
+    [travelSession],
+  );
+  const isTravelUpdating =
+    travelSession.isCalculating ||
+    travelSession.estimatesConditionKey !== travelSession.conditionKey;
 
   useEffect(() => {
     syncRoutingTargets(dataset.restaurants);
@@ -261,9 +269,9 @@ export function HomePage({ theme }: HomePageProps) {
         dataset.restaurants,
         deferredSearchState,
         nowTick,
-        travelSession.estimatesById,
+        validEstimatesById,
       ),
-    [dataset.restaurants, deferredSearchState, nowTick, travelSession.estimatesById],
+    [dataset.restaurants, deferredSearchState, nowTick, validEstimatesById],
   );
 
   const availableCuisines = useMemo(
@@ -545,8 +553,9 @@ export function HomePage({ theme }: HomePageProps) {
               <div className="pointer-events-auto">
                 <QuickPreviewCard
                   restaurant={selectedRestaurant}
-                  estimate={travelSession.estimatesById[selectedRestaurant.id]}
+                  estimate={validEstimatesById[selectedRestaurant.id]}
                   originLabel={travelSession.origin.label}
+                  isCalculating={isTravelUpdating}
                   onClose={handleClosePreview}
                 />
               </div>
@@ -576,9 +585,9 @@ export function HomePage({ theme }: HomePageProps) {
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
-              estimatesById={travelSession.estimatesById}
+              estimatesById={validEstimatesById}
               originLabel={travelSession.origin.label}
-              isCalculating={travelSession.isCalculating}
+              isCalculating={isTravelUpdating}
               isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
               now={nowTick}
               emptyDiagnostic={emptyDiagnostic}
@@ -611,8 +620,9 @@ export function HomePage({ theme }: HomePageProps) {
             >
               <QuickPreviewCard
                 restaurant={mobileRenderedRestaurant}
-                estimate={travelSession.estimatesById[mobileRenderedRestaurant.id]}
+                estimate={validEstimatesById[mobileRenderedRestaurant.id]}
                 originLabel={travelSession.origin.label}
+                isCalculating={isTravelUpdating}
                 onClose={handleClosePreview}
               />
             </div>
@@ -672,9 +682,9 @@ export function HomePage({ theme }: HomePageProps) {
                 onSelectRestaurant={handleListSelect}
                 layout={viewMode === 'list' ? 'grid' : 'column'}
                 warnings={dataset.warnings}
-                estimatesById={travelSession.estimatesById}
+                estimatesById={validEstimatesById}
                 originLabel={travelSession.origin.label}
-                isCalculating={travelSession.isCalculating}
+                isCalculating={isTravelUpdating}
                 isVisible
                 now={nowTick}
                 emptyDiagnostic={emptyDiagnostic}
@@ -688,8 +698,9 @@ export function HomePage({ theme }: HomePageProps) {
                 <div className="pointer-events-auto">
                   <QuickPreviewCard
                     restaurant={selectedRestaurant}
-                    estimate={travelSession.estimatesById[selectedRestaurant.id]}
+                    estimate={validEstimatesById[selectedRestaurant.id]}
                     originLabel={travelSession.origin.label}
+                    isCalculating={isTravelUpdating}
                     onClose={handleClosePreview}
                   />
                 </div>
@@ -706,7 +717,7 @@ export function HomePage({ theme }: HomePageProps) {
         appliedState={searchState}
         allRestaurants={dataset.restaurants}
         now={nowTick}
-        travelEstimatesById={travelSession.estimatesById}
+        travelEstimatesById={validEstimatesById}
         travelMode={travelSession.travelMode}
         originLabel={travelSession.origin.label}
         onApply={handleSearchStateChange}

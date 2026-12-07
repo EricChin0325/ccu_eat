@@ -359,6 +359,9 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-scooter').click();
     await expect(page.getByTestId('parking-option-auto')).toContainText('暫設 X/Y/Z 通用區');
+    await expect(page.getByTestId('restaurant-card-travel-ccu-campus-louisa')).toContainText(
+      '粗略估算（校內改計步行）',
+    );
 
     await page.getByTestId('parking-option-moto-lot-east-gate').click();
     const eastText = await page

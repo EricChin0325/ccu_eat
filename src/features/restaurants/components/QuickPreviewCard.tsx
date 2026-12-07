@@ -16,6 +16,7 @@ interface QuickPreviewCardProps {
   restaurant: Restaurant;
   estimate?: TravelEstimate;
   originLabel?: string;
+  isCalculating?: boolean;
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ export function QuickPreviewCard({
   restaurant,
   estimate,
   originLabel,
+  isCalculating = false,
   onClose,
 }: QuickPreviewCardProps) {
   const displayName = getRestaurantDisplayName(restaurant);
@@ -33,7 +35,10 @@ export function QuickPreviewCard({
     operatingStatus: restaurant.operatingStatus,
     openingHours: restaurant.openingHours,
   });
-  const travelSummary = estimate ? formatCompactTravelSummary(estimate) : null;
+  const showTravelRow = Boolean(originLabel && (estimate || isCalculating));
+  const travelSummary = showTravelRow
+    ? formatCompactTravelSummary(isCalculating ? undefined : estimate)
+    : null;
 
   return (
     <aside
@@ -71,6 +76,7 @@ export function QuickPreviewCard({
       {travelSummary && (
         <div
           data-testid="quick-preview-travel"
+          data-calculating={isCalculating ? 'true' : 'false'}
           className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-subtle/85 px-2.5 py-1.5 text-xs"
         >
           <div className="flex min-w-0 items-center gap-1.5 text-ink">
@@ -78,10 +84,14 @@ export function QuickPreviewCard({
             <span className="truncate font-semibold tabular-nums">{travelSummary.primaryText}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {travelSummary.badgeText && (
-              <Badge variant={travelSummary.isEstimatedOrFallback ? 'warning' : 'neutral'}>
-                {travelSummary.badgeText}
-              </Badge>
+            {isCalculating ? (
+              <Badge variant="neutral">更新中</Badge>
+            ) : (
+              travelSummary.badgeText && (
+                <Badge variant={travelSummary.isEstimatedOrFallback ? 'warning' : 'neutral'}>
+                  {travelSummary.badgeText}
+                </Badge>
+              )
             )}
             {originLabel && (
               <span className="max-w-[130px] truncate text-[10.5px] text-ink-muted">

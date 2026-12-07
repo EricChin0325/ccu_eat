@@ -75,6 +75,10 @@ export interface TravelEstimate {
   isPermitTierUnconfirmed?: boolean;
   /** True when e-bike trip traverses campus red-brick/pedestrian dismount segments at walking speed. */
   includesDismountSegment?: boolean;
+  /** True when campus no-motorcycle rule converted scooter request to walking (even in fallback mode). */
+  isCampusWalkOverride?: boolean;
+  /** Canonical calculation condition key (`origin|mode|parking`) this estimate belongs to. */
+  conditionKey?: string;
   /** Breakdown of multimodal scooter legs when applicable. */
   legs?: {
     walkMeters: number;
@@ -106,6 +110,14 @@ export interface CompactRoadGraphMetadata {
   restrictionDiagnostics?: {
     rawRelationCount: number;
     validCompiledCount: number;
+    skippedReasons?: {
+      missingMembers: number;
+      unsupportedViaWay: number;
+      unsupportedConditional: number;
+      unrecognizedType: number;
+      notApplicableMode: number;
+      noAdjacentGraphEdge: number;
+    };
     note?: string;
   };
 }

@@ -11,7 +11,9 @@ import {
   isWithinRoutingServiceArea,
 } from './campusOverlay';
 import { compileRoadGraph, type OsmExtract } from '../../../scripts/build-road-graph';
+import { getMetersPerDegLng, METERS_PER_DEG_LAT } from './constants';
 import { computeFallbackTravelEstimates } from './fallbackEstimator';
+import { formatCompactTravelSummary } from './formatters';
 import { buildRuntimeRoadGraph, computeTravelEstimatesWithGraph } from './graphEngine';
 import { CompactRoadGraphSchema } from './schema';
 
@@ -759,5 +761,368 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     expect(overlay.modelParameters.scooterMinorKmh).toBe(22);
     expect(overlay.modelParameters.scooterParkingPickupSeconds).toBe(60);
     expect(overlay.modelParameters.scooterParkingDropSeconds).toBe(60);
+  });
+
+  it('2.1 handles exact & decimeter-reconstructed junction vertices on oneway chains, endpoints, same-point, and turn restrictions cleanly', () => {
+    const { compiled, runtime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nD', lon: BASE_LNG + DLNG_100M * 2, lat: BASE_LAT, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBD', nds: ['nB', 'nD'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [],
+    );
+
+    const exactB = { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT };
+    // Reconstruct node B directly from compiled integer decimeters (node index 1)
+    const [originLng, originLat] = compiled.metadata.origin;
+    const kx = getMetersPerDegLng(originLat);
+    const scale = compiled.metadata.coordScaleMeters;
+    const quantizedB = {
+      lng: originLng + (compiled.nodes[2]! * scale) / kx,
+      lat: originLat + (compiled.nodes[3]! * scale) / METERS_PER_DEG_LAT,
+    };
+    const destOnBC = [
+      { id: 'bc-60', coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.6 } },
+    ];
+    const destAtEndpointC = [
+      { id: 'end-c', coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M } },
+    ];
+
+    for (const originB of [exactB, quantizedB]) {
+      const scooterBC = computeTravelEstimatesWithGraph(
+        runtime,
+        originB,
+        'scooter',
+        'auto_nearest_reference',
+        destOnBC,
+      )['bc-60']!;
+      expect(scooterBC.status).toBe('road_network');
+      expect(scooterBC.distanceMeters).toBeGreaterThanOrEqual(55);
+      expect(scooterBC.distanceMeters).toBeLessThanOrEqual(65);
+
+      const scooterBD = computeTravelEstimatesWithGraph(
+        runtime,
+        originB,
+        'scooter',
+        'auto_nearest_reference',
+        [{ id: 'bd-50', coordinates: { lng: BASE_LNG + DLNG_100M * 1.5, lat: BASE_LAT } }],
+      )['bd-50']!;
+      expect(scooterBD.status).toBe('road_network');
+    }
+
+    // Endpoint C as destination starting from A->B mid-segment
+    const destCRes = computeTravelEstimatesWithGraph(
+      runtime,
+      { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT },
+      'scooter',
+      'auto_nearest_reference',
+      destAtEndpointC,
+    )['end-c']!;
+    expect(destCRes.status).toBe('road_network');
+    expect(destCRes.distanceMeters).toBeGreaterThanOrEqual(170);
+
+    // Identical origin === destination on intersection B
+    const samePointRes = computeTravelEstimatesWithGraph(
+      runtime,
+      exactB,
+      'scooter',
+      'auto_nearest_reference',
+      [{ id: 'same-b', coordinates: exactB }],
+    )['same-b']!;
+    expect(samePointRes.status).toBe('road_network');
+    expect(samePointRes.exactDistanceMeters).toBeLessThanOrEqual(0.5);
+
+    // Verify turn restriction no_left_turn(A->B->C) still blocks A -> B -> C while departing at B itself is allowed
+    const { runtime: restrictedRuntime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rNoLeftAtB',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_left_turn' },
+        },
+      ],
+    );
+    expect(
+      computeTravelEstimatesWithGraph(
+        restrictedRuntime,
+        { lng: BASE_LNG, lat: BASE_LAT },
+        'scooter',
+        'auto_nearest_reference',
+        destOnBC,
+      )['bc-60']!.status,
+    ).toBe('unreachable');
+    expect(
+      computeTravelEstimatesWithGraph(
+        restrictedRuntime,
+        exactB,
+        'scooter',
+        'auto_nearest_reference',
+        destOnBC,
+      )['bc-60']!.status,
+    ).toBe('road_network');
+  });
+
+  it('2.2 preserves straight travel along A—B—C on single bidirectional way with restriction=no_u_turn at B', () => {
+    const { compiled, runtime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M * 2, lat: BASE_LAT, tags: {} },
+      ],
+      [
+        // Single two-way OSM way passing through A — B — C
+        { id: 'wMain', nds: ['nA', 'nB', 'nC'], tags: { highway: 'tertiary' } },
+      ],
+      [
+        {
+          id: 'rNoUturnSameWay',
+          members: [
+            { type: 'way', ref: 'wMain', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wMain', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_u_turn' },
+        },
+      ],
+    );
+
+    // Only A->B->A and C->B->C reversal edges are banned (2), never A->B->C or C->B->A!
+    expect(compiled.metadata.restrictionDiagnostics?.validCompiledCount).toBe(2);
+
+    const originAB20 = { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT };
+    const destBC60 = [
+      { id: 'straight-bc', coordinates: { lng: BASE_LNG + DLNG_100M * 1.6, lat: BASE_LAT } },
+    ];
+
+    const scooterRes = computeTravelEstimatesWithGraph(
+      runtime,
+      originAB20,
+      'scooter',
+      'auto_nearest_reference',
+      destBC60,
+    )['straight-bc']!;
+    expect(scooterRes.status).toBe('road_network');
+    expect(scooterRes.distanceMeters).toBeGreaterThanOrEqual(135);
+    expect(scooterRes.distanceMeters).toBeLessThanOrEqual(145);
+
+    const ebikeRes = computeTravelEstimatesWithGraph(
+      runtime,
+      originAB20,
+      'ebike',
+      'auto_nearest_reference',
+      destBC60,
+    )['straight-bc']!;
+    expect(ebikeRes.status).toBe('road_network');
+  });
+
+  it('2.3 handles coexisting restriction + restriction:motorcycle without shadowing ebike, and records unsupported restriction types honestly', () => {
+    const { runtime: bothBlockedRuntime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rBothGeneralAndMoto',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: {
+            type: 'restriction',
+            restriction: 'no_left_turn',
+            'restriction:motorcycle': 'no_left_turn',
+          },
+        },
+      ],
+    );
+
+    const originAB20 = { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT };
+    const destBC60 = [
+      { id: 'bc-60', coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.6 } },
+    ];
+
+    expect(
+      computeTravelEstimatesWithGraph(
+        bothBlockedRuntime,
+        originAB20,
+        'scooter',
+        'auto_nearest_reference',
+        destBC60,
+      )['bc-60']!.status,
+    ).toBe('unreachable');
+    expect(
+      computeTravelEstimatesWithGraph(
+        bothBlockedRuntime,
+        originAB20,
+        'ebike',
+        'auto_nearest_reference',
+        destBC60,
+      )['bc-60']!.status,
+    ).toBe('unreachable');
+
+    // Coexisting differing rules: restriction=only_straight_on + restriction:bicycle=no_left_turn + unsupported relations
+    const { compiled: mixedCompiled, runtime: mixedRuntime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nD', lon: BASE_LNG + DLNG_100M * 2, lat: BASE_LAT, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBD', nds: ['nB', 'nD'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rMixed',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBD', role: 'to' },
+          ],
+          tags: {
+            type: 'restriction',
+            restriction: 'only_straight_on',
+            'restriction:bicycle': 'no_right_turn',
+          },
+        },
+        {
+          id: 'rViaWay',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'way', ref: 'wBC', role: 'via' },
+            { type: 'way', ref: 'wBD', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_u_turn' },
+        },
+        {
+          id: 'rTimeConditional',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', 'restriction:conditional': 'no_left_turn @ (07:00-09:00)' },
+        },
+        {
+          id: 'rUnknownType',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_custom_maneuver' },
+        },
+      ],
+    );
+
+    expect(mixedCompiled.metadata.restrictionDiagnostics?.skippedReasons).toEqual({
+      missingMembers: 0,
+      unsupportedViaWay: 1,
+      unsupportedConditional: 1,
+      unrecognizedType: 1,
+      notApplicableMode: 0,
+      noAdjacentGraphEdge: 0,
+    });
+    // Scooter gets only_straight_on(wAB->wBD), so wAB->wBC is blocked; ebike gets no_right_turn(wAB->wBD), so wAB->wBC is allowed
+    expect(
+      computeTravelEstimatesWithGraph(
+        mixedRuntime,
+        originAB20,
+        'scooter',
+        'auto_nearest_reference',
+        destBC60,
+      )['bc-60']!.status,
+    ).toBe('unreachable');
+    expect(
+      computeTravelEstimatesWithGraph(
+        mixedRuntime,
+        originAB20,
+        'ebike',
+        'auto_nearest_reference',
+        destBC60,
+      )['bc-60']!.status,
+    ).toBe('road_network');
+  });
+
+  it('3.x marks fallback campus walk override honestly as rough_estimate with 步行 and 粗略估算 formatting', () => {
+    const louisa = restaurants.find((r) => r.id === 'ccu-campus-louisa')!;
+    const fb = computeFallbackTravelEstimates(
+      library.coordinates,
+      'scooter',
+      'auto_nearest_reference',
+      [{ id: louisa.id, coordinates: louisa.coordinates }],
+    )[louisa.id]!;
+
+    expect(fb.status).toBe('rough_estimate');
+    expect(fb.isCampusWalkOverride).toBe(true);
+    expect(fb.basisLabel).toContain('粗略估算');
+
+    const summary = formatCompactTravelSummary(fb);
+    expect(summary.primaryText).toContain('約');
+    expect(summary.primaryText).toContain('步行');
+    expect(summary.badgeText).toBe('粗略估算（校內改計步行）');
+    expect(summary.isEstimatedOrFallback).toBe(true);
+  });
+
+  it('6.2 verifies full 315-combination matrix (7 landmarks × 3 modes × 15 formal restaurants) with zero sub-straight-line anomalies', () => {
+    const realData = loadRealCompiledGraph();
+    expect(landmarks).toHaveLength(7);
+    expect(restaurants).toHaveLength(15);
+
+    const targetList = restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates }));
+    let verifiedPairs = 0;
+
+    for (const lm of landmarks) {
+      for (const mode of ['walking', 'ebike', 'scooter'] as const) {
+        const res = computeTravelEstimatesWithGraph(
+          realData.graph,
+          lm.coordinates,
+          mode,
+          'auto_nearest_reference',
+          targetList,
+        );
+        for (const t of targetList) {
+          const est = res[t.id]!;
+          expect(
+            ['road_network', 'multimodal_parking', 'campus_walk_override'],
+            `Failed at ${lm.id} -> ${t.id} (${mode}): ${est.status}`,
+          ).toContain(est.status);
+          expect(est.distanceMeters).not.toBeNull();
+          expect(est.durationMinutes).not.toBeNull();
+          expect(est.distanceMeters!).toBeGreaterThanOrEqual(est.straightLineMeters);
+          verifiedPairs += 1;
+        }
+      }
+    }
+    expect(verifiedPairs).toBe(315);
   });
 });

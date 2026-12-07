@@ -88,9 +88,11 @@ export function formatCompactTravelSummary(estimate: TravelEstimate | undefined)
   }
 
   if (estimate.status === 'rough_estimate') {
+    const roughModeLabel = estimate.isCampusWalkOverride ? '步行' : modeShort;
+    const roughBadge = estimate.isCampusWalkOverride ? '粗略估算（校內改計步行）' : '粗略估算';
     return {
-      primaryText: `約 ${distText} · ${modeShort} ${timeText}`,
-      badgeText: '粗略估算',
+      primaryText: `約 ${distText} · ${roughModeLabel} ${timeText}`,
+      badgeText: roughBadge,
       isEstimatedOrFallback: true,
     };
   }

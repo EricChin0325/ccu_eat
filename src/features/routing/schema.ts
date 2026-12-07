@@ -83,6 +83,16 @@ export const CompactRoadGraphSchema = z.object({
       .object({
         rawRelationCount: z.number().int().nonnegative(),
         validCompiledCount: z.number().int().nonnegative(),
+        skippedReasons: z
+          .object({
+            missingMembers: z.number().int().nonnegative(),
+            unsupportedViaWay: z.number().int().nonnegative(),
+            unsupportedConditional: z.number().int().nonnegative(),
+            unrecognizedType: z.number().int().nonnegative(),
+            notApplicableMode: z.number().int().nonnegative(),
+            noAdjacentGraphEdge: z.number().int().nonnegative(),
+          })
+          .optional(),
         note: z.string().optional(),
       })
       .optional(),

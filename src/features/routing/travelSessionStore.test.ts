@@ -7,7 +7,9 @@ import { resetHomeViewSnapshot } from '../map/homeViewState.ts';
 import { computeFallbackTravelEstimates } from './fallbackEstimator.ts';
 import { routingClient } from './routingClient.ts';
 import {
+  buildTravelConditionKey,
   dismissOutOfAreaPrompt,
+  getMatchingTravelEstimates,
   getTravelSessionSnapshot,
   requestUserGpsLocation,
   resetTravelSessionStore,
@@ -304,5 +306,106 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     expect(snap.origin.kind).toBe('manual_map');
     expect(snap.gpsStatus).toBe('idle');
     expect(snap.gpsMessage).toBeNull();
+  });
+
+  it('enforces conditionKey identity across origin, mode, and parking switches so stale estimates never masquerade under new conditions', async () => {
+    const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+    const pendingResolvers: Array<
+      (val: Awaited<ReturnType<typeof routingClient.computeBatch>>) => void
+    > = [];
+
+    vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+      () =>
+        new Promise((res) => {
+          pendingResolvers.push(res);
+        }),
+    );
+
+    syncRoutingTargets(dataset.restaurants);
+    // Initial cold mount produces rough estimates stamped with CURRENT walking/gate key
+    let snap = getTravelSessionSnapshot();
+    const walkingKey = buildTravelConditionKey(snap.origin, 'walking', 'auto_nearest_reference');
+    expect(snap.conditionKey).toBe(walkingKey);
+    expect(snap.estimatesConditionKey).toBe(walkingKey);
+    expect(Object.keys(getMatchingTravelEstimates(snap)).length).toBe(15);
+
+    // Resolve warm graph for walking/gate
+    const walkingGraphResult = computeFallbackTravelEstimates(
+      snap.origin.coordinates,
+      'walking',
+      'auto_nearest_reference',
+      dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+    );
+    pendingResolvers[0]!({
+      estimates: walkingGraphResult,
+      graphStatus: 'ready',
+      usedFallback: false,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Now switch mode -> scooter & origin -> library rapidly while async calculation is pending!
+    setTravelMode('scooter');
+    snap = getTravelSessionSnapshot();
+    expect(snap.travelMode).toBe('scooter');
+    expect(snap.isCalculating).toBe(true);
+    expect(snap.estimatesConditionKey).toBeNull();
+    // Stale walking estimates MUST NOT leak under scooter mode!
+    expect(getMatchingTravelEstimates(snap)).toEqual({});
+
+    selectLandmarkOrigin(library);
+    snap = getTravelSessionSnapshot();
+    expect(snap.origin.label).toBe(library.name);
+    expect(getMatchingTravelEstimates(snap)).toEqual({});
+
+    setScooterParkingId('moto-lot-east-gate');
+    snap = getTravelSessionSnapshot();
+    const finalKey = buildTravelConditionKey(snap.origin, 'scooter', 'moto-lot-east-gate');
+    expect(snap.conditionKey).toBe(finalKey);
+    expect(getMatchingTravelEstimates(snap)).toEqual({});
+
+    // Delayed intermediate resolver (`ebike/scooter auto`) MUST be ignored
+    const staleScooterAuto = computeFallbackTravelEstimates(
+      snap.origin.coordinates,
+      'scooter',
+      'auto_nearest_reference',
+      dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+    );
+    pendingResolvers[1]!({
+      estimates: staleScooterAuto,
+      graphStatus: 'ready',
+      usedFallback: false,
+    });
+    pendingResolvers[2]!({
+      estimates: staleScooterAuto,
+      graphStatus: 'ready',
+      usedFallback: false,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getTravelSessionSnapshot().estimatesConditionKey).toBeNull();
+    expect(getMatchingTravelEstimates(getTravelSessionSnapshot())).toEqual({});
+
+    // Latest resolver (`library + scooter + east-gate`) commits cleanly with matching conditionKey
+    const latestEastEstimates = computeFallbackTravelEstimates(
+      snap.origin.coordinates,
+      'scooter',
+      'moto-lot-east-gate',
+      dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+    );
+    pendingResolvers[3]!({
+      estimates: latestEastEstimates,
+      graphStatus: 'ready',
+      usedFallback: false,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    snap = getTravelSessionSnapshot();
+    expect(snap.isCalculating).toBe(false);
+    expect(snap.estimatesConditionKey).toBe(finalKey);
+    const matching = getMatchingTravelEstimates(snap);
+    expect(Object.keys(matching)).toHaveLength(15);
+    expect(matching[dataset.restaurants[0]!.id]?.conditionKey).toBe(finalKey);
   });
 });

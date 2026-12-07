@@ -127,16 +127,16 @@ flowchart TD
 OpenFreeMap 僅提供地圖向量圖磚而不含路線規劃服務，商業 Routing API 亦有長期計費風險。經 Task 004 技術可行性評估與產品負責人審核後，正式採用 **「預建置在地靜態路網 ＋ 校園交通規則疊加層 ＋ 瀏覽器端路徑計算 ＋ 誠實標示降級估算」**：
 
 1. **原始 OSM 道路萃取與建置期路網（`scripts/build-road-graph.ts`）**：
-   - 直接自 `api.openstreetmap.org/api/0.6/map` 取得中正大學校園、大吃／中吃／小吃、豐收、松山與民雄車站（約 `8.6 km × 5.5 km`）之原始 OSM 道路拓樸、權限標籤、單向道、階梯、`surface=bricks`、門禁與轉向限制（保存於 `data/routing/osm-highway-extract.json`；目前原始範圍內僅存在 1 筆上游殘缺 relation `13768668`，管線已記錄於 `restrictionDiagnostics` 並支援完整 `no_turn`／`only_turn`／運具例外編譯）。
-   - 壓縮為分米單位相對整數座標之靜態 JSON 圖資 `public/routing/ccu-road-graph.v1.json`（`9,186` 節點 / `10,086` 路段；約 `324.6 KB` raw / `111.6 KB` gzip / `77.7 KB` Brotli）。
+   - 直接自 `api.openstreetmap.org/api/0.6/map` 取得中正大學校園、大吃／中吃／小吃、豐收、松山與民雄車站（約 `8.6 km × 5.5 km`）之原始 OSM 道路拓樸、權限標籤、單向道、階梯、`surface=bricks`、門禁與轉向限制（保存於 `data/routing/osm-highway-extract.json`；目前原始範圍內僅存在 1 筆上游殘缺 relation `13768668`，管線已記錄於含 `skippedReasons` 之 `restrictionDiagnostics`，並支援一般與運具特定限制並存、`no_u_turn` 同路段迴轉語意，以及誠實跳過記錄 `via=way`／時段條件等未支援形式）。
+   - 壓縮為分米單位相對整數座標之靜態 JSON 圖資 `public/routing/ccu-road-graph.v1.json`（`9,186` 節點 / `10,086` 路段；約 `324.8 KB` raw / `111.8 KB` gzip / `77.8 KB` Brotli）。
 2. **三種交通方式、邊狀態轉向限制與合法接駁（`data/campus-routing-overlay.json`、`src/features/routing/`）**：
-   - **邊狀態 Dijkstra 與合法吸附**：採用「有向路段狀態」Dijkstra，將起點離路／中間路口／終點接駁完整納入 `no_turn`、`only_turn` 與運具例外規則；車輛直附限制於 `50m` 且衝突比對實際物理路段，禁止跨越階梯（`steps`）、上鎖／私人路段（`IS_PRIVATE_OR_BLOCKED`）或深層步行區。
+   - **邊狀態 Dijkstra、交會節點出發／抵達與合法吸附**：採用「有向路段狀態」Dijkstra，支援起迄點精確或經分米反算位於單雙向交會節點時由所有合法出射／入射路段接駁而不受任意單向吸附段封鎖，並於非節點交會時完整執行 `no_turn`、`only_turn` 與運具例外規則；車輛直附限制於 `50m` 且禁止跨越階梯（`steps`）、上鎖／私人路段（`IS_PRIVATE_OR_BLOCKED`）或深層步行區。
    - **步行**：納入人行道、紅磚道、階梯（`walkingStepsFactor: 0.7`）與校園步行捷徑，不受汽機車單向限制（`4.5 km/h`）。
-   - **電動自行車**：單一 UI 選項涵蓋電動輔助自行車與微型電動二輪車（附車證、掛牌／保險與安全帽提示；校外 `20 km/h`／校內慢車道 `15 km/h`）；嚴禁逆向與階梯，校內紅磚道與步行區依規範改採牽行速率（`4.5 km/h`）。
-   - **機車**：嚴禁進入校內道路與人行道（校外幹道 `35`／支道 `30`／巷弄 `22 km/h`，停取車緩衝各 `60` 秒），實作四種起迄情境並於轉乘段計入場內步行／機車出入口接駁距離；路網降級估算同樣尊重使用者指定停車場，未指定車證時僅以 `X/Y/Z` 全車證通用場站作參考。
-3. **Web Worker 計算隔離與隱私保護（`routing.worker.ts`、`travelSessionStore.ts`）**：
-   - 使用者主動點擊定位控制元件後才請求 GPS，且座標與自訂起點僅存活於本次記憶體（絕不寫入 `LocalStorage`／`IndexedDB`）；預設基準為已查證之「中正大學校門口」，並以單調遞增 `originRequestSeq` 與 `calcSeq` 防護非同步競態覆蓋。
-   - 路網查詢於背景 Web Worker 執行（若瀏覽器不支援則安全降級至主執行緒或無路網轉乘粗估），排序精準採用未進位 `durationSeconds` 與 `exactDistanceMeters`（不將路徑距離夾限為直線距離）。
+   - **電動自行車**：單一 UI 選項涵蓋電動輔助自行車與微型電動二輪車（附車證、掛牌／保險與安全帽提示；校外 `20 km/h`／校內慢車道 `15 km/h`）；嚴禁逆向與階梯，校內紅磚道與步行區依規範改採牽行速率（`4.5 km/h`），並維持一般限制與電動慢車合法保守原則。
+   - **機車**：嚴禁進入校內道路與人行道（校外幹道 `35`／支道 `30`／巷弄 `22 km/h`，停取車緩衝各 `60` 秒），實作四種起迄情境並於轉乘段計入場內步行／機車出入口接駁距離；路網降級估算同樣尊重使用者指定停車場，校內步行覆寫仍明確標為 `rough_estimate`，未指定車證時僅以 `X/Y/Z` 全車證通用場站作參考。
+3. **Web Worker 計算隔離、條件一致性與隱私保護（`routing.worker.ts`、`travelSessionStore.ts`）**：
+   - 使用者主動點擊定位控制元件後才請求 GPS，且座標與自訂起點僅存活於本次記憶體（絕不寫入 `LocalStorage`／`IndexedDB`）；預設基準為已查證之「中正大學校門口」，並以單調遞增 `originRequestSeq`、`calcSeq` 與 `conditionKey`/`estimatesConditionKey` 契約確保切換起點／運具／停車場期間過時計算不冒充新條件結果。
+   - 路網查詢於背景 Web Worker 執行（若瀏覽器不支援則安全降級至主執行緒或無路網轉乘粗估），清單、快速預覽、詳情頁與 `durationSeconds`／`exactDistanceMeters` 排序同步維持版面穩定更新狀態。
 
 ---
 

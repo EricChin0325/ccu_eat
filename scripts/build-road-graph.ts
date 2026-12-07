@@ -252,18 +252,55 @@ async function fetchOsmExtract(bbox: {
   };
 }
 
-function resolveRestrictionModes(tags: Record<string, string>): {
-  typeTag: string | null;
-  appliesToModes: Array<'ebike' | 'scooter'>;
+const SUPPORTED_NO_TURNS = new Set([
+  'no_left_turn',
+  'no_right_turn',
+  'no_straight_on',
+  'no_u_turn',
+  'no_entry',
+  'no_turn',
+]);
+const SUPPORTED_ONLY_TURNS = new Set([
+  'only_left_turn',
+  'only_right_turn',
+  'only_straight_on',
+  'only_u_turn',
+]);
+
+function parseRestrictionKind(
+  typeTag: string,
+): { kind: 'no_turn' | 'only_turn'; isUturn: boolean } | null {
+  const normalized = typeTag.trim().toLowerCase();
+  if (SUPPORTED_NO_TURNS.has(normalized)) {
+    return { kind: 'no_turn', isUturn: normalized === 'no_u_turn' };
+  }
+  if (SUPPORTED_ONLY_TURNS.has(normalized)) {
+    return { kind: 'only_turn', isUturn: normalized === 'only_u_turn' };
+  }
+  return null;
+}
+
+interface ResolvedModeDirective {
+  mode: 'ebike' | 'scooter';
+  typeTag: string;
+  kind: 'no_turn' | 'only_turn';
+  isUturn: boolean;
+}
+
+function resolveRestrictionDirectives(tags: Record<string, string>): {
+  directives: ResolvedModeDirective[];
+  unsupportedReason: 'unsupported_conditional' | 'unrecognized_type' | 'not_applicable' | null;
 } {
-  if (tags['restriction:motorcycle']) {
-    return { typeTag: tags['restriction:motorcycle'], appliesToModes: ['scooter'] };
+  if (
+    tags['restriction:conditional'] ||
+    tags['restriction:motorcycle:conditional'] ||
+    tags['restriction:bicycle:conditional'] ||
+    tags.hour_on ||
+    tags.day_on ||
+    tags.date_on
+  ) {
+    return { directives: [], unsupportedReason: 'unsupported_conditional' };
   }
-  if (tags['restriction:bicycle']) {
-    return { typeTag: tags['restriction:bicycle'], appliesToModes: ['ebike'] };
-  }
-  const typeTag = tags.restriction ?? null;
-  if (!typeTag) return { typeTag: null, appliesToModes: [] };
 
   const exceptTokens = new Set(
     (tags.except ?? '')
@@ -271,14 +308,58 @@ function resolveRestrictionModes(tags: Record<string, string>): {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),
   );
-  const modes: Array<'ebike' | 'scooter'> = [];
-  if (!exceptTokens.has('bicycle') && !exceptTokens.has('bicycles')) {
-    modes.push('ebike');
+
+  const baseTag = tags.restriction ?? tags['restriction:vehicle'] ?? null;
+
+  // Evaluate scooter applicability independently
+  let scooterTag: string | null = null;
+  if (tags['restriction:motorcycle'] !== undefined) {
+    scooterTag = tags['restriction:motorcycle'] === 'none' ? null : tags['restriction:motorcycle'];
+  } else if (tags['restriction:motor_vehicle'] !== undefined) {
+    scooterTag =
+      tags['restriction:motor_vehicle'] === 'none' ? null : tags['restriction:motor_vehicle'];
+  } else if (
+    baseTag &&
+    !exceptTokens.has('motorcycle') &&
+    !exceptTokens.has('motorcycles') &&
+    !exceptTokens.has('motor_vehicle')
+  ) {
+    scooterTag = baseTag;
   }
-  if (!exceptTokens.has('motorcycle') && !exceptTokens.has('motor_vehicle')) {
-    modes.push('scooter');
+
+  // Evaluate ebike applicability independently (never shadowed by restriction:motorcycle!)
+  let ebikeTag: string | null = null;
+  if (tags['restriction:bicycle'] !== undefined) {
+    ebikeTag = tags['restriction:bicycle'] === 'none' ? null : tags['restriction:bicycle'];
+  } else if (tags['restriction:moped'] !== undefined) {
+    ebikeTag = tags['restriction:moped'] === 'none' ? null : tags['restriction:moped'];
+  } else if (baseTag && !exceptTokens.has('bicycle') && !exceptTokens.has('bicycles')) {
+    ebikeTag = baseTag;
   }
-  return { typeTag, appliesToModes: modes };
+
+  const directives: ResolvedModeDirective[] = [];
+  let hadUnrecognized = false;
+
+  for (const [mode, rawTag] of [
+    ['ebike', ebikeTag],
+    ['scooter', scooterTag],
+  ] as const) {
+    if (!rawTag) continue;
+    const parsed = parseRestrictionKind(rawTag);
+    if (!parsed) {
+      hadUnrecognized = true;
+      continue;
+    }
+    directives.push({ mode, typeTag: rawTag, kind: parsed.kind, isUturn: parsed.isUturn });
+  }
+
+  if (directives.length === 0) {
+    return {
+      directives,
+      unsupportedReason: hadUnrecognized ? 'unrecognized_type' : 'not_applicable',
+    };
+  }
+  return { directives, unsupportedReason: null };
 }
 
 export function compileRoadGraph(
@@ -419,13 +500,26 @@ export function compileRoadGraph(
   // Parse all complete turn restrictions (from way -> via node -> to way) with mode applicability
   const restrictions: NonNullable<CompactRoadGraphData['restrictions']> = [];
   const skippedIds: string[] = [];
+  const skippedReasons = {
+    missingMembers: 0,
+    unsupportedViaWay: 0,
+    unsupportedConditional: 0,
+    unrecognizedType: 0,
+    notApplicableMode: 0,
+    noAdjacentGraphEdge: 0,
+  };
 
   for (const rel of extract.restrictions) {
-    const { typeTag, appliesToModes } = resolveRestrictionModes(rel.tags);
-    if (!typeTag || appliesToModes.length === 0) {
+    const { directives, unsupportedReason } = resolveRestrictionDirectives(rel.tags);
+    if (directives.length === 0) {
       skippedIds.push(rel.id);
+      if (unsupportedReason === 'unsupported_conditional')
+        skippedReasons.unsupportedConditional += 1;
+      else if (unsupportedReason === 'unrecognized_type') skippedReasons.unrecognizedType += 1;
+      else skippedReasons.notApplicableMode += 1;
       continue;
     }
+
     const fromWayRefs = rel.members
       .filter((m) => m.role === 'from' && m.type === 'way')
       .map((m) => m.ref);
@@ -433,50 +527,74 @@ export function compileRoadGraph(
       .filter((m) => m.role === 'to' && m.type === 'way')
       .map((m) => m.ref);
     const viaNodeRef = rel.members.find((m) => m.role === 'via' && m.type === 'node')?.ref;
-    if (fromWayRefs.length === 0 || toWayRefs.length === 0 || !viaNodeRef) {
+    const hasViaWay = rel.members.some((m) => m.role === 'via' && m.type === 'way');
+
+    if (hasViaWay && !viaNodeRef) {
       skippedIds.push(rel.id);
+      skippedReasons.unsupportedViaWay += 1;
       continue;
     }
+    if (fromWayRefs.length === 0 || toWayRefs.length === 0 || !viaNodeRef) {
+      skippedIds.push(rel.id);
+      skippedReasons.missingMembers += 1;
+      continue;
+    }
+
     const viaIdx = compactNodeIdxByOsmId.get(viaNodeRef);
     if (viaIdx === undefined) {
       skippedIds.push(rel.id);
+      skippedReasons.noAdjacentGraphEdge += 1;
       continue;
     }
 
-    const kind = typeTag.startsWith('no_')
-      ? ('no_turn' as const)
-      : typeTag.startsWith('only_')
-        ? ('only_turn' as const)
-        : null;
-    if (!kind) {
-      skippedIds.push(rel.id);
-      continue;
+    // Group directives sharing identical (kind, isUturn) cleanly
+    const groupedBySemantics = new Map<
+      string,
+      { kind: 'no_turn' | 'only_turn'; isUturn: boolean; modes: Array<'ebike' | 'scooter'> }
+    >();
+    for (const d of directives) {
+      const key = `${d.kind}:${d.isUturn ? '1' : '0'}`;
+      let entry = groupedBySemantics.get(key);
+      if (!entry) {
+        entry = { kind: d.kind, isUturn: d.isUturn, modes: [] };
+        groupedBySemantics.set(key, entry);
+      }
+      if (!entry.modes.includes(d.mode)) {
+        entry.modes.push(d.mode);
+      }
     }
 
     let matchedAny = false;
-    for (const fromWayRef of fromWayRefs) {
-      const fromSegs = wayEdgesByWayId.get(fromWayRef);
-      if (!fromSegs) continue;
-      for (const fromSeg of fromSegs) {
-        if (fromSeg.u !== viaIdx && fromSeg.v !== viaIdx) continue;
-        const fromNode = fromSeg.u === viaIdx ? fromSeg.v : fromSeg.u;
+    for (const group of groupedBySemantics.values()) {
+      for (const fromWayRef of fromWayRefs) {
+        const fromSegs = wayEdgesByWayId.get(fromWayRef);
+        if (!fromSegs) continue;
+        for (const fromSeg of fromSegs) {
+          if (fromSeg.u !== viaIdx && fromSeg.v !== viaIdx) continue;
+          const fromNode = fromSeg.u === viaIdx ? fromSeg.v : fromSeg.u;
 
-        for (const toWayRef of toWayRefs) {
-          const toSegs = wayEdgesByWayId.get(toWayRef);
-          if (!toSegs) continue;
-          for (const toSeg of toSegs) {
-            if (toSeg.u !== viaIdx && toSeg.v !== viaIdx) continue;
-            const toNode = toSeg.u === viaIdx ? toSeg.v : toSeg.u;
-            restrictions.push({
-              viaNode: viaIdx,
-              fromNode,
-              toNode,
-              kind,
-              fromEdgeIdx: fromSeg.edgeIdx,
-              toEdgeIdx: toSeg.edgeIdx,
-              appliesToModes,
-            });
-            matchedAny = true;
+          for (const toWayRef of toWayRefs) {
+            const toSegs = wayEdgesByWayId.get(toWayRef);
+            if (!toSegs) continue;
+            for (const toSeg of toSegs) {
+              if (toSeg.u !== viaIdx && toSeg.v !== viaIdx) continue;
+              // On a single bidirectional way (from === to), U-turn rules forbid reversing
+              // onto the same segment back to fromNode — never continuing straight through `via`.
+              if (group.isUturn && fromWayRef === toWayRef && fromSeg.edgeIdx !== toSeg.edgeIdx) {
+                continue;
+              }
+              const toNode = toSeg.u === viaIdx ? toSeg.v : toSeg.u;
+              restrictions.push({
+                viaNode: viaIdx,
+                fromNode,
+                toNode,
+                kind: group.kind,
+                fromEdgeIdx: fromSeg.edgeIdx,
+                toEdgeIdx: toSeg.edgeIdx,
+                appliesToModes: group.modes,
+              });
+              matchedAny = true;
+            }
           }
         }
       }
@@ -484,6 +602,7 @@ export function compileRoadGraph(
 
     if (!matchedAny) {
       skippedIds.push(rel.id);
+      skippedReasons.noAdjacentGraphEdge += 1;
     }
   }
 
@@ -503,9 +622,10 @@ export function compileRoadGraph(
       restrictionDiagnostics: {
         rawRelationCount: extract.restrictions.length,
         validCompiledCount: restrictions.length,
+        skippedReasons,
         note:
           skippedIds.length > 0
-            ? `Skipped ${skippedIds.length} incomplete/non-matching OSM restriction relation(s): ${skippedIds.join(', ')}`
+            ? `Skipped ${skippedIds.length} incomplete/unsupported OSM restriction relation(s): ${skippedIds.join(', ')}`
             : 'All extracted OSM turn restrictions compiled cleanly.',
       },
     },

@@ -69,6 +69,11 @@ interface EdgeDijkstraTree {
   bestDistByDirEdge: Float64Array;
   usedDismountByDirEdge: Uint8Array;
   originSnap: SnappedLocation;
+  originVertex: {
+    node: number;
+    timeSec: number;
+    distM: number;
+  } | null;
   originXY: [number, number];
 }
 
@@ -92,7 +97,17 @@ export interface RuntimeRoadGraph {
 }
 
 const MAX_DIRECT_VEHICLE_SNAP_M = 50;
-const VERTEX_EPSILON_M = 0.05;
+const VERTEX_EPSILON_M = 0.25;
+
+function getVertexSnapNode(snap: SnappedLocation, segDistM: number): number | null {
+  const eps = Math.min(VERTEX_EPSILON_M, Math.max(0.05, segDistM * 0.25));
+  const nearU = snap.distToU <= eps;
+  const nearV = snap.distToV <= eps;
+  if (nearU && nearV) return snap.distToU <= snap.distToV ? snap.u : snap.v;
+  if (nearU) return snap.u;
+  if (nearV) return snap.v;
+  return null;
+}
 
 function getEdgeDirectionSpeedMps(
   flags: number,
@@ -572,25 +587,34 @@ function runDijkstraFromOrigin(
   const originAccessTime = snap.snapDistM / walkAccessMps;
   const heap = new MinHeap();
 
-  // Seed backward directed edge (v -> u) ending at u if origin travels snap -> u
-  if (snap.bwdSpeedMps > 0) {
-    const tU = originAccessTime + snap.distToU / snap.bwdSpeedMps;
-    const dU = snap.snapDistM + snap.distToU;
-    if (snap.distToU <= VERTEX_EPSILON_M) {
-      // Origin lies directly on vertex u: expand all outgoing edges from u unrestricted
-      const outEdges = outByNode[snap.u]!;
-      for (let i = 0; i < outEdges.length; i++) {
-        const nextIdx = outEdges[i]!;
-        const ne = dirEdges[nextIdx]!;
-        const nt = tU + ne.timeSec;
-        if (nt < bestTimeByDirEdge[nextIdx]!) {
-          bestTimeByDirEdge[nextIdx] = nt;
-          bestDistByDirEdge[nextIdx] = dU + ne.distM;
-          usedDismountByDirEdge[nextIdx] = snap.isDismount || ne.isDismount ? 1 : 0;
-          heap.push(nt, nextIdx);
-        }
+  const originSegDistM = graph.segments[snap.edgeIdx]!.distM;
+  const originVertexNode = getVertexSnapNode(snap, originSegDistM);
+  const originVertex =
+    originVertexNode !== null
+      ? { node: originVertexNode, timeSec: originAccessTime, distM: snap.snapDistM }
+      : null;
+
+  if (originVertex) {
+    // Origin lies directly on intersection node `originVertex.node`:
+    // Allow departing along ANY legally outgoing edge from that vertex regardless of
+    // whichever incident edge `snap` happened to bind to.
+    const outEdges = outByNode[originVertex.node]!;
+    for (let i = 0; i < outEdges.length; i++) {
+      const nextIdx = outEdges[i]!;
+      const ne = dirEdges[nextIdx]!;
+      const nt = originVertex.timeSec + ne.timeSec;
+      if (nt < bestTimeByDirEdge[nextIdx]!) {
+        bestTimeByDirEdge[nextIdx] = nt;
+        bestDistByDirEdge[nextIdx] = originVertex.distM + ne.distM;
+        usedDismountByDirEdge[nextIdx] = ne.isDismount ? 1 : 0;
+        heap.push(nt, nextIdx);
       }
-    } else {
+    }
+  } else {
+    // Mid-segment origin: seed backward directed edge (v -> u) if legally traversable snap -> u
+    if (snap.bwdSpeedMps > 0) {
+      const tU = originAccessTime + snap.distToU / snap.bwdSpeedMps;
+      const dU = snap.snapDistM + snap.distToU;
       const bwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.u);
       if (bwdDir && tU < bestTimeByDirEdge[bwdDir.dirIdx]!) {
         bestTimeByDirEdge[bwdDir.dirIdx] = tU;
@@ -599,26 +623,11 @@ function runDijkstraFromOrigin(
         heap.push(tU, bwdDir.dirIdx);
       }
     }
-  }
 
-  // Seed forward directed edge (u -> v) ending at v if origin travels snap -> v
-  if (snap.fwdSpeedMps > 0) {
-    const tV = originAccessTime + snap.distToV / snap.fwdSpeedMps;
-    const dV = snap.snapDistM + snap.distToV;
-    if (snap.distToV <= VERTEX_EPSILON_M) {
-      const outEdges = outByNode[snap.v]!;
-      for (let i = 0; i < outEdges.length; i++) {
-        const nextIdx = outEdges[i]!;
-        const ne = dirEdges[nextIdx]!;
-        const nt = tV + ne.timeSec;
-        if (nt < bestTimeByDirEdge[nextIdx]!) {
-          bestTimeByDirEdge[nextIdx] = nt;
-          bestDistByDirEdge[nextIdx] = dV + ne.distM;
-          usedDismountByDirEdge[nextIdx] = snap.isDismount || ne.isDismount ? 1 : 0;
-          heap.push(nt, nextIdx);
-        }
-      }
-    } else {
+    // Mid-segment origin: seed forward directed edge (u -> v) if legally traversable snap -> v
+    if (snap.fwdSpeedMps > 0) {
+      const tV = originAccessTime + snap.distToV / snap.fwdSpeedMps;
+      const dV = snap.snapDistM + snap.distToV;
       const fwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.v);
       if (fwdDir && tV < bestTimeByDirEdge[fwdDir.dirIdx]!) {
         bestTimeByDirEdge[fwdDir.dirIdx] = tV;
@@ -681,6 +690,7 @@ function runDijkstraFromOrigin(
     bestDistByDirEdge,
     usedDismountByDirEdge,
     originSnap: snap,
+    originVertex,
     originXY: projectToXY(graph, originPt),
   };
 }
@@ -708,6 +718,8 @@ function queryDestinationFromTree(
   const destAccessTime = destSnap.snapDistM / walkAccessMps;
   const dirEdges = graph.dirEdgesByMode[mode];
   const inByNode = graph.inDirEdgesByMode[mode];
+  const destSegDistM = graph.segments[destSnap.edgeIdx]!.distM;
+  const destVertexNode = getVertexSnapNode(destSnap, destSegDistM);
 
   let bestTime = Infinity;
   let bestDist = Infinity;
@@ -716,8 +728,13 @@ function queryDestinationFromTree(
   // 1. Same-edge direct route (no intersection transition needed)
   if (tree.originSnap.edgeIdx === destSnap.edgeIdx) {
     const dt = destSnap.t - tree.originSnap.t;
-    const segDist = Math.abs(dt) * graph.segments[destSnap.edgeIdx]!.distM;
-    const speedMps = dt >= 0 ? destSnap.fwdSpeedMps : destSnap.bwdSpeedMps;
+    const segDist = Math.abs(dt) * destSegDistM;
+    const speedMps =
+      segDist <= VERTEX_EPSILON_M
+        ? destSnap.fwdSpeedMps || destSnap.bwdSpeedMps || walkAccessMps
+        : dt >= 0
+          ? destSnap.fwdSpeedMps
+          : destSnap.bwdSpeedMps;
     if (speedMps > 0) {
       const originAccessTime = tree.originSnap.snapDistM / walkAccessMps;
       const totalD = tree.originSnap.snapDistM + segDist + destSnap.snapDistM;
@@ -728,8 +745,58 @@ function queryDestinationFromTree(
     }
   }
 
-  // 2. Arrive at destSnap.u via any legal incoming directed edge -> continue u -> destSnap
-  if (destSnap.fwdSpeedMps > 0) {
+  // 2. Origin starts directly at an intersection vertex -> allow same-vertex match or direct start onto destSnap
+  if (tree.originVertex) {
+    if (destVertexNode !== null && tree.originVertex.node === destVertexNode) {
+      const totalT = tree.originVertex.timeSec + destAccessTime;
+      const totalD = tree.originVertex.distM + destSnap.snapDistM;
+      if (totalT < bestTime) {
+        bestTime = totalT;
+        bestDist = totalD;
+        bestDismount = false;
+      }
+    }
+    if (tree.originVertex.node === destSnap.u && destSnap.fwdSpeedMps > 0) {
+      const totalT =
+        tree.originVertex.timeSec + destSnap.distToU / destSnap.fwdSpeedMps + destAccessTime;
+      const totalD = tree.originVertex.distM + destSnap.distToU + destSnap.snapDistM;
+      if (totalT < bestTime) {
+        bestTime = totalT;
+        bestDist = totalD;
+        bestDismount = destSnap.isDismount;
+      }
+    }
+    if (tree.originVertex.node === destSnap.v && destSnap.bwdSpeedMps > 0) {
+      const totalT =
+        tree.originVertex.timeSec + destSnap.distToV / destSnap.bwdSpeedMps + destAccessTime;
+      const totalD = tree.originVertex.distM + destSnap.distToV + destSnap.snapDistM;
+      if (totalT < bestTime) {
+        bestTime = totalT;
+        bestDist = totalD;
+        bestDismount = destSnap.isDismount;
+      }
+    }
+  }
+
+  // 3. Destination lies directly on a road vertex/endpoint -> any incoming directed edge reaching that node finishes cleanly
+  if (destVertexNode !== null) {
+    const incomingToVertex = inByNode[destVertexNode]!;
+    for (let i = 0; i < incomingToVertex.length; i++) {
+      const inIdx = incomingToVertex[i]!;
+      const arrT = tree.bestTimeByDirEdge[inIdx]!;
+      if (!Number.isFinite(arrT)) continue;
+      const totalT = arrT + destAccessTime;
+      const totalD = tree.bestDistByDirEdge[inIdx]! + destSnap.snapDistM;
+      if (totalT < bestTime) {
+        bestTime = totalT;
+        bestDist = totalD;
+        bestDismount = Boolean(tree.usedDismountByDirEdge[inIdx]!);
+      }
+    }
+  }
+
+  // 4. Arrive at destSnap.u via any legal incoming directed edge -> continue u -> destSnap
+  if (destSnap.fwdSpeedMps > 0 && destVertexNode !== destSnap.u) {
     const incomingToU = inByNode[destSnap.u]!;
     for (let i = 0; i < incomingToU.length; i++) {
       const inIdx = incomingToU[i]!;
@@ -738,7 +805,6 @@ function queryDestinationFromTree(
 
       const inEdge = dirEdges[inIdx]!;
       if (
-        destSnap.distToU > VERTEX_EPSILON_M &&
         !isTurnAllowed(
           graph,
           destSnap.u,
@@ -762,8 +828,8 @@ function queryDestinationFromTree(
     }
   }
 
-  // 3. Arrive at destSnap.v via any legal incoming directed edge -> continue v -> destSnap
-  if (destSnap.bwdSpeedMps > 0) {
+  // 5. Arrive at destSnap.v via any legal incoming directed edge -> continue v -> destSnap
+  if (destSnap.bwdSpeedMps > 0 && destVertexNode !== destSnap.v) {
     const incomingToV = inByNode[destSnap.v]!;
     for (let i = 0; i < incomingToV.length; i++) {
       const inIdx = incomingToV[i]!;
@@ -772,7 +838,6 @@ function queryDestinationFromTree(
 
       const inEdge = dirEdges[inIdx]!;
       if (
-        destSnap.distToV > VERTEX_EPSILON_M &&
         !isTurnAllowed(
           graph,
           destSnap.v,

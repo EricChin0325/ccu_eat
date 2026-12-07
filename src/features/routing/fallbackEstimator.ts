@@ -134,7 +134,7 @@ export function computeFallbackTravelEstimates(
       continue;
     }
 
-    // Scooter Scenario 4: Inside -> Inside campus walk override
+    // Scooter Scenario 4: Inside -> Inside campus walk override (still a detour-factored rough estimate!)
     if (originInCampus && destInCampus) {
       const exactDist = Math.max(1, rawStraight * detour);
       const estDist = Math.max(1, Math.round(exactDist));
@@ -143,14 +143,16 @@ export function computeFallbackTravelEstimates(
       results[target.id] = {
         restaurantId: target.id,
         mode,
-        status: 'campus_walk_override',
+        status: 'rough_estimate',
         distanceMeters: estDist,
         exactDistanceMeters: exactDist,
         durationMinutes: estMin,
         durationSeconds: exactSec,
         straightLineMeters: straight,
+        isCampusWalkOverride: true,
         basisLabel: '粗略估算（校內改計步行）',
-        detailNote: '起迄皆在校內禁行機車區，於路網未載入期間暫以曲折直線改估步行時間。',
+        detailNote:
+          '起迄皆在校內禁行機車區，於路網未載入期間暫以曲折直線改估步行時間（非正式道路計算）。',
       };
       continue;
     }
