@@ -352,6 +352,26 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
       '粗略估算',
     );
+
+    // Switch origin to Library + scooter mode -> fallback must reflect parking lot changes honestly
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('travel-mode-option-scooter').click();
+    await expect(page.getByTestId('parking-option-auto')).toContainText('暫設 X/Y/Z 通用區');
+
+    await page.getByTestId('parking-option-moto-lot-east-gate').click();
+    const eastText = await page
+      .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
+      .innerText();
+
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('parking-option-moto-lot-undergrad-dorm').click();
+    const dormText = await page
+      .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
+      .innerText();
+    expect(eastText).not.toEqual(dormText);
+
     expect(pageErrors).toEqual([]);
   });
 });

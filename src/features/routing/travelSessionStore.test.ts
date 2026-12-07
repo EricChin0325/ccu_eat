@@ -215,4 +215,94 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     expect(snap.scooterParkingId).toBe('moto-lot-east-gate');
     expect(localStorage.length).toBe(0);
   });
+
+  it('ignores delayed GPS success callback after user switches to manual landmark or map origin', () => {
+    vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+      async ({ origin, mode, scooterParkingId, targets }) => ({
+        estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+        graphStatus: 'ready',
+        usedFallback: false,
+      }),
+    );
+
+    syncRoutingTargets(dataset.restaurants);
+    const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+    let capturedOk: PositionCallback | null = null;
+
+    Object.defineProperty(Navigator.prototype, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: PositionCallback) => {
+          capturedOk = ok;
+        },
+      },
+    });
+
+    requestUserGpsLocation();
+    expect(getTravelSessionSnapshot().gpsStatus).toBe('locating');
+
+    // User immediately switches manually to Library before GPS resolves
+    selectLandmarkOrigin(library);
+    expect(getTravelSessionSnapshot().origin.label).toBe(library.name);
+
+    // Delayed GPS success callback arrives late -> must be ignored cleanly
+    capturedOk!({
+      coords: {
+        latitude: 23.562,
+        longitude: 120.478,
+        accuracy: 12,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+        toJSON: () => ({}),
+      },
+      timestamp: Date.now(),
+      toJSON: () => ({}),
+    });
+
+    const snap = getTravelSessionSnapshot();
+    expect(snap.origin.kind).toBe('landmark');
+    expect(snap.origin.label).toBe(library.name);
+    expect(snap.gpsStatus).toBe('idle');
+  });
+
+  it('ignores delayed GPS error callback after user selects manual map point', () => {
+    vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+      async ({ origin, mode, scooterParkingId, targets }) => ({
+        estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+        graphStatus: 'ready',
+        usedFallback: false,
+      }),
+    );
+
+    syncRoutingTargets(dataset.restaurants);
+    let capturedErr: PositionErrorCallback | null = null;
+
+    Object.defineProperty(Navigator.prototype, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) => {
+          capturedErr = err;
+        },
+      },
+    });
+
+    requestUserGpsLocation();
+    selectManualMapOrigin({ lng: 120.474, lat: 23.555 });
+    expect(getTravelSessionSnapshot().origin.kind).toBe('manual_map');
+
+    capturedErr!({
+      code: 1,
+      message: 'User denied Geolocation',
+      PERMISSION_DENIED: 1,
+      POSITION_UNAVAILABLE: 2,
+      TIMEOUT: 3,
+    });
+
+    const snap = getTravelSessionSnapshot();
+    expect(snap.origin.kind).toBe('manual_map');
+    expect(snap.gpsStatus).toBe('idle');
+    expect(snap.gpsMessage).toBeNull();
+  });
 });

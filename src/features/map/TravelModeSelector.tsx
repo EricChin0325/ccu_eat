@@ -199,7 +199,7 @@ export function TravelModeSelector({
                       : 'text-ink-secondary hover:bg-subtle/80 hover:text-ink',
                   )}
                 >
-                  <span>未指定（自動以總耗時最短作參考）</span>
+                  <span>未指定車證（暫設 X/Y/Z 通用區作參考）</span>
                   {scooterParkingId === 'auto_nearest_reference' && (
                     <Check className="h-3.5 w-3.5 shrink-0" />
                   )}

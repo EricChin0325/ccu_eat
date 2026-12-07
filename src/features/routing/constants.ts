@@ -10,6 +10,7 @@ export const EDGE_FLAG = {
   IS_CAMPUS: 1 << 8,
   IS_STAIRS: 1 << 9,
   IS_DISMOUNT: 1 << 10,
+  IS_PRIVATE_OR_BLOCKED: 1 << 11,
 } as const;
 
 export const ROAD_TIER = {

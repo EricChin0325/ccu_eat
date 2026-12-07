@@ -578,6 +578,7 @@ export function HomePage({ theme }: HomePageProps) {
               warnings={dataset.warnings}
               estimatesById={travelSession.estimatesById}
               originLabel={travelSession.origin.label}
+              isCalculating={travelSession.isCalculating}
               isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
               now={nowTick}
               emptyDiagnostic={emptyDiagnostic}
@@ -673,6 +674,7 @@ export function HomePage({ theme }: HomePageProps) {
                 warnings={dataset.warnings}
                 estimatesById={travelSession.estimatesById}
                 originLabel={travelSession.origin.label}
+                isCalculating={travelSession.isCalculating}
                 isVisible
                 now={nowTick}
                 emptyDiagnostic={emptyDiagnostic}

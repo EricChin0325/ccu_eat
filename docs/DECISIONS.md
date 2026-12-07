@@ -252,18 +252,19 @@
 - **背景**：在零持續營運成本、保留 MapLibre/OpenFreeMap 與既有 UI 體驗的前提下，提供中正大學學生依出發位置與步行／電動自行車／機車三種交通方式查看真實道路距離與時間估算，並嚴格遵守校內車輛管制與隱私不寫盤規定。
 - **決策**：
   1. **原始 OSM 道路萃取與靜態壓縮路網（[`scripts/build-road-graph.ts`](../scripts/build-road-graph.ts)）**：
-     - 直接向 OpenStreetMap API v0.6 萃取約 `8.6 km × 5.5 km` 涵蓋中正大學、大吃／中吃／小吃、豐收、松山與民雄車站之真實道路拓樸與權限標籤，產出 `public/routing/ccu-road-graph.v1.json`（`9,113` 節點 / `9,992` 路段；`321.4 KB` raw / `110.5 KB` gzip / `76.9 KB` Brotli）。
-  2. **三種交通方式與校園規則疊加層（`data/campus-routing-overlay.json`、[`graphEngine.ts`](../src/features/routing/graphEngine.ts)）**：
-     - **步行**：納入人行道、紅磚道、階梯與校園捷徑，無視汽機車單向限制。
-     - **電動自行車**：單一 UI 選項涵蓋電輔車與微電車，禁止逆向及階梯，校內紅磚道與人行道強制降為牽行速率（`4.5 km/h`），並提示車證、掛牌／保險與安全帽規定。
-     - **機車**：嚴禁進入校內，實作校外至校外、校內至校外（步行＋外圍停車場取車）、校外至校內（外圍停車場停放＋步行）與校內至校內改採步行覆寫等四情境，納入 4 座已查證外圍停車場（含 X/Y/Z 車證提示）。
-  3. **Web Worker 隔離與 WebKit 導覽卸載防護（[`routing.worker.ts`](../src/features/routing/routing.worker.ts)、[`routingClient.ts`](../src/features/routing/routingClient.ts)）**：
-     - 使用獨立 ESM 模組 Worker 執行圖建置與單源 Dijkstra（搭配 `60m` 空間格網吸附與轉向限制）；加入 `beforeunload` / `pagehide` `AbortController`、Worker `terminate()` 與冷啟動詳情頁 `600ms` 延遲，解決 Playwright WebKit `page.route()` 對 `blob:` Worker 及快速導覽中斷資源的 `access control checks` 異常。
-  4. **預設基準、主動 GPS 與隱私不寫盤（[`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts)）**：
-     - 預設以已查證之「中正大學校門口」為基準，首頁不自動要求 GPS 權限；GPS、手動地圖點選與地標切換皆僅存於記憶體（零 `LocalStorage`/`IndexedDB` 寫入）。詳情頁預設不傳送起點給 Google Maps，僅於使用者明確勾選後帶入。
+     - 直接向 OpenStreetMap API v0.6 萃取約 `8.6 km × 5.5 km` 涵蓋中正大學、大吃／中吃／小吃、豐收、松山與民雄車站之真實道路拓樸與權限標籤，產出 `public/routing/ccu-road-graph.v1.json`（`9,186` 節點 / `10,086` 路段；`324.6 KB` raw / `111.6 KB` gzip / `77.7 KB` Brotli）。解析器採用屬性順序無關 XML 擷取與完整 `restrictionDiagnostics`；經查證上游 OSM v0.6 該範圍目前僅存 1 筆已缺 `from`/`to` 路段之歷史 relation（`13768668`），引擎與編譯器皆已完整支援 `no_turn`／`only_turn`／`restriction:*`／`except`。
+  2. **三種交通方式、邊狀態 Dijkstra 與合法接駁（`data/campus-routing-overlay.json`、[`graphEngine.ts`](../src/features/routing/graphEngine.ts)、[`fallbackEstimator.ts`](../src/features/routing/fallbackEstimator.ts)）**：
+     - **邊狀態路徑與轉向限制**：改為有向路段狀態 Dijkstra，起點離路與終點進路皆受轉向限制約束；車輛直附門檻限縮至 `50m` 且禁止跨階梯（`steps`）或私人封閉路段（`IS_PRIVATE_OR_BLOCKED`）盲目吸附；移除所有直線距離下界夾限，並以 `durationSeconds` / `exactDistanceMeters` 進行清單排序。
+     - **步行**：納入人行道、紅磚道、階梯（`0.7` 係數）與校園捷徑（`4.5 km/h`），不受汽機車單向限制。
+     - **電動自行車**：單一 UI 選項涵蓋電輔車與微電車（校外 `20`／校內車道 `15`／紅磚道牽行 `4.5 km/h`），禁止逆向及階梯，並提示車證、掛牌／保險與安全帽規定。
+     - **機車**：嚴禁進入校內（校外幹道 `35`／支道 `30`／巷弄 `22 km/h`，停取車緩衝各 `60` 秒），納入 4 座外圍停車場出入口與場內接駁距離；降級估算同步尊重指定停車場，`auto` 未指定車證時僅採 `X/Y/Z` 通用場站並標示資格未確認。
+  3. **Web Worker 隔離與 WebKit 導覽卸載實證處理（[`routing.worker.ts`](../src/features/routing/routing.worker.ts)、[`routingClient.ts`](../src/features/routing/routingClient.ts)、[`RestaurantDetailPage.tsx`](../src/pages/RestaurantDetailPage.tsx)）**：
+     - 使用獨立 ESM 模組 Worker 執行圖建置與邊狀態 Dijkstra；主執行緒搭配 `beforeunload` / `pagehide` `AbortController` 與 Worker `terminate()`。經實機 Playwright WebKit `--repeat-each=5` 壓測驗證，移除詳情頁冷啟動 `600ms` 延遲後無論採 Worker（`3/5` 失敗）或主執行緒單目標 `fetch`（`5/5` 失敗）仍會於快速重整時觸發 WebKit `due to access control checks` 子資源中斷錯誤，恢復 `600ms` 延遲後穩定 **5/5** 全數通過。
+  4. **預設基準、主動 GPS 競態防護與隱私揭露（[`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts)）**：
+     - 預設基準「中正大學校門口」，首頁不自動要求 GPS；以 `originRequestSeq` 阻斷延遲 GPS 成功／失敗回呼覆蓋較新的人為起點選擇，零 `LocalStorage`/`IndexedDB` 寫入，並如實告知底圖圖磚會向 OpenFreeMap 請求可視範圍視窗。
   5. **UI 配置（Scheme B）**：
-     - 地圖左上保留生活圈選單，右上同一水平線配置精簡 [`TravelModeSelector.tsx`](../src/features/map/TravelModeSelector.tsx)；定位元件 [`OriginControlButton.tsx`](../src/features/map/OriginControlButton.tsx) 置於右下角（電腦版縮放 `+/-` 上移至其上方）；完整篩選面板新增 `距離最近` 與 `時間最短` 排序。
-- **驗證結果**：Vitest **149/149** 全部通過｜Playwright E2E（Chromium + WebKit）**34/34 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動，等待產品負責人驗收。
+     - 地圖左上保留生活圈選單，右上同一水平線配置精簡 [`TravelModeSelector.tsx`](../src/features/map/TravelModeSelector.tsx)；定位元件 [`OriginControlButton.tsx`](../src/features/map/OriginControlButton.tsx) 置於右下角（電腦版縮放 `+/-` 上移至其上方）；清單標示不閃爍「路網更新中…」狀態；完整篩選面板提供 `距離最近` 與 `時間最短` 排序。
+- **驗證結果**：Vitest **156/156** 全部通過｜Playwright E2E（Chromium + WebKit）**34/34 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動，等待產品負責人驗收。
 
 
 

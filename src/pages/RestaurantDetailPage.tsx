@@ -103,6 +103,8 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
       syncRoutingTargets(targets);
       return undefined;
     }
+    // Cold detail-route loads settle briefly before initiating Worker/JSON fetches so rapid
+    // back/reload navigations in WebKit do not abort in-flight subresources with false CORS errors.
     const timerId = window.setTimeout(() => {
       syncRoutingTargets(targets);
     }, 600);
@@ -376,7 +378,8 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                         travelEstimate.status === 'rough_estimate' ||
                         travelEstimate.status === 'unreachable' ||
                         travelEstimate.status === 'prohibited' ||
-                        travelEstimate.isAssumedParkingLot
+                        travelEstimate.isAssumedParkingLot ||
+                        travelEstimate.isPermitTierUnconfirmed
                           ? 'warning'
                           : 'neutral'
                       }

@@ -133,7 +133,7 @@ export function OriginControlButton({
             <div className="min-w-0 flex-1">
               <span>使用目前 GPS 位置</span>
               <p className="mt-0.5 text-[10px] font-normal text-ink-secondary">
-                僅在本次瀏覽器記憶體內計算，不儲存軌跡
+                僅在本機記憶體計算路線（不存軌跡）；移動地圖會向 OpenFreeMap 請求可視範圍底圖圖磚
               </p>
             </div>
           </button>

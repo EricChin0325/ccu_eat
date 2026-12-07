@@ -10,6 +10,7 @@ import {
   isInsideCampusInterior,
   isWithinRoutingServiceArea,
 } from './campusOverlay';
+import { compileRoadGraph, type OsmExtract } from '../../../scripts/build-road-graph';
 import { computeFallbackTravelEstimates } from './fallbackEstimator';
 import { buildRuntimeRoadGraph, computeTravelEstimatesWithGraph } from './graphEngine';
 import { CompactRoadGraphSchema } from './schema';
@@ -325,5 +326,438 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
       expect(Object.keys(res)).toHaveLength(100);
       expect(elapsed).toBeLessThan(150);
     }
+  });
+});
+
+describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking Transfer & SSOT', () => {
+  const overlay = loadCampusRoutingOverlay();
+  const landmarks = loadCampusLandmarks();
+  const { restaurants } = loadProductionRestaurants();
+  const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+  const shifan = restaurants.find((r) => r.id === 'ccu-dachi-chiviens')!;
+
+  const DLNG_100M = 0.0009794;
+  const DLAT_100M = 0.0009046;
+  const BASE_LNG = 120.46;
+  const BASE_LAT = 23.56;
+
+  function buildSyntheticRuntimeGraph(
+    nodes: OsmExtract['nodes'],
+    ways: OsmExtract['ways'],
+    restrictions: OsmExtract['restrictions'],
+  ) {
+    const extract: OsmExtract = {
+      fetchedAt: '2026-12-06T00:00:00Z',
+      source: 'synthetic-audit-test',
+      license: 'ODbL (OpenStreetMap contributors)',
+      bbox: { west: 120.45, south: 23.55, east: 120.49, north: 23.57 },
+      nodes,
+      ways,
+      restrictions,
+    };
+    const compiled = compileRoadGraph(extract, overlay);
+    return {
+      compiled,
+      runtime: buildRuntimeRoadGraph(compiled, overlay),
+    };
+  }
+
+  it('rejects synthetic A->B->C turn-restricted counterexample for scooter & ebike while allowing walking', () => {
+    const { compiled, runtime } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+      ],
+      [
+        {
+          id: 'wAB',
+          nds: ['nA', 'nB'],
+          tags: { highway: 'tertiary', oneway: 'yes' },
+        },
+        {
+          id: 'wBC',
+          nds: ['nB', 'nC'],
+          tags: { highway: 'tertiary', oneway: 'yes' },
+        },
+      ],
+      [
+        {
+          id: 'rNoLeft',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_left_turn' },
+        },
+      ],
+    );
+
+    expect(compiled.metadata.restrictionDiagnostics?.validCompiledCount).toBe(1);
+
+    // Origin 20m along A->B, target 60m along B->C (straight off the road by 0m)
+    const origin = { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT };
+    const dest = { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.6 };
+    const tList = [{ id: 'target-bc', coordinates: dest }];
+
+    const scooterRes = computeTravelEstimatesWithGraph(
+      runtime,
+      origin,
+      'scooter',
+      'auto_nearest_reference',
+      tList,
+    )['target-bc']!;
+    expect(scooterRes.status).toBe('unreachable');
+    expect(scooterRes.distanceMeters).toBeNull();
+
+    const ebikeRes = computeTravelEstimatesWithGraph(
+      runtime,
+      origin,
+      'ebike',
+      'auto_nearest_reference',
+      tList,
+    )['target-bc']!;
+    expect(ebikeRes.status).toBe('unreachable');
+    expect(ebikeRes.distanceMeters).toBeNull();
+
+    // Walking is exempt from vehicle turn restrictions and completes the 140m route
+    const walkRes = computeTravelEstimatesWithGraph(
+      runtime,
+      origin,
+      'walking',
+      'auto_nearest_reference',
+      tList,
+    )['target-bc']!;
+    expect(walkRes.status).toBe('road_network');
+    expect(walkRes.distanceMeters).toBeGreaterThanOrEqual(130);
+    expect(walkRes.distanceMeters).toBeLessThanOrEqual(150);
+  });
+
+  it('supports legal jug-handle detours, entering-direction specificity, only_turn, restriction:motorcycle, and except=bicycle', () => {
+    // 1. Add alternative detour B -> D -> C so A->B->D->C works cleanly despite no_left_turn(A->B->C)
+    const { runtime: detourGraph } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nD', lon: BASE_LNG + DLNG_100M * 2, lat: BASE_LAT, tags: {} },
+        { id: 'nE', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT - DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBD', nds: ['nB', 'nD'], tags: { highway: 'residential' } },
+        { id: 'wDC', nds: ['nD', 'nC'], tags: { highway: 'residential' } },
+        { id: 'wEB', nds: ['nE', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rNoLeftAB',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_left_turn' },
+        },
+      ],
+    );
+
+    const destC = [
+      { id: 'dest-c', coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.6 } },
+    ];
+    // From A->B: cannot turn directly B->C (~140m), must detour B->D->C (~80+100+141+40 = ~361m)
+    const fromAB = computeTravelEstimatesWithGraph(
+      detourGraph,
+      { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT },
+      'scooter',
+      'auto_nearest_reference',
+      destC,
+    )['dest-c']!;
+    expect(fromAB.status).toBe('road_network');
+    expect(fromAB.exactDistanceMeters!).toBeGreaterThan(250);
+
+    // From E->B (different entering way): CAN proceed straight through B->C directly (~140m)
+    const fromEB = computeTravelEstimatesWithGraph(
+      detourGraph,
+      { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT - DLAT_100M * 0.8 },
+      'scooter',
+      'auto_nearest_reference',
+      destC,
+    )['dest-c']!;
+    expect(fromEB.status).toBe('road_network');
+    expect(fromEB.exactDistanceMeters!).toBeLessThan(180);
+
+    // 2. only_straight_on (A->B->D only): blocks A->B->C while allowing A->B->D and E->B->C
+    const { runtime: onlyTurnGraph } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nD', lon: BASE_LNG + DLNG_100M * 2, lat: BASE_LAT, tags: {} },
+        { id: 'nE', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT - DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBD', nds: ['nB', 'nD'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wEB', nds: ['nE', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rOnlyStraight',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBD', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'only_straight_on' },
+        },
+      ],
+    );
+
+    const originAB = { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT };
+    const resOnlyBlocked = computeTravelEstimatesWithGraph(
+      onlyTurnGraph,
+      originAB,
+      'scooter',
+      'auto_nearest_reference',
+      destC,
+    )['dest-c']!;
+    expect(resOnlyBlocked.status).toBe('unreachable');
+
+    const resOnlyAllowedD = computeTravelEstimatesWithGraph(
+      onlyTurnGraph,
+      originAB,
+      'scooter',
+      'auto_nearest_reference',
+      [{ id: 'dest-d', coordinates: { lng: BASE_LNG + DLNG_100M * 1.6, lat: BASE_LAT } }],
+    )['dest-d']!;
+    expect(resOnlyAllowedD.status).toBe('road_network');
+
+    const resEBUnrestricted = computeTravelEstimatesWithGraph(
+      onlyTurnGraph,
+      { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT - DLAT_100M * 0.8 },
+      'scooter',
+      'auto_nearest_reference',
+      destC,
+    )['dest-c']!;
+    expect(resEBUnrestricted.status).toBe('road_network');
+
+    // 3. except=bicycle and restriction:motorcycle apply to scooter but exempt ebike
+    const { runtime: exceptBikeGraph } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary', oneway: 'yes' } },
+        { id: 'wBC', nds: ['nB', 'nC'], tags: { highway: 'tertiary', oneway: 'yes' } },
+      ],
+      [
+        {
+          id: 'rMotoOnly',
+          members: [
+            { type: 'way', ref: 'wAB', role: 'from' },
+            { type: 'node', ref: 'nB', role: 'via' },
+            { type: 'way', ref: 'wBC', role: 'to' },
+          ],
+          tags: { type: 'restriction', restriction: 'no_left_turn', except: 'bicycle' },
+        },
+      ],
+    );
+
+    expect(
+      computeTravelEstimatesWithGraph(
+        exceptBikeGraph,
+        originAB,
+        'scooter',
+        'auto_nearest_reference',
+        destC,
+      )['dest-c']!.status,
+    ).toBe('unreachable');
+    expect(
+      computeTravelEstimatesWithGraph(
+        exceptBikeGraph,
+        originAB,
+        'ebike',
+        'auto_nearest_reference',
+        destC,
+      )['dest-c']!.status,
+    ).toBe('road_network');
+
+    // 4. Incomplete relation missing from/to is cleanly accounted in restrictionDiagnostics
+    const { compiled: incompleteCompiled } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+      ],
+      [{ id: 'wAB', nds: ['nA', 'nB'], tags: { highway: 'tertiary' } }],
+      [
+        {
+          id: 'rBroken',
+          members: [{ type: 'node', ref: 'nB', role: 'via' }],
+          tags: { type: 'restriction', restriction: 'no_left_turn' },
+        },
+      ],
+    );
+    expect(incompleteCompiled.metadata.restrictionDiagnostics?.rawRelationCount).toBe(1);
+    expect(incompleteCompiled.metadata.restrictionDiagnostics?.validCompiledCount).toBe(0);
+  });
+
+  it('blocks ebike/scooter from blind snapping onto pedestrian stairs or private ways while preserving curb setback access', () => {
+    const { runtime: snapGraph } = buildSyntheticRuntimeGraph(
+      [
+        { id: 'nA', lon: BASE_LNG, lat: BASE_LAT, tags: {} },
+        { id: 'nB', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT, tags: {} },
+        { id: 'nC', lon: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nP1', lon: BASE_LNG + DLNG_100M * 3, lat: BASE_LAT, tags: {} },
+        { id: 'nP2', lon: BASE_LNG + DLNG_100M * 3, lat: BASE_LAT + DLAT_100M, tags: {} },
+        { id: 'nR1', lon: BASE_LNG + DLNG_100M * 2.7, lat: BASE_LAT, tags: {} },
+        { id: 'nR2', lon: BASE_LNG + DLNG_100M * 2.7, lat: BASE_LAT + DLAT_100M, tags: {} },
+      ],
+      [
+        { id: 'wRoad', nds: ['nA', 'nB'], tags: { highway: 'unclassified' } },
+        { id: 'wSteps', nds: ['nB', 'nC'], tags: { highway: 'steps' } },
+        { id: 'wPublic', nds: ['nR1', 'nR2'], tags: { highway: 'unclassified' } },
+        { id: 'wPrivate', nds: ['nP1', 'nP2'], tags: { highway: 'service', access: 'private' } },
+      ],
+      [],
+    );
+
+    const originAB = { lng: BASE_LNG + DLNG_100M * 0.2, lat: BASE_LAT };
+    // Even at 30m or 60m up the steps (<=50m straight to A->B road!), ebike MUST NOT claim road_network!
+    const targetsOnSteps = [
+      {
+        id: 'stairs-30m',
+        coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.3 },
+      },
+      {
+        id: 'stairs-60m',
+        coordinates: { lng: BASE_LNG + DLNG_100M, lat: BASE_LAT + DLAT_100M * 0.6 },
+      },
+    ];
+
+    const ebikeSteps = computeTravelEstimatesWithGraph(
+      snapGraph,
+      originAB,
+      'ebike',
+      'auto_nearest_reference',
+      targetsOnSteps,
+    );
+    expect(ebikeSteps['stairs-30m']!.status).toBe('unreachable');
+    expect(ebikeSteps['stairs-60m']!.status).toBe('unreachable');
+
+    // Walking handles stairs cleanly with walkingStepsFactor speed penalty
+    const walkSteps = computeTravelEstimatesWithGraph(
+      snapGraph,
+      originAB,
+      'walking',
+      'auto_nearest_reference',
+      targetsOnSteps,
+    );
+    expect(walkSteps['stairs-60m']!.status).toBe('road_network');
+    expect(walkSteps['stairs-60m']!.distanceMeters).toBeGreaterThanOrEqual(130);
+
+    // Private locked/gated service road prevents blind snapping onto nearby public road
+    const originPublic = { lng: BASE_LNG + DLNG_100M * 2.7, lat: BASE_LAT + DLAT_100M * 0.1 };
+    const privateTarget = [
+      {
+        id: 'behind-private',
+        coordinates: { lng: BASE_LNG + DLNG_100M * 3.0, lat: BASE_LAT + DLAT_100M * 0.5 },
+      },
+    ];
+    expect(
+      computeTravelEstimatesWithGraph(
+        snapGraph,
+        originPublic,
+        'scooter',
+        'auto_nearest_reference',
+        privateTarget,
+      )['behind-private']!.status,
+    ).toBe('unreachable');
+
+    // Legitimate storefront curb setback (~25m off public road, no closer stairs/private fence) succeeds cleanly
+    const storefrontCurb = [
+      {
+        id: 'storefront-25m',
+        coordinates: { lng: BASE_LNG + DLNG_100M * 0.5, lat: BASE_LAT - DLAT_100M * 0.25 },
+      },
+    ];
+    expect(
+      computeTravelEstimatesWithGraph(
+        snapGraph,
+        originAB,
+        'ebike',
+        'auto_nearest_reference',
+        storefrontCurb,
+      )['storefront-25m']!.status,
+    ).toBe('road_network');
+  });
+
+  it('makes fallbackEstimator respect scooterParkingId, includes lot internal transfer, and rejects unconfirmed permit tiers in auto mode', () => {
+    const realData = loadRealCompiledGraph();
+    const target = [{ id: shifan.id, coordinates: shifan.coordinates }];
+
+    const fbEast = computeFallbackTravelEstimates(
+      library.coordinates,
+      'scooter',
+      'moto-lot-east-gate',
+      target,
+    )[shifan.id]!;
+    const fbDorm = computeFallbackTravelEstimates(
+      library.coordinates,
+      'scooter',
+      'moto-lot-undergrad-dorm',
+      target,
+    )[shifan.id]!;
+    const fbAuto = computeFallbackTravelEstimates(
+      library.coordinates,
+      'scooter',
+      'auto_nearest_reference',
+      target,
+    )[shifan.id]!;
+
+    // Chosen parking lot must meaningfully change fallback distance, time, and legs
+    expect(fbEast.parkingLotId).toBe('moto-lot-east-gate');
+    expect(fbDorm.parkingLotId).toBe('moto-lot-undergrad-dorm');
+    expect(fbEast.exactDistanceMeters).not.toBe(fbDorm.exactDistanceMeters);
+    expect(fbEast.legs!.walkMeters).not.toBe(fbDorm.legs!.walkMeters);
+    expect(fbEast.legs!.rideMeters).not.toBe(fbDorm.legs!.rideMeters);
+    expect(fbEast.legs!.transferOverheadSeconds).toBe(
+      overlay.modelParameters.scooterParkingPickupSeconds,
+    );
+    expect(fbEast.isPermitTierUnconfirmed).toBe(false);
+
+    // Auto nearest reference must ONLY evaluate X/Y/Z universal lots (never X-only undergrad-dorm), and flag permit unconfirmed
+    expect(fbAuto.parkingLotId).not.toBe('moto-lot-undergrad-dorm');
+    expect(fbAuto.isAssumedParkingLot).toBe(true);
+    expect(fbAuto.isPermitTierUnconfirmed).toBe(true);
+
+    const graphAuto = computeTravelEstimatesWithGraph(
+      realData.graph,
+      library.coordinates,
+      'scooter',
+      'auto_nearest_reference',
+      target,
+    )[shifan.id]!;
+    expect(graphAuto.parkingLotId).not.toBe('moto-lot-undergrad-dorm');
+    expect(graphAuto.isAssumedParkingLot).toBe(true);
+    expect(graphAuto.isPermitTierUnconfirmed).toBe(true);
+    expect(graphAuto.detailNote).toContain('資格未確認');
+    // Verify internal lot walk transfer (~94m for east gate or ~103m for sw gate) is included
+    expect(graphAuto.legs!.walkMeters).toBeGreaterThan(200);
+
+    // Verify SSOT model parameters honesty
+    expect(overlay.modelParameters.isCalibratedFieldTiming).toBe(false);
+    expect(overlay.modelParameters.walkingStepsFactor).toBe(0.7);
+    expect(overlay.modelParameters.ebikeOutsideKmh).toBe(20);
+    expect(overlay.modelParameters.ebikeCampusLaneKmh).toBe(15);
+    expect(overlay.modelParameters.scooterTertiaryKmh).toBe(30);
+    expect(overlay.modelParameters.scooterMinorKmh).toBe(22);
+    expect(overlay.modelParameters.scooterParkingPickupSeconds).toBe(60);
+    expect(overlay.modelParameters.scooterParkingDropSeconds).toBe(60);
   });
 });

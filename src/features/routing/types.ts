@@ -54,8 +54,12 @@ export interface TravelEstimate {
   status: RouteCalculationMethod;
   /** Total distance in meters along the active route model (null when prohibited/unreachable or straight-line-only without road route). */
   distanceMeters: number | null;
+  /** Unrounded distance in meters for deterministic tie-free distance sorting. */
+  exactDistanceMeters?: number | null;
   /** Estimated duration in minutes (null when not meaningfully estimable / prohibited / out-of-area without road route). */
   durationMinutes: number | null;
+  /** Unrounded duration in seconds for accurate travel_time_asc sorting without integer rounding inversions. */
+  durationSeconds?: number | null;
   /** True geodesic straight-line distance in meters (always available for honest comparison). */
   straightLineMeters: number;
   /** Short UI disclosure label describing how this value was obtained. */
@@ -67,6 +71,8 @@ export interface TravelEstimate {
   parkingLotName?: string;
   /** True when the system picked a reference lot because user did not specify one. */
   isAssumedParkingLot?: boolean;
+  /** True when user has not confirmed campus motorcycle permit tier (e.g. auto mode uses X/Y/Z universal lots only). */
+  isPermitTierUnconfirmed?: boolean;
   /** True when e-bike trip traverses campus red-brick/pedestrian dismount segments at walking speed. */
   includesDismountSegment?: boolean;
   /** Breakdown of multimodal scooter legs when applicable. */
@@ -97,6 +103,11 @@ export interface CompactRoadGraphMetadata {
   coordScaleMeters: number;
   nodeCount: number;
   edgeCount: number;
+  restrictionDiagnostics?: {
+    rawRelationCount: number;
+    validCompiledCount: number;
+    note?: string;
+  };
 }
 
 export interface CompactRoadGraphData {
@@ -105,12 +116,15 @@ export interface CompactRoadGraphData {
   nodes: number[];
   /** Edge tuples `[u, v, distDm, flags, tier]` */
   edges: Array<[number, number, number, number, number]>;
-  /** Optional OSM turn restrictions `[fromWayEdgeKey?, viaNodeIdx, toWayEdgeKey?, type]` */
+  /** Turn restrictions keyed by viaNode and incident nodes / edge indices + mode applicability. */
   restrictions?: Array<{
     viaNode: number;
     fromNode: number;
     toNode: number;
     kind: 'no_turn' | 'only_turn';
+    fromEdgeIdx?: number;
+    toEdgeIdx?: number;
+    appliesToModes?: Array<'ebike' | 'scooter'>;
   }>;
 }
 

@@ -360,14 +360,12 @@ export function compareRestaurantsByDistance(
 ): number {
   const estA = estimatesById?.[a.id];
   const estB = estimatesById?.[b.id];
+  const rawDistA = estA?.exactDistanceMeters ?? estA?.distanceMeters;
+  const rawDistB = estB?.exactDistanceMeters ?? estB?.distanceMeters;
   const valA =
-    estA && estA.distanceMeters !== null && Number.isFinite(estA.distanceMeters)
-      ? estA.distanceMeters
-      : Infinity;
+    rawDistA !== null && rawDistA !== undefined && Number.isFinite(rawDistA) ? rawDistA : Infinity;
   const valB =
-    estB && estB.distanceMeters !== null && Number.isFinite(estB.distanceMeters)
-      ? estB.distanceMeters
-      : Infinity;
+    rawDistB !== null && rawDistB !== undefined && Number.isFinite(rawDistB) ? rawDistB : Infinity;
 
   if (valA !== valB) {
     if (!Number.isFinite(valA)) return 1;
@@ -395,14 +393,21 @@ export function compareRestaurantsByTravelTime(
 ): number {
   const estA = estimatesById?.[a.id];
   const estB = estimatesById?.[b.id];
-  const timeA =
-    estA && estA.durationMinutes !== null && Number.isFinite(estA.durationMinutes)
-      ? estA.durationMinutes
-      : Infinity;
-  const timeB =
-    estB && estB.durationMinutes !== null && Number.isFinite(estB.durationMinutes)
-      ? estB.durationMinutes
-      : Infinity;
+  const rawTimeA =
+    estA?.durationSeconds !== null && estA?.durationSeconds !== undefined
+      ? estA.durationSeconds
+      : estA?.durationMinutes !== null && estA?.durationMinutes !== undefined
+        ? estA.durationMinutes * 60
+        : Infinity;
+  const rawTimeB =
+    estB?.durationSeconds !== null && estB?.durationSeconds !== undefined
+      ? estB.durationSeconds
+      : estB?.durationMinutes !== null && estB?.durationMinutes !== undefined
+        ? estB.durationMinutes * 60
+        : Infinity;
+
+  const timeA = Number.isFinite(rawTimeA) ? rawTimeA : Infinity;
+  const timeB = Number.isFinite(rawTimeB) ? rawTimeB : Infinity;
 
   if (timeA !== timeB) {
     if (!Number.isFinite(timeA)) return 1;
@@ -410,7 +415,7 @@ export function compareRestaurantsByTravelTime(
     return timeA - timeB;
   }
 
-  // Tie-break equal rounded minutes by shorter actual distance
+  // Tie-break equal exact duration by shorter exact distance
   return compareRestaurantsByDistance(a, b, estimatesById);
 }
 

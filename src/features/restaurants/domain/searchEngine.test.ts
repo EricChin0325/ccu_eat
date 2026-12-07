@@ -747,5 +747,52 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       );
       expect(byTime.map((r) => r.id)).toEqual(['fx-near', 'fx-mid', 'fx-far', 'fx-unreachable']);
     });
+
+    it('breaks ties on integer rounded minutes/meters using unrounded durationSeconds and exactDistanceMeters', () => {
+      const fasterExact = makeFixtureRestaurant({ id: 'fx-38s', name: '三十八秒店' });
+      const slowerExact = makeFixtureRestaurant({ id: 'fx-85s', name: '八十五秒店' });
+
+      // Both round to 1 minute (38s -> 1m, 85s -> 1m via Math.round(85/60)=1) and 140m
+      const estimates = {
+        'fx-38s': {
+          restaurantId: 'fx-38s',
+          mode: 'ebike' as const,
+          status: 'road_network' as const,
+          distanceMeters: 140,
+          exactDistanceMeters: 141.2,
+          durationMinutes: 1,
+          durationSeconds: 38,
+          straightLineMeters: 140,
+          basisLabel: '依道路路網計算',
+        },
+        'fx-85s': {
+          restaurantId: 'fx-85s',
+          mode: 'ebike' as const,
+          status: 'road_network' as const,
+          distanceMeters: 140,
+          exactDistanceMeters: 144.8,
+          durationMinutes: 1,
+          durationSeconds: 85,
+          straightLineMeters: 140,
+          basisLabel: '依道路路網計算',
+        },
+      };
+
+      const byTime = filterAndSortRestaurants(
+        [slowerExact, fasterExact],
+        { ...createDefaultSearchState(), sortBy: 'travel_time_asc' },
+        new Date('2026-12-03T12:00:00+08:00'),
+        estimates,
+      );
+      expect(byTime.map((r) => r.id)).toEqual(['fx-38s', 'fx-85s']);
+
+      const byDist = filterAndSortRestaurants(
+        [slowerExact, fasterExact],
+        { ...createDefaultSearchState(), sortBy: 'distance_asc' },
+        new Date('2026-12-03T12:00:00+08:00'),
+        estimates,
+      );
+      expect(byDist.map((r) => r.id)).toEqual(['fx-38s', 'fx-85s']);
+    });
   });
 });

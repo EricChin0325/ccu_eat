@@ -23,6 +23,7 @@ interface RestaurantListProps {
   warnings?: readonly string[];
   estimatesById?: Record<string, TravelEstimate>;
   originLabel?: string;
+  isCalculating?: boolean;
   /** Controls whether selecting an item scrolls the enclosing list container. Disabled in collapsed mobile map mode. */
   isVisible?: boolean;
   /** Shared live timestamp so opening badges stay aligned with the open-now filter. */
@@ -41,6 +42,7 @@ export function RestaurantList({
   warnings = [],
   estimatesById,
   originLabel,
+  isCalculating = false,
   isVisible = true,
   now,
   emptyDiagnostic = null,
@@ -148,12 +150,21 @@ export function RestaurantList({
       {estimatesById && originLabel && (
         <div
           data-testid="restaurant-list-origin-basis"
+          data-calculating={isCalculating ? 'true' : 'false'}
           className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
         >
           <span className="truncate">
             出發基準：<strong className="font-semibold text-ink">{originLabel}</strong>
           </span>
-          <span className="shrink-0 text-[10px] text-ink-muted">靜態路網參考</span>
+          <span
+            aria-live="polite"
+            className={cn(
+              'shrink-0 text-[10px]',
+              isCalculating ? 'font-medium text-brand' : 'text-ink-muted',
+            )}
+          >
+            {isCalculating ? '路網更新中…' : '靜態路網參考'}
+          </span>
         </div>
       )}
 

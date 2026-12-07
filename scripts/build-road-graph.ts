@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
 import {
   CampusRoutingOverlaySchema,
@@ -13,26 +14,26 @@ import {
 } from '../src/features/routing/constants.ts';
 import type { CampusRoutingOverlay, CompactRoadGraphData } from '../src/features/routing/types.ts';
 
-interface OsmNode {
+export interface OsmNode {
   id: string;
   lat: number;
   lon: number;
   tags: Record<string, string>;
 }
 
-interface OsmWay {
+export interface OsmWay {
   id: string;
   nds: string[];
   tags: Record<string, string>;
 }
 
-interface OsmRestriction {
+export interface OsmRestriction {
   id: string;
   members: Array<{ type: string; ref: string; role: string }>;
   tags: Record<string, string>;
 }
 
-interface OsmExtract {
+export interface OsmExtract {
   fetchedAt: string;
   source: string;
   license: string;
@@ -60,6 +61,25 @@ const EXCLUDED_HIGHWAYS = new Set([
   'corridor',
   'elevator',
 ]);
+
+function parseXmlAttrs(attrText: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  for (const m of attrText.matchAll(/([A-Za-z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    attrs[m[1]!] = m[2] ?? m[3] ?? '';
+  }
+  return attrs;
+}
+
+function parseXmlTags(innerXml: string): Record<string, string> {
+  const tags: Record<string, string> = {};
+  for (const m of innerXml.matchAll(/<tag\s+([^>]+?)\/?\s*>/g)) {
+    const attrs = parseXmlAttrs(m[1]!);
+    if (attrs.k !== undefined && attrs.v !== undefined) {
+      tags[attrs.k] = attrs.v;
+    }
+  }
+  return tags;
+}
 
 function haversineMeters(a: [number, number], b: [number, number]): number {
   const R = 6_371_000;
@@ -177,39 +197,39 @@ async function fetchOsmExtract(bbox: {
       }
       const xml = await res.text();
       for (const m of xml.matchAll(/<node\s+([^>]+?)(?:\/>|>([\s\S]*?)<\/node>)/g)) {
-        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        const attrs = parseXmlAttrs(m[1]!);
+        const id = attrs.id;
         if (!id || nodes.has(id)) continue;
-        const lat = Number(m[1]!.match(/lat="([^"]+)"/)?.[1]);
-        const lon = Number(m[1]!.match(/lon="([^"]+)"/)?.[1]);
-        const tags: Record<string, string> = {};
-        for (const tm of (m[2] ?? '').matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
-          tags[tm[1]!] = tm[2]!;
-        }
+        const lat = Number(attrs.lat);
+        const lon = Number(attrs.lon);
+        const tags = m[2] ? parseXmlTags(m[2]) : {};
         nodes.set(id, { id, lat, lon, tags });
       }
       for (const m of xml.matchAll(/<way\s+([^>]+?)>([\s\S]*?)<\/way>/g)) {
-        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        const attrs = parseXmlAttrs(m[1]!);
+        const id = attrs.id;
         if (!id || ways.has(id)) continue;
-        const nds = [...m[2]!.matchAll(/<nd\s+ref="(\d+)"\s*\/>/g)].map((x) => x[1]!);
-        const tags: Record<string, string> = {};
-        for (const tm of m[2]!.matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
-          tags[tm[1]!] = tm[2]!;
-        }
+        const nds = [...m[2]!.matchAll(/<nd\s+([^>]+?)\/?\s*>/g)]
+          .map((x) => parseXmlAttrs(x[1]!).ref)
+          .filter((ref): ref is string => Boolean(ref));
+        const tags = parseXmlTags(m[2]!);
         if (tags.highway) {
           ways.set(id, { id, nds, tags });
         }
       }
       for (const m of xml.matchAll(/<relation\s+([^>]+?)>([\s\S]*?)<\/relation>/g)) {
-        const id = m[1]!.match(/id="(\d+)"/)?.[1];
+        const attrs = parseXmlAttrs(m[1]!);
+        const id = attrs.id;
         if (!id || restrictions.has(id)) continue;
-        const members = [
-          ...m[2]!.matchAll(/<member\s+type="([^"]+)"\s+ref="(\d+)"\s+role="([^"]*)"\s*\/>/g),
-        ].map((x) => ({ type: x[1]!, ref: x[2]!, role: x[3]! }));
-        const tags: Record<string, string> = {};
-        for (const tm of m[2]!.matchAll(/<tag\s+k="([^"]+)"\s+v="([^"]+)"\s*\/>/g)) {
-          tags[tm[1]!] = tm[2]!;
-        }
-        if (tags.type === 'restriction') {
+        const members = [...m[2]!.matchAll(/<member\s+([^>]+?)\/?\s*>/g)]
+          .map((x) => parseXmlAttrs(x[1]!))
+          .filter((a) => Boolean(a.type && a.ref))
+          .map((a) => ({ type: a.type!, ref: a.ref!, role: a.role ?? '' }));
+        const tags = parseXmlTags(m[2]!);
+        const hasRestrictionTag =
+          tags.type === 'restriction' ||
+          Object.keys(tags).some((k) => k === 'restriction' || k.startsWith('restriction:'));
+        if (hasRestrictionTag) {
           restrictions.set(id, { id, members, tags });
         }
       }
@@ -232,7 +252,36 @@ async function fetchOsmExtract(bbox: {
   };
 }
 
-function compileRoadGraph(
+function resolveRestrictionModes(tags: Record<string, string>): {
+  typeTag: string | null;
+  appliesToModes: Array<'ebike' | 'scooter'>;
+} {
+  if (tags['restriction:motorcycle']) {
+    return { typeTag: tags['restriction:motorcycle'], appliesToModes: ['scooter'] };
+  }
+  if (tags['restriction:bicycle']) {
+    return { typeTag: tags['restriction:bicycle'], appliesToModes: ['ebike'] };
+  }
+  const typeTag = tags.restriction ?? null;
+  if (!typeTag) return { typeTag: null, appliesToModes: [] };
+
+  const exceptTokens = new Set(
+    (tags.except ?? '')
+      .split(';')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const modes: Array<'ebike' | 'scooter'> = [];
+  if (!exceptTokens.has('bicycle') && !exceptTokens.has('bicycles')) {
+    modes.push('ebike');
+  }
+  if (!exceptTokens.has('motorcycle') && !exceptTokens.has('motor_vehicle')) {
+    modes.push('scooter');
+  }
+  return { typeTag, appliesToModes: modes };
+}
+
+export function compileRoadGraph(
   extract: OsmExtract,
   overlay: CampusRoutingOverlay,
 ): CompactRoadGraphData {
@@ -260,7 +309,7 @@ function compileRoadGraph(
   }
 
   const edges: Array<[number, number, number, number, number]> = [];
-  const wayEdgesByWayId = new Map<string, Array<{ u: number; v: number }>>();
+  const wayEdgesByWayId = new Map<string, Array<{ edgeIdx: number; u: number; v: number }>>();
 
   for (const w of extract.ways) {
     const t = w.tags;
@@ -273,7 +322,7 @@ function compileRoadGraph(
       hw,
     );
 
-    const waySegments: Array<{ u: number; v: number }> = [];
+    const waySegments: Array<{ edgeIdx: number; u: number; v: number }> = [];
 
     for (let i = 0; i < w.nds.length - 1; i++) {
       const id1 = w.nds[i]!;
@@ -290,6 +339,7 @@ function compileRoadGraph(
       let flags = 0;
       if (inCampus) flags |= EDGE_FLAG.IS_CAMPUS;
       if (hw === 'steps') flags |= EDGE_FLAG.IS_STAIRS;
+      if (isPrivateOrNo) flags |= EDGE_FLAG.IS_PRIVATE_OR_BLOCKED;
 
       // 1. Walking legality
       const walkWayOk =
@@ -340,7 +390,6 @@ function compileRoadGraph(
         if (!onewayFwd) flags |= EDGE_FLAG.SCOOTER_BWD;
       }
 
-      // Keep segment if at least one mode can legally traverse it
       const modeMask =
         EDGE_FLAG.WALK_FWD |
         EDGE_FLAG.WALK_BWD |
@@ -351,13 +400,15 @@ function compileRoadGraph(
         EDGE_FLAG.SCOOTER_FWD |
         EDGE_FLAG.SCOOTER_BWD;
 
-      if ((flags & modeMask) === 0) continue;
+      // Retain private/blocked segments with IS_PRIVATE_OR_BLOCKED so snapping detects private territory cleanly
+      if ((flags & modeMask) === 0 && !(flags & EDGE_FLAG.IS_PRIVATE_OR_BLOCKED)) continue;
 
       const u = getCompactNodeIdx(n1);
       const v = getCompactNodeIdx(n2);
       if (u === v) continue;
+      const edgeIdx = edges.length;
       edges.push([u, v, distDm, flags, tier]);
-      waySegments.push({ u, v });
+      waySegments.push({ edgeIdx, u, v });
     }
 
     if (waySegments.length > 0) {
@@ -365,30 +416,74 @@ function compileRoadGraph(
     }
   }
 
-  // Parse any complete turn restrictions (from way -> via node -> to way)
+  // Parse all complete turn restrictions (from way -> via node -> to way) with mode applicability
   const restrictions: NonNullable<CompactRoadGraphData['restrictions']> = [];
+  const skippedIds: string[] = [];
+
   for (const rel of extract.restrictions) {
-    const typeTag = rel.tags.restriction;
-    if (!typeTag) continue;
-    const fromWayRef = rel.members.find((m) => m.role === 'from' && m.type === 'way')?.ref;
-    const toWayRef = rel.members.find((m) => m.role === 'to' && m.type === 'way')?.ref;
+    const { typeTag, appliesToModes } = resolveRestrictionModes(rel.tags);
+    if (!typeTag || appliesToModes.length === 0) {
+      skippedIds.push(rel.id);
+      continue;
+    }
+    const fromWayRefs = rel.members
+      .filter((m) => m.role === 'from' && m.type === 'way')
+      .map((m) => m.ref);
+    const toWayRefs = rel.members
+      .filter((m) => m.role === 'to' && m.type === 'way')
+      .map((m) => m.ref);
     const viaNodeRef = rel.members.find((m) => m.role === 'via' && m.type === 'node')?.ref;
-    if (!fromWayRef || !toWayRef || !viaNodeRef) continue;
+    if (fromWayRefs.length === 0 || toWayRefs.length === 0 || !viaNodeRef) {
+      skippedIds.push(rel.id);
+      continue;
+    }
     const viaIdx = compactNodeIdxByOsmId.get(viaNodeRef);
-    const fromSegs = wayEdgesByWayId.get(fromWayRef);
-    const toSegs = wayEdgesByWayId.get(toWayRef);
-    if (viaIdx === undefined || !fromSegs || !toSegs) continue;
+    if (viaIdx === undefined) {
+      skippedIds.push(rel.id);
+      continue;
+    }
 
-    const fromSeg = fromSegs.find((s) => s.u === viaIdx || s.v === viaIdx);
-    const toSeg = toSegs.find((s) => s.u === viaIdx || s.v === viaIdx);
-    if (!fromSeg || !toSeg) continue;
+    const kind = typeTag.startsWith('no_')
+      ? ('no_turn' as const)
+      : typeTag.startsWith('only_')
+        ? ('only_turn' as const)
+        : null;
+    if (!kind) {
+      skippedIds.push(rel.id);
+      continue;
+    }
 
-    const fromNode = fromSeg.u === viaIdx ? fromSeg.v : fromSeg.u;
-    const toNode = toSeg.u === viaIdx ? toSeg.v : toSeg.u;
-    if (typeTag.startsWith('no_')) {
-      restrictions.push({ viaNode: viaIdx, fromNode, toNode, kind: 'no_turn' });
-    } else if (typeTag.startsWith('only_')) {
-      restrictions.push({ viaNode: viaIdx, fromNode, toNode, kind: 'only_turn' });
+    let matchedAny = false;
+    for (const fromWayRef of fromWayRefs) {
+      const fromSegs = wayEdgesByWayId.get(fromWayRef);
+      if (!fromSegs) continue;
+      for (const fromSeg of fromSegs) {
+        if (fromSeg.u !== viaIdx && fromSeg.v !== viaIdx) continue;
+        const fromNode = fromSeg.u === viaIdx ? fromSeg.v : fromSeg.u;
+
+        for (const toWayRef of toWayRefs) {
+          const toSegs = wayEdgesByWayId.get(toWayRef);
+          if (!toSegs) continue;
+          for (const toSeg of toSegs) {
+            if (toSeg.u !== viaIdx && toSeg.v !== viaIdx) continue;
+            const toNode = toSeg.u === viaIdx ? toSeg.v : toSeg.u;
+            restrictions.push({
+              viaNode: viaIdx,
+              fromNode,
+              toNode,
+              kind,
+              fromEdgeIdx: fromSeg.edgeIdx,
+              toEdgeIdx: toSeg.edgeIdx,
+              appliesToModes,
+            });
+            matchedAny = true;
+          }
+        }
+      }
+    }
+
+    if (!matchedAny) {
+      skippedIds.push(rel.id);
     }
   }
 
@@ -405,6 +500,14 @@ function compileRoadGraph(
       coordScaleMeters: 0.1,
       nodeCount: nodesFlat.length / 2,
       edgeCount: edges.length,
+      restrictionDiagnostics: {
+        rawRelationCount: extract.restrictions.length,
+        validCompiledCount: restrictions.length,
+        note:
+          skippedIds.length > 0
+            ? `Skipped ${skippedIds.length} incomplete/non-matching OSM restriction relation(s): ${skippedIds.join(', ')}`
+            : 'All extracted OSM turn restrictions compiled cleanly.',
+      },
     },
     nodes: nodesFlat,
     edges,
@@ -437,11 +540,18 @@ async function main() {
   const gzipBytes = zlib.gzipSync(serialized).length;
   const brotliBytes = zlib.brotliCompressSync(serialized).length;
   console.log(
-    `Compiled ${OUTPUT_PATH}: ${graph.metadata.nodeCount} nodes, ${graph.metadata.edgeCount} segments | raw=${(serialized.length / 1024).toFixed(1)} KB | gzip=${(gzipBytes / 1024).toFixed(1)} KB | brotli=${(brotliBytes / 1024).toFixed(1)} KB`,
+    `Compiled ${OUTPUT_PATH}: ${graph.metadata.nodeCount} nodes, ${graph.metadata.edgeCount} segments | restrictions=${graph.restrictions?.length ?? 0}/${graph.metadata.restrictionDiagnostics?.rawRelationCount ?? 0} | raw=${(serialized.length / 1024).toFixed(1)} KB | gzip=${(gzipBytes / 1024).toFixed(1)} KB | brotli=${(brotliBytes / 1024).toFixed(1)} KB`,
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isEntrypoint =
+  typeof process !== 'undefined' &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

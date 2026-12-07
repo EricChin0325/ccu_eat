@@ -79,6 +79,13 @@ export const CompactRoadGraphSchema = z.object({
     coordScaleMeters: z.number().positive(),
     nodeCount: z.number().int().positive(),
     edgeCount: z.number().int().positive(),
+    restrictionDiagnostics: z
+      .object({
+        rawRelationCount: z.number().int().nonnegative(),
+        validCompiledCount: z.number().int().nonnegative(),
+        note: z.string().optional(),
+      })
+      .optional(),
   }),
   nodes: z.array(z.number().int()),
   edges: z.array(
@@ -97,6 +104,9 @@ export const CompactRoadGraphSchema = z.object({
         fromNode: z.number().int(),
         toNode: z.number().int(),
         kind: z.enum(['no_turn', 'only_turn']),
+        fromEdgeIdx: z.number().int().nonnegative().optional(),
+        toEdgeIdx: z.number().int().nonnegative().optional(),
+        appliesToModes: z.array(z.enum(['ebike', 'scooter'])).optional(),
       }),
     )
     .optional(),

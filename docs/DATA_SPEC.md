@@ -297,12 +297,12 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 2. **校園交通規則疊加層（`data/campus-routing-overlay.json`，`CampusRoutingOverlaySchema`）**：
    - **`serviceArea`**：定義原始 OSM 邊界框（`west: 120.418, south: 23.532, east: 120.502, north: 23.582`）、校門口參考中心點與 `maxServiceRadiusMeters: 6500`；超出範圍時誠實標示直線參考並由使用者決定是否切換回校門口。
    - **`campusInteriorPolygon`**：界定中正校內禁止機車行駛區域（僅供步行及合規電動自行車牽行／指定車道評估）。
-   - **`motorcycleParkingLots`（4 座已查證外圍停車場）**：含 `大門口東側`（X/Y 證）、`學士班宿舍`（限 X 證，位於校區西側）、`西南側門`（X/Y/Z 證）、`東側門`（X/Y/Z 證），各自獨立記錄機車入口（`scooterAccessPoint`）與校內步行接駁出口（`walkAccessPoint`）。
-   - **`modelParameters`**：明確標註 `isCalibratedFieldTiming: false`，區分道路幾何距離、模型基準假設速度（步行 `4.5 km/h`、電動自行車外圍 `15 km/h`／校內車道 `12 km/h`／紅磚道牽行 `4.5 km/h`、機車幹道/支道均速與外圍停取車緩衝秒數）與尚未取得之實測行車秒數。
+   - **`motorcycleParkingLots`（4 座已查證外圍停車場）**：含 `大門口東側`（X/Y 證）、`學士班宿舍`（限 X 證，位於校區西側）、`西南側門`（X/Y/Z 證）、`東側門`（X/Y/Z 證），各自獨立記錄機車入口（`scooterAccessPoint`）與校內步行接駁出口（`walkAccessPoint`），並於計算步行接駁段時納入出口至機車區之場內接駁距離。未指定特定停車場（`auto_nearest_reference`）時，僅能以 X/Y/Z 全車證通用場站作參考並明確標示車證資格未確認（`isPermitTierUnconfirmed: true`），不得擅自假設限 X 證或 X/Y 證場站可用。
+   - **`modelParameters`**：明確標註 `isCalibratedFieldTiming: false`，區分道路幾何距離、模型基準假設速度（步行 `4.5 km/h`、`walkingStepsFactor: 0.7`；電動自行車外圍 `20 km/h`／校內慢車道 `15 km/h`／紅磚道牽行 `4.5 km/h`；機車幹道 `35`／支道 `30`／巷弄 `22 km/h`；外圍停取車緩衝各 `60` 秒；無路網粗估繞行係數 `1.25`）與尚未取得之實測行車秒數。
 3. **預建置靜態路網產物（`public/routing/ccu-road-graph.v1.json`，`CompactRoadGraphSchema`）**：
-   - 由 `pnpm build:routing` 自 `data/routing/osm-highway-extract.json` 建置，並納入 `pnpm validate:data` 驗證清單；節點採相對於 `metadata.origin` 之分米整數座標，保留道路分類、通行權限（行人／電動車騎行／電動車牽行／機車雙向）、轉向限制（`restrictions`）與來源授權署名（`© OpenStreetMap contributors`, ODbL）。
-4. **使用者隱私不寫盤保證**：
-   - 使用者 GPS 座標、定位精度與地圖點選之自訂出發點僅存於記憶體 `travelSessionStore`，嚴禁寫入 `LocalStorage`、`IndexedDB` 或在未經明示勾選下傳送至 Google Maps。
+   - 由 `pnpm build:routing` 自 `data/routing/osm-highway-extract.json` 建置，並納入 `pnpm validate:data` 驗證清單；節點採相對於 `metadata.origin` 之分米整數座標，保留道路分類、通行權限（行人／電動車騎行／電動車牽行／機車雙向／私人與封閉路段衝突標記 `IS_PRIVATE_OR_BLOCKED`）、邊狀態轉向限制（`restrictions` 與 `restrictionDiagnostics`）與來源授權署名（`© OpenStreetMap contributors`, ODbL）。
+4. **使用者隱私不寫盤與圖磚邊界誠實揭露**：
+   - 使用者 GPS 座標、定位精度與地圖點選之自訂出發點僅存於記憶體 `travelSessionStore`，嚴禁寫入 `LocalStorage`、`IndexedDB` 或在未經明示勾選下傳送至 Google Maps；同時介面誠實揭露瀏覽底圖時仍會向 OpenFreeMap 請求可視範圍底圖圖磚（僅涉及地圖視窗而非個人精確路線規劃請求）。
 
 
 

@@ -69,6 +69,7 @@ function createInitialState(): TravelSessionState {
 // Strictly in-memory session state: NEVER persisted to LocalStorage, IndexedDB, or Analytics
 let sessionState: TravelSessionState = createInitialState();
 let calcSeq = 0;
+let originRequestSeq = 0;
 let lastTargetsKey = '';
 let cachedTargets: Array<{ id: string; coordinates: Coordinates }> = [];
 const listeners = new Set<() => void>();
@@ -169,6 +170,7 @@ export function setScooterParkingId(parkingId: ScooterParkingId): void {
 }
 
 export function selectLandmarkOrigin(landmark: Landmark): void {
+  originRequestSeq += 1;
   const nextOrigin: OriginState = {
     kind: 'landmark',
     landmarkId: landmark.id,
@@ -184,13 +186,18 @@ export function selectLandmarkOrigin(landmark: Landmark): void {
     isOutOfServiceArea: !within,
     outOfAreaDismissed: false,
     gpsStatus:
-      prev.gpsStatus === 'active' || prev.gpsStatus === 'low_accuracy' ? 'idle' : prev.gpsStatus,
+      prev.gpsStatus === 'locating' ||
+      prev.gpsStatus === 'active' ||
+      prev.gpsStatus === 'low_accuracy'
+        ? 'idle'
+        : prev.gpsStatus,
     gpsMessage: null,
   }));
   void triggerRecompute();
 }
 
 export function selectDefaultGateOrigin(): void {
+  originRequestSeq += 1;
   const def = getDefaultLandmarkOrigin();
   setState((prev) => ({
     ...prev,
@@ -209,6 +216,7 @@ export function setMapPickOriginMode(active: boolean): void {
 }
 
 export function selectManualMapOrigin(coordinates: Coordinates): void {
+  originRequestSeq += 1;
   const overlay = loadCampusRoutingOverlay();
   const within = isWithinRoutingServiceArea(coordinates, overlay);
   const nextOrigin: OriginState = {
@@ -226,7 +234,11 @@ export function selectManualMapOrigin(coordinates: Coordinates): void {
     isOutOfServiceArea: !within,
     outOfAreaDismissed: false,
     gpsStatus:
-      prev.gpsStatus === 'active' || prev.gpsStatus === 'low_accuracy' ? 'idle' : prev.gpsStatus,
+      prev.gpsStatus === 'locating' ||
+      prev.gpsStatus === 'active' ||
+      prev.gpsStatus === 'low_accuracy'
+        ? 'idle'
+        : prev.gpsStatus,
     gpsMessage: null,
   }));
   void triggerRecompute();
@@ -242,6 +254,7 @@ export function clearGpsNotice(): void {
 
 export function requestUserGpsLocation(): void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    originRequestSeq += 1;
     setState((prev) => ({
       ...prev,
       gpsStatus: 'unsupported',
@@ -249,6 +262,8 @@ export function requestUserGpsLocation(): void {
     }));
     return;
   }
+
+  const gpsSeq = ++originRequestSeq;
 
   setState((prev) => ({
     ...prev,
@@ -259,6 +274,9 @@ export function requestUserGpsLocation(): void {
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      // Ignore stale GPS resolution if user switched to a manual origin before GPS resolved
+      if (gpsSeq !== originRequestSeq) return;
+
       const coords: Coordinates = {
         lng: pos.coords.longitude,
         lat: pos.coords.latitude,
@@ -289,6 +307,9 @@ export function requestUserGpsLocation(): void {
       void triggerRecompute();
     },
     (err) => {
+      // Ignore stale GPS failure if user already switched origin manually
+      if (gpsSeq !== originRequestSeq) return;
+
       // Preserve existing valid origin on any GPS failure!
       let nextStatus: GpsLocationStatus = 'unavailable';
       let msg = '無法取得目前位置，已維持原出發點計算；您可改選校園常用地點或在地圖點選。';
@@ -315,6 +336,7 @@ export function requestUserGpsLocation(): void {
 
 export function resetTravelSessionStore(): void {
   calcSeq += 1;
+  originRequestSeq += 1;
   lastTargetsKey = '';
   cachedTargets = [];
   routingClient.resetForRetry();
