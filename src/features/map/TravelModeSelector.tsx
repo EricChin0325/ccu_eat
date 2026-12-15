@@ -9,6 +9,7 @@ interface TravelModeSelectorProps {
   mode: TravelMode;
   scooterParkingId: ScooterParkingId;
   isOpen: boolean;
+  maxMenuHeightPx?: number;
   onToggleOpen: () => void;
   onClose: () => void;
   onSelectMode: (mode: TravelMode) => void;
@@ -50,12 +51,13 @@ function ModeIcon({ mode, className }: { mode: TravelMode; className?: string })
 /**
  * Compact top-right travel mode dropdown horizontally aligned with the top-left CampusZoneNavigator (Scheme B).
  * Displays only the active mode when collapsed; expands to show 3 travel modes, campus rule hints,
- * and integrated scooter parking lot selection.
+ * and integrated scooter parking lot selection within a bounded scrollable popover.
  */
 export function TravelModeSelector({
   mode,
   scooterParkingId,
   isOpen,
+  maxMenuHeightPx = 420,
   onToggleOpen,
   onClose,
   onSelectMode,
@@ -120,19 +122,22 @@ export function TravelModeSelector({
         />
       </button>
 
-      {/* Expanded Dropdown */}
+      {/* Expanded Dropdown (bounded above mobile bottom sheet with smooth touch/wheel scrolling) */}
       {isOpen && (
         <div
           role="menu"
           aria-label="選擇交通方式與校園規則"
           data-testid="travel-mode-menu"
-          className="glass-surface mt-1.5 w-[280px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+          style={{ maxHeight: `${Math.max(160, maxMenuHeightPx)}px` }}
+          className="glass-popover mt-1.5 w-[280px] max-w-[calc(100vw-24px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
         >
           <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">
             交通方式（依合法道路計算）
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-0.5">
             {MODE_OPTIONS.map((opt) => {
               const isSelected = opt.id === mode;
               return (
@@ -149,7 +154,7 @@ export function TravelModeSelector({
                     }
                   }}
                   className={cn(
-                    'flex w-full cursor-pointer items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors',
+                    'flex w-full cursor-pointer items-start gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left transition-colors',
                     isSelected
                       ? 'bg-brand-soft text-brand'
                       : 'text-ink hover:bg-subtle/80 active:bg-subtle',

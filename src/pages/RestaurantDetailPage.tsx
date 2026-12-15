@@ -11,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  RefreshCw,
   Route,
   ShieldAlert,
   ShoppingBag,
@@ -26,7 +27,11 @@ import {
   TRAVEL_MODE_LABELS,
 } from '@/features/routing/formatters';
 import { routingClient } from '@/features/routing/routingClient';
-import { syncRoutingTargets, useTravelSession } from '@/features/routing/travelSessionStore';
+import {
+  retryRoadGraph,
+  syncRoutingTargets,
+  useTravelSession,
+} from '@/features/routing/travelSessionStore';
 import {
   formatPriceRange,
   getEffectiveMealRange,
@@ -453,9 +458,28 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       </div>
                     )}
 
-                    <p className="mt-2 text-[10.5px] text-ink-muted">
-                      依本地靜態路網與基準均速模型推估，非即時交通路況，僅供行前參考。
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <p
+                        className="text-[10.5px] text-ink-muted"
+                        data-testid="detail-travel-disclaimer"
+                      >
+                        {travelEstimate.status === 'rough_estimate' ||
+                        travelEstimate.status === 'straight_line_only'
+                          ? '目前未套用實際道路路網，僅依直線或曲折模型粗略推估，供行前參考。'
+                          : '依本地靜態路網與基準均速模型推估，非即時交通路況，僅供行前參考。'}
+                      </p>
+                      {travelSession.graphStatus === 'failed' && (
+                        <button
+                          type="button"
+                          onClick={retryRoadGraph}
+                          data-testid="detail-retry-road-graph-btn"
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-ink transition-colors hover:bg-subtle"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          <span>重試載入路網</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )
               )}

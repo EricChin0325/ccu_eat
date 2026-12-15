@@ -13,6 +13,7 @@ import {
   getTravelSessionSnapshot,
   requestUserGpsLocation,
   resetTravelSessionStore,
+  retryRoadGraph,
   selectDefaultGateOrigin,
   selectLandmarkOrigin,
   selectManualMapOrigin,
@@ -407,5 +408,403 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     const matching = getMatchingTravelEstimates(snap);
     expect(Object.keys(matching)).toHaveLength(15);
     expect(matching[dataset.restaurants[0]!.id]?.conditionKey).toBe(finalKey);
+  });
+
+  describe('GPS-01 & QA/UX regression matrix (G1–G6, Slow 4G mid-load switch, road-graph retry)', () => {
+    const mockPosition = (lat: number, lng: number, accuracy = 15): GeolocationPosition => ({
+      coords: {
+        latitude: lat,
+        longitude: lng,
+        accuracy,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+        toJSON: () => ({}),
+      },
+      timestamp: Date.now(),
+      toJSON: () => ({}),
+    });
+
+    const mockGeoError = (code: 1 | 2 | 3): GeolocationPositionError => ({
+      code,
+      message: code === 1 ? 'Denied' : code === 3 ? 'Timeout' : 'Unavailable',
+      PERMISSION_DENIED: 1,
+      POSITION_UNAVAILABLE: 2,
+      TIMEOUT: 3,
+    });
+
+    it('G1: entering map-pick while GPS is pending invalidates stale GPS success and preserves map-pick mode, origin, and estimates', async () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      syncRoutingTargets(dataset.restaurants);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      const beforeSnap = getTravelSessionSnapshot();
+      const firstId = dataset.restaurants[0]!.id;
+      const beforeEstimate = beforeSnap.estimatesById[firstId];
+      expect(beforeSnap.origin.label).toBe('中正大學校門口');
+
+      let capturedOk: PositionCallback | null = null;
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => {
+            capturedOk = ok;
+          },
+        },
+      });
+
+      requestUserGpsLocation();
+      expect(getTravelSessionSnapshot().gpsStatus).toBe('locating');
+
+      setMapPickOriginMode(true);
+      let snap = getTravelSessionSnapshot();
+      expect(snap.isPickingMapOrigin).toBe(true);
+      expect(snap.gpsStatus).toBe('idle');
+      expect(snap.gpsMessage).toBeNull();
+
+      // Delayed GPS returns a valid in-service coordinate (e.g., Library area)
+      capturedOk!(mockPosition(23.5628, 120.4748, 12));
+      await Promise.resolve();
+
+      snap = getTravelSessionSnapshot();
+      expect(snap.isPickingMapOrigin).toBe(true);
+      expect(snap.origin.kind).toBe('landmark');
+      expect(snap.origin.label).toBe('中正大學校門口');
+      expect(snap.gpsStatus).toBe('idle');
+      expect(snap.estimatesById[firstId]).toEqual(beforeEstimate);
+    });
+
+    it('G2: entering map-pick while GPS is pending ignores stale denied/timeout errors and still allows manual map drop', () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      for (const code of [1, 3] as const) {
+        resetTravelSessionStore();
+        syncRoutingTargets(dataset.restaurants);
+        let capturedErr: PositionErrorCallback | null = null;
+        Object.defineProperty(Navigator.prototype, 'geolocation', {
+          configurable: true,
+          value: {
+            getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) => {
+              capturedErr = err;
+            },
+          },
+        });
+
+        requestUserGpsLocation();
+        setMapPickOriginMode(true);
+        capturedErr!(mockGeoError(code));
+
+        let snap = getTravelSessionSnapshot();
+        expect(snap.isPickingMapOrigin).toBe(true);
+        expect(snap.gpsStatus).toBe('idle');
+        expect(snap.gpsMessage).toBeNull();
+
+        selectManualMapOrigin({ lng: 120.4732, lat: 23.5568 });
+        snap = getTravelSessionSnapshot();
+        expect(snap.isPickingMapOrigin).toBe(false);
+        expect(snap.origin.kind).toBe('manual_map');
+      }
+    });
+
+    it('G3: cancelling map-pick after superseding a pending GPS request returns to last confirmed origin and does NOT resurrect old GPS', () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      syncRoutingTargets(dataset.restaurants);
+      let capturedOk: PositionCallback | null = null;
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => {
+            capturedOk = ok;
+          },
+        },
+      });
+
+      requestUserGpsLocation();
+      setMapPickOriginMode(true);
+      setMapPickOriginMode(false);
+      capturedOk!(mockPosition(23.5628, 120.4748, 12));
+
+      const snap = getTravelSessionSnapshot();
+      expect(snap.isPickingMapOrigin).toBe(false);
+      expect(snap.origin.kind).toBe('landmark');
+      expect(snap.origin.label).toBe('中正大學校門口');
+      expect(snap.gpsStatus).toBe('idle');
+    });
+
+    it('G4: pending GPS overridden by manual drop, landmark selection, or default gate keeps each explicit origin intact', async () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+      const scenarios: Array<{
+        name: string;
+        action: () => void;
+        expectedKind: 'manual_map' | 'landmark';
+        expectedLabel: string;
+      }> = [
+        {
+          name: 'manual_map',
+          action: () => selectManualMapOrigin({ lng: 120.4735, lat: 23.5562 }),
+          expectedKind: 'manual_map',
+          expectedLabel: '地圖自訂起點',
+        },
+        {
+          name: 'landmark',
+          action: () => selectLandmarkOrigin(library),
+          expectedKind: 'landmark',
+          expectedLabel: library.name,
+        },
+        {
+          name: 'default_gate',
+          action: () => {
+            selectLandmarkOrigin(library);
+            selectDefaultGateOrigin();
+          },
+          expectedKind: 'landmark',
+          expectedLabel: '中正大學校門口',
+        },
+      ];
+
+      for (const s of scenarios) {
+        resetTravelSessionStore();
+        syncRoutingTargets(dataset.restaurants);
+        let capturedOk: PositionCallback | null = null;
+        Object.defineProperty(Navigator.prototype, 'geolocation', {
+          configurable: true,
+          value: {
+            getCurrentPosition: (ok: PositionCallback) => {
+              capturedOk = ok;
+            },
+          },
+        });
+
+        requestUserGpsLocation();
+        s.action();
+        capturedOk!(mockPosition(23.564, 120.475, 10));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        const snap = getTravelSessionSnapshot();
+        expect(snap.origin.kind, s.name).toBe(s.expectedKind);
+        expect(snap.origin.label, s.name).toBe(s.expectedLabel);
+        expect(snap.estimatesConditionKey, s.name).toBe(snap.conditionKey);
+      }
+    });
+
+    it('G5: GPS A -> map-pick -> explicit new GPS B -> B resolves first, A resolves second -> only B takes effect', async () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      syncRoutingTargets(dataset.restaurants);
+      const callbacks: PositionCallback[] = [];
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => {
+            callbacks.push(ok);
+          },
+        },
+      });
+
+      // Request A
+      requestUserGpsLocation();
+      // Enter manual map pick (supersedes A)
+      setMapPickOriginMode(true);
+      // User explicitly requests GPS again (B)
+      requestUserGpsLocation();
+      expect(callbacks).toHaveLength(2);
+      expect(getTravelSessionSnapshot().isPickingMapOrigin).toBe(false);
+      expect(getTravelSessionSnapshot().gpsStatus).toBe('locating');
+
+      // B resolves first (near Dachi)
+      callbacks[1]!(mockPosition(23.5558, 120.4728, 14));
+      await Promise.resolve();
+      // Stale A resolves second (near Library)
+      callbacks[0]!(mockPosition(23.563, 120.475, 10));
+      await Promise.resolve();
+
+      const snap = getTravelSessionSnapshot();
+      expect(snap.origin.kind).toBe('gps');
+      expect(snap.origin.coordinates.lat).toBeCloseTo(23.5558, 4);
+      expect(snap.origin.coordinates.lng).toBeCloseTo(120.4728, 4);
+      expect(snap.gpsStatus).toBe('active');
+      expect(snap.gpsMessage).toBeNull();
+    });
+
+    it('G6: handles normal GPS success, low-accuracy warning, timeout/denied preserving origin, and clean retry', () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+
+      syncRoutingTargets(dataset.restaurants);
+
+      // Low accuracy (> 150m)
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => ok(mockPosition(23.559, 120.472, 220)),
+        },
+      });
+      requestUserGpsLocation();
+      let snap = getTravelSessionSnapshot();
+      expect(snap.origin.kind).toBe('gps');
+      expect(snap.gpsStatus).toBe('low_accuracy');
+      expect(snap.gpsMessage).toContain('220');
+
+      // Timeout preserves existing origin
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) =>
+            err(mockGeoError(3)),
+        },
+      });
+      requestUserGpsLocation();
+      snap = getTravelSessionSnapshot();
+      expect(snap.gpsStatus).toBe('timeout');
+      expect(snap.gpsMessage).toContain('逾時');
+      expect(snap.origin.kind).toBe('gps');
+
+      // Retry succeeds with accurate GPS
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => ok(mockPosition(23.5588, 120.4721, 12)),
+        },
+      });
+      requestUserGpsLocation();
+      snap = getTravelSessionSnapshot();
+      expect(snap.gpsStatus).toBe('active');
+      expect(snap.gpsMessage).toBeNull();
+      expect(snap.origin.label).toBe('目前 GPS 位置');
+    });
+
+    it('Slow 4G cold switch & road-graph retry: mid-load switches never leak stale numbers and retry upgrades cleanly to road_network', async () => {
+      const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+      const resolvers: Array<
+        (val: Awaited<ReturnType<typeof routingClient.computeBatch>>) => void
+      > = [];
+
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        () =>
+          new Promise((res) => {
+            resolvers.push(res);
+          }),
+      );
+
+      syncRoutingTargets(dataset.restaurants);
+      // Cold load is still pending; user switches to Library + ebike mid-load
+      selectLandmarkOrigin(library);
+      setTravelMode('ebike');
+
+      let snap = getTravelSessionSnapshot();
+      expect(snap.graphStatus).toBe('loading');
+      expect(snap.isCalculating).toBe(true);
+      expect(snap.usedFallback).toBe(true);
+      expect(snap.estimatesConditionKey).toBe(snap.conditionKey);
+      const firstId = dataset.restaurants[0]!.id;
+      // Provisional rough estimate matches NEW condition (ebike from library), NOT old walking/gate!
+      expect(snap.estimatesById[firstId]?.mode).toBe('ebike');
+      expect(snap.estimatesById[firstId]?.status).toBe('rough_estimate');
+
+      // First (stale gate/walking) reply arrives -> must be discarded
+      resolvers[0]!({
+        estimates: computeFallbackTravelEstimates(
+          landmarks[0]!.coordinates,
+          'walking',
+          'auto_nearest_reference',
+          dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+        ),
+        graphStatus: 'ready',
+        usedFallback: false,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(getTravelSessionSnapshot().isCalculating).toBe(true);
+
+      // Latest reply fails (road graph fetch aborted) -> settles in failed fallback mode
+      resolvers[resolvers.length - 1]!({
+        estimates: computeFallbackTravelEstimates(
+          library.coordinates,
+          'ebike',
+          'auto_nearest_reference',
+          dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+        ),
+        graphStatus: 'failed',
+        usedFallback: true,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      snap = getTravelSessionSnapshot();
+      expect(snap.graphStatus).toBe('failed');
+      expect(snap.usedFallback).toBe(true);
+      expect(snap.origin.label).toBe(library.name);
+
+      // Now user clicks retryRoadGraph() -> recovers cleanly to real road_network without stale origin!
+      retryRoadGraph();
+      expect(getTravelSessionSnapshot().graphStatus).toBe('loading');
+      const recoveredEstimates = computeFallbackTravelEstimates(
+        library.coordinates,
+        'ebike',
+        'auto_nearest_reference',
+        dataset.restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates })),
+      );
+      recoveredEstimates[firstId] = {
+        ...recoveredEstimates[firstId]!,
+        status: 'road_network',
+        basisLabel: '依道路路網計算',
+      };
+      resolvers[resolvers.length - 1]!({
+        estimates: recoveredEstimates,
+        graphStatus: 'ready',
+        usedFallback: false,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      snap = getTravelSessionSnapshot();
+      expect(snap.graphStatus).toBe('ready');
+      expect(snap.usedFallback).toBe(false);
+      expect(snap.isCalculating).toBe(false);
+      expect(snap.origin.label).toBe(library.name);
+      expect(snap.estimatesById[firstId]?.status).toBe('road_network');
+    });
   });
 });

@@ -10,6 +10,7 @@ interface OriginControlButtonProps {
   isPickingMapOrigin: boolean;
   isOpen: boolean;
   isDesktop: boolean;
+  maxMenuHeightPx?: number;
   landmarks: readonly Landmark[];
   onToggleOpen: () => void;
   onClose: () => void;
@@ -23,6 +24,8 @@ interface OriginControlButtonProps {
  * - Never auto-requests GPS on page load.
  * - Offers explicit GPS trigger, verified campus landmarks, and manual map-click origin picking.
  * - Positioned dynamically above bottom inset / attribution on mobile, and below zoom +/- controls on desktop.
+ * - Popover anchors cleanly beside the trigger with viewport-bounded scrolling so GPS & map-pick remain
+ *   immediately visible and all landmarks stay reachable even on 375×667 (iPhone SE) split view.
  */
 export function OriginControlButton({
   origin,
@@ -30,6 +33,7 @@ export function OriginControlButton({
   isPickingMapOrigin,
   isOpen,
   isDesktop,
+  maxMenuHeightPx = 360,
   landmarks,
   onToggleOpen,
   onClose,
@@ -82,20 +86,28 @@ export function OriginControlButton({
             }
       }
       className={cn(
-        'pointer-events-auto absolute z-20 flex flex-col items-end',
+        'pointer-events-auto absolute flex flex-col items-end',
+        isOpen ? 'z-30' : 'z-20',
         !isDesktop &&
           'transition-[bottom] duration-[400ms] ease-[cubic-bezier(0.25,0.8,0.25,1)] motion-reduce:transition-none',
       )}
     >
-      {/* Expanded Origin Switcher Popover (opens upward cleanly) */}
+      {/* Expanded Origin Switcher Popover: anchored beside locate trigger with bounded vertical scroll */}
       {isOpen && (
         <div
           role="dialog"
           aria-label="設定出發位置"
           data-testid="origin-popover-menu"
-          className="glass-surface mb-2 w-[280px] max-w-[calc(100vw-20px)] overflow-hidden rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+          style={{
+            maxHeight: `${Math.max(180, maxMenuHeightPx)}px`,
+            right: '48px',
+            bottom: isDesktop ? '0px' : '-36px',
+          }}
+          className="glass-popover absolute w-[276px] max-w-[calc(100vw-68px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
         >
-          <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
+          <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
             <span className="text-[11px] font-semibold text-ink-muted">出發位置設定</span>
             <span
               data-testid="origin-current-badge"
@@ -112,9 +124,12 @@ export function OriginControlButton({
             </span>
           </div>
 
-          <div className="mb-1.5 rounded-[12px] bg-subtle/75 px-2.5 py-2 text-xs">
-            <p className="text-[10.5px] text-ink-muted">目前計算基準</p>
-            <p className="mt-0.5 font-semibold text-ink" data-testid="origin-current-label">
+          <div className="mb-1.5 rounded-[12px] bg-subtle/85 px-2.5 py-1.5 text-xs">
+            <p className="text-[10px] text-ink-muted">目前計算基準</p>
+            <p
+              className="mt-0.5 truncate font-semibold text-ink"
+              data-testid="origin-current-label"
+            >
               {origin.label}
             </p>
           </div>
@@ -132,7 +147,7 @@ export function OriginControlButton({
             <Crosshair className="h-4 w-4 shrink-0" />
             <div className="min-w-0 flex-1">
               <span>使用目前 GPS 位置</span>
-              <p className="mt-0.5 text-[10px] font-normal text-ink-secondary">
+              <p className="mt-0.5 text-[10px] leading-snug font-normal text-ink-secondary">
                 僅在本機記憶體計算路線（不存軌跡）；移動地圖會向 OpenFreeMap 請求可視範圍底圖圖磚
               </p>
             </div>
@@ -162,7 +177,7 @@ export function OriginControlButton({
             <div className="px-1.5 pb-1 text-[10.5px] font-semibold text-ink-muted">
               校園常用出發地點（已查證出入口）
             </div>
-            <div className="max-h-44 space-y-0.5 overflow-y-auto overscroll-contain">
+            <div className="space-y-0.5">
               {selectableLandmarks.map((lm) => {
                 const selected = origin.kind === 'landmark' && origin.landmarkId === lm.id;
                 return (

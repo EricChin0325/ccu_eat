@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { QuickPreviewCard } from '../restaurants/components/QuickPreviewCard';
 import { RestaurantList } from '../restaurants/components/RestaurantList';
 import {
@@ -61,13 +61,14 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
     expect(previewTravel).not.toHaveTextContent('453 m');
   });
 
-  it('renders fallback campus walk override honestly as 粗略估算（校內改計步行） in cards and quick preview', () => {
+  it('renders fallback campus walk override honestly as 粗略估算（校內改計步行） in cards and quick preview, plus honest 粗略估算模式 basis bar & retry button on graph failure', () => {
     const fb = computeFallbackTravelEstimates(
       library.coordinates,
       'scooter',
       'auto_nearest_reference',
       [{ id: louisa.id, coordinates: louisa.coordinates }],
     );
+    const onRetry = vi.fn();
 
     render(
       <MemoryRouter>
@@ -78,6 +79,9 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
           estimatesById={fb}
           originLabel={library.name}
           isCalculating={false}
+          usedFallback={true}
+          graphStatus="failed"
+          onRetryRoadGraph={onRetry}
         />
         <QuickPreviewCard
           restaurant={louisa}
@@ -88,6 +92,13 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
         />
       </MemoryRouter>,
     );
+
+    const basisBar = screen.getByTestId('restaurant-list-origin-basis');
+    expect(basisBar).toHaveTextContent('粗略估算模式');
+    expect(basisBar).not.toHaveTextContent('靜態路網參考');
+    const retryBtn = screen.getByTestId('retry-road-graph-btn');
+    fireEvent.click(retryBtn);
+    expect(onRetry).toHaveBeenCalledTimes(1);
 
     expect(screen.getByTestId(`restaurant-card-travel-${louisa.id}`)).toHaveTextContent(
       '粗略估算（校內改計步行）',

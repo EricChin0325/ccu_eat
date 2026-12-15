@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, RotateCcw, Route, SearchX } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, RefreshCw, RotateCcw, Route, SearchX } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
+import type { RoadGraphStatus } from '@/features/routing/routingClient';
 import type { TravelEstimate } from '@/features/routing/types';
 import {
   formatRestaurantPrice,
@@ -24,6 +25,9 @@ interface RestaurantListProps {
   estimatesById?: Record<string, TravelEstimate>;
   originLabel?: string;
   isCalculating?: boolean;
+  usedFallback?: boolean;
+  graphStatus?: RoadGraphStatus;
+  onRetryRoadGraph?: () => void;
   /** Controls whether selecting an item scrolls the enclosing list container. Disabled in collapsed mobile map mode. */
   isVisible?: boolean;
   /** Shared live timestamp so opening badges stay aligned with the open-now filter. */
@@ -43,6 +47,9 @@ export function RestaurantList({
   estimatesById,
   originLabel,
   isCalculating = false,
+  usedFallback = false,
+  graphStatus,
+  onRetryRoadGraph,
   isVisible = true,
   now,
   emptyDiagnostic = null,
@@ -151,6 +158,8 @@ export function RestaurantList({
         <div
           data-testid="restaurant-list-origin-basis"
           data-calculating={isCalculating ? 'true' : 'false'}
+          data-fallback={usedFallback ? 'true' : 'false'}
+          data-graph-status={graphStatus ?? 'idle'}
           className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
         >
           <span className="truncate">
@@ -158,12 +167,30 @@ export function RestaurantList({
           </span>
           <span
             aria-live="polite"
-            className={cn(
-              'shrink-0 text-[10px]',
-              isCalculating ? 'font-medium text-brand' : 'text-ink-muted',
-            )}
+            className="inline-flex shrink-0 items-center gap-1.5 text-[10px]"
           >
-            {isCalculating ? '路網更新中…' : '靜態路網參考'}
+            {isCalculating ? (
+              <span className="font-medium text-brand">
+                {graphStatus === 'loading' ? '路網載入中…' : '路網更新中…'}
+              </span>
+            ) : graphStatus === 'failed' || usedFallback ? (
+              <>
+                <span className="font-medium text-warning">粗略估算模式</span>
+                {graphStatus === 'failed' && onRetryRoadGraph && (
+                  <button
+                    type="button"
+                    onClick={onRetryRoadGraph}
+                    data-testid="retry-road-graph-btn"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-line bg-elevated px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:bg-subtle"
+                  >
+                    <RefreshCw className="h-2.5 w-2.5" />
+                    <span>重試路網</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="text-ink-muted">靜態路網參考</span>
+            )}
           </span>
         </div>
       )}

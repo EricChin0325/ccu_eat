@@ -119,7 +119,7 @@ export function CampusZoneNavigator({
           role="menu"
           aria-label="中正大學周邊生活圈快速移動"
           data-testid="zone-dropdown-menu"
-          className="glass-surface mt-1 w-full min-w-[148px] overflow-hidden rounded-t-[6px] rounded-b-[16px] border border-line p-1 shadow-[var(--shadow-md)]"
+          className="glass-popover mt-1 w-full min-w-[148px] overflow-hidden rounded-t-[6px] rounded-b-[16px] border border-line p-1 shadow-[var(--shadow-md)]"
         >
           {diningZones.map((zone) => {
             const isSelected = zone.zoneId === activeZoneId;

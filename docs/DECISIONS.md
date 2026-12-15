@@ -248,7 +248,7 @@
 ---
 
 ## ADR-019：預建置在地靜態路網、校園交通規則疊加層與無追蹤出發點架構（Task 004）
-- **狀態**：`[第二次獨立審查修正完成，待工程複審]`
+- **狀態**：`[第三次工程複審與 QA/UX 修正完成，待最終複審]`
 - **背景**：在零持續營運成本、保留 MapLibre/OpenFreeMap 與既有 UI 體驗的前提下，提供中正大學學生依出發位置與步行／電動自行車／機車三種交通方式查看真實道路距離與時間估算，並嚴格遵守校內車輛管制與隱私不寫盤規定。
 - **決策**：
   1. **原始 OSM 道路萃取與靜態壓縮路網（[`scripts/build-road-graph.ts`](../scripts/build-road-graph.ts)）**：
@@ -260,11 +260,14 @@
      - **機車**：嚴禁進入校內（校外幹道 `35`／支道 `30`／巷弄 `22 km/h`，停取車緩衝各 `60` 秒），納入 4 座外圍停車場出入口與場內接駁距離；降級估算同步尊重指定停車場，校內步行覆寫誠實標示為 `rough_estimate`（`粗略估算（校內改計步行）`），`auto` 未指定車證時僅採 `X/Y/Z` 通用場站並標示資格未確認。
   3. **Web Worker 隔離與 WebKit 導覽卸載實證處理（[`routing.worker.ts`](../src/features/routing/routing.worker.ts)、[`routingClient.ts`](../src/features/routing/routingClient.ts)、[`RestaurantDetailPage.tsx`](../src/pages/RestaurantDetailPage.tsx)）**：
      - 使用獨立 ESM 模組 Worker 執行圖建置與邊狀態 Dijkstra；主執行緒搭配 `beforeunload` / `pagehide` `AbortController` 與 Worker `terminate()`。保留經 Playwright WebKit `--repeat-each=5` 實測支持之詳情頁冷啟動 `600ms` 穩定延遲，避免快速重整觸發 `due to access control checks` 子資源中斷錯誤。
-  4. **預設基準、條件一致性契約、主動 GPS 競態防護與隱私揭露（[`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts)）**：
-     - 預設基準「中正大學校門口」，首頁不自動要求 GPS；以 `conditionKey` 與 `estimatesConditionKey` 綁定每筆計算結果，切換起點／運具／停車場時即時隔離過時數據並於清單／快速預覽／詳情頁／排序同步顯示更新狀態；以 `originRequestSeq` 阻斷延遲 GPS 回呼覆蓋較新人為起點，零 `LocalStorage`/`IndexedDB` 寫入，並如實告知底圖圖磚會向 OpenFreeMap 請求可視範圍視窗。
-  5. **UI 配置（Scheme B）**：
+  4. **預設基準、條件一致性契約、GPS-01 最後明確操作優先、降級重試與隱私揭露（[`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts)）**：
+     - 預設基準「中正大學校門口」，首頁不自動要求 GPS；以 `conditionKey` 與 `estimatesConditionKey` 綁定每筆計算結果，切換起點／運具／停車場（含 Slow 4G 冷啟動期間）即時隔離過時數據並於清單／快速預覽／詳情頁／排序同步顯示更新狀態。
+     - **GPS-01 語意**：採「最後一次明確操作優先」，進入地圖點選模式（`setMapPickOriginMode(true)`）即遞增 `originRequestSeq` 使等待中的 GPS 回呼失效並結束定位中提示，同時於 [`CampusMap.tsx`](../src/features/map/CampusMap.tsx) 加入 `!isPickingMapOriginRef.current` 防護避免相機跳移；取消選點僅關閉選點模式、回到最後已確認起點，不復活先前遭取代之 GPS 請求。
+     - **路網降級誠實呈現與復原**：路網載入失敗時，清單基準列顯示「`粗略估算模式`」＋「`重試路網`」按鈕，詳情頁註腳同步改示非實際路網聲明＋「`重試載入路網`」按鈕，並於瀏覽器 `online` 事件自動重試；零 `LocalStorage`/`IndexedDB` 寫入，並如實告知底圖圖磚會向 OpenFreeMap 請求可視範圍視窗。
+  5. **UI 配置（Scheme B）與小螢幕浮層可達性**：
      - 地圖左上保留生活圈選單，右上同一水平線配置精簡 [`TravelModeSelector.tsx`](../src/features/map/TravelModeSelector.tsx)；定位元件 [`OriginControlButton.tsx`](../src/features/map/OriginControlButton.tsx) 置於右下角（電腦版縮放 `+/-` 上移至其上方）；完整篩選面板提供 `距離最近` 與 `時間最短` 排序。
-- **驗證結果**：Vitest **165/165** 全部通過（含 3 項合成反例與 315 組全矩陣）｜Playwright E2E（Chromium + WebKit）**34/34 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動，待工程複審。
+     - 依地圖實際可視高度動態計算 `maxMenuHeightPx`，確保 iPhone SE（`375×667`）與 iPhone 16（`393×852`）在 `split` 模式下 GPS、地圖選點、全部地標與機車停車場皆可完整捲動觸達、不誤拖底圖且開啟浮層動態提升 `z-30` 避免與右下定位鈕重疊；以 `@layer components` `.glass-popover`（98% 混色＋`blur(20px)`）修正底圖文字透字問題，並隱藏原生 `input[type='search']` 清除鈕以維持單一清除控制。
+- **驗證結果**：Vitest **172/172** 全部通過（含 G1–G6、Slow 4G 中途切換、路網重試、3 項合成反例與 315 組全矩陣）｜Playwright E2E（Chromium + WebKit）**40/40 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動，待最終工程複審。
 
 
 

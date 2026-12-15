@@ -53,6 +53,7 @@ import {
   dismissOutOfAreaPrompt,
   getMatchingTravelEstimates,
   requestUserGpsLocation,
+  retryRoadGraph,
   selectDefaultGateOrigin,
   selectLandmarkOrigin,
   selectManualMapOrigin,
@@ -588,6 +589,9 @@ export function HomePage({ theme }: HomePageProps) {
               estimatesById={validEstimatesById}
               originLabel={travelSession.origin.label}
               isCalculating={isTravelUpdating}
+              usedFallback={travelSession.usedFallback}
+              graphStatus={travelSession.graphStatus}
+              onRetryRoadGraph={retryRoadGraph}
               isVisible={viewMode !== 'map' && !isSheetTemporarilyHidden}
               now={nowTick}
               emptyDiagnostic={emptyDiagnostic}
@@ -685,6 +689,9 @@ export function HomePage({ theme }: HomePageProps) {
                 estimatesById={validEstimatesById}
                 originLabel={travelSession.origin.label}
                 isCalculating={isTravelUpdating}
+                usedFallback={travelSession.usedFallback}
+                graphStatus={travelSession.graphStatus}
+                onRetryRoadGraph={retryRoadGraph}
                 isVisible
                 now={nowTick}
                 emptyDiagnostic={emptyDiagnostic}

@@ -150,9 +150,10 @@ async function triggerRecompute(): Promise<void> {
   const { origin, travelMode, scooterParkingId, conditionKey } = sessionState;
   const hasWarmGraph = routingClient.hasCachedGraph();
 
-  // Only show immediate synchronous rough estimates on cold initial load before the Worker graph
-  // is ready — and tag them with the CURRENT conditionKey. On subsequent condition switches,
-  // invalidate stale estimates immediately (`{}`) so old results never impersonate new conditions.
+  // During cold Slow 4G initial load (before graph is ready), immediately compute honest
+  // rough estimates stamped with the CURRENT conditionKey so users never see stale numbers
+  // and never wait blankly for 5+ seconds. Once the graph is warm, invalidate stale estimates
+  // immediately while the ~20-50ms Worker recalculation runs.
   setState((prev) => {
     const canKeepMatching = prev.estimatesConditionKey === conditionKey;
     if (canKeepMatching && Object.keys(prev.estimatesById).length > 0) {
@@ -210,7 +211,28 @@ async function triggerRecompute(): Promise<void> {
   }));
 }
 
+let onlineListenerBound = false;
+function bindOnlineRecoveryListener(): void {
+  if (onlineListenerBound || typeof window === 'undefined') return;
+  onlineListenerBound = true;
+  window.addEventListener('online', () => {
+    if (sessionState.graphStatus === 'failed' && cachedTargets.length > 0) {
+      retryRoadGraph();
+    }
+  });
+}
+
+export function retryRoadGraph(): void {
+  routingClient.resetForRetry();
+  setState((prev) => ({
+    ...prev,
+    graphStatus: 'loading',
+  }));
+  void triggerRecompute();
+}
+
 export function syncRoutingTargets(restaurants: readonly Restaurant[]): void {
+  bindOnlineRecoveryListener();
   const nextKey = restaurants
     .map((r) => `${r.id}:${r.coordinates.lng},${r.coordinates.lat}`)
     .join('|');
@@ -321,8 +343,31 @@ export function selectDefaultGateOrigin(): void {
   void triggerRecompute();
 }
 
+/**
+ * Enters or exits manual map-click origin picking.
+ * Entering map-pick mode ("last explicit user action wins") supersedes any in-flight GPS
+ * request by incrementing `originRequestSeq` and ending locating state without altering
+ * the currently confirmed origin; cancelling returns to the last confirmed origin and
+ * does NOT resurrect the superseded GPS request.
+ */
 export function setMapPickOriginMode(active: boolean): void {
-  setState((prev) => ({ ...prev, isPickingMapOrigin: active }));
+  if (active) {
+    originRequestSeq += 1;
+    setState((prev) => ({
+      ...prev,
+      isPickingMapOrigin: true,
+      gpsStatus: prev.gpsStatus === 'locating' ? 'idle' : prev.gpsStatus,
+      gpsMessage:
+        prev.gpsStatus === 'locating' ||
+        prev.gpsStatus === 'denied' ||
+        prev.gpsStatus === 'timeout' ||
+        prev.gpsStatus === 'unavailable'
+          ? null
+          : prev.gpsMessage,
+    }));
+    return;
+  }
+  setState((prev) => ({ ...prev, isPickingMapOrigin: false }));
 }
 
 export function selectManualMapOrigin(coordinates: Coordinates): void {
@@ -395,7 +440,7 @@ export function requestUserGpsLocation(): void {
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      // Ignore stale GPS resolution if user switched to a manual origin before GPS resolved
+      // Ignore stale GPS resolution if user switched to a manual origin or entered map-pick mode
       if (gpsSeq !== originRequestSeq) return;
 
       const coords: Coordinates = {
@@ -439,7 +484,7 @@ export function requestUserGpsLocation(): void {
       void triggerRecompute();
     },
     (err) => {
-      // Ignore stale GPS failure if user already switched origin manually
+      // Ignore stale GPS failure if user already switched origin or entered map-pick mode
       if (gpsSeq !== originRequestSeq) return;
 
       // Preserve existing valid origin on any GPS failure!

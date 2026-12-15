@@ -377,4 +377,467 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('GPS-01 browser E2E (G1 & G3): delayed GPS resolution during or after map-pick never overrides origin, closes banner, or jumps camera', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      const pending: Array<{ ok: PositionCallback; err: PositionErrorCallback }> = [];
+      (
+        window as unknown as {
+          __PENDING_GEO__?: typeof pending;
+          __RESOLVE_GEO__?: (idx: number, lat: number, lng: number, accuracy?: number) => void;
+        }
+      ).__PENDING_GEO__ = pending;
+      (
+        window as unknown as {
+          __RESOLVE_GEO__?: (idx: number, lat: number, lng: number, accuracy?: number) => void;
+        }
+      ).__RESOLVE_GEO__ = (idx, lat, lng, accuracy = 12) => {
+        pending[idx]?.ok({
+          coords: {
+            latitude: lat,
+            longitude: lng,
+            accuracy,
+            altitude: null,
+            altitudeAccuracy: null,
+            heading: null,
+            speed: null,
+            toJSON: () => ({}),
+          },
+          timestamp: Date.now(),
+          toJSON: () => ({}),
+        });
+      };
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback, err: PositionErrorCallback) => {
+            pending.push({ ok, err });
+          },
+        },
+      });
+    });
+
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    expect(await waitForMapReady(page)).toBe('ready');
+
+    const mapShell = page.getByTestId('campus-map-shell');
+    const shifanCard = page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens');
+    await expect(shifanCard).toContainText('步行');
+    await expect(shifanCard).not.toContainText('計算中');
+    const initialEstimateText = await shifanCard.innerText();
+
+    // G1: trigger GPS (pending #0) -> enter manual map-pick -> pan map -> resolve stale GPS #0
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-use-gps-btn').click();
+    await expect(mapShell).toHaveAttribute('data-gps-status', 'locating');
+
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-pick-map-btn').click();
+    await expect(page.getByTestId('map-pick-origin-banner')).toBeVisible();
+    await expect(mapShell).toHaveAttribute('data-gps-status', 'idle');
+
+    // Pan map slightly (without dropping a pin) and record center
+    const canvasBox = await page.locator('.maplibregl-canvas').boundingBox();
+    expect(canvasBox).not.toBeNull();
+    const startX = canvasBox!.x + canvasBox!.width * 0.5;
+    const startY = canvasBox!.y + 140;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 45, startY + 25, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+
+    const centerBeforeGps = await mapShell.getAttribute('data-map-center');
+    expect(centerBeforeGps).toBeTruthy();
+
+    // Resolve old GPS #0 with valid in-service coordinate (Library area, different from Gate)
+    await page.evaluate(() => {
+      (
+        window as unknown as {
+          __RESOLVE_GEO__: (idx: number, lat: number, lng: number, acc?: number) => void;
+        }
+      ).__RESOLVE_GEO__(0, 23.5628, 120.4748, 12);
+    });
+    // Wait > 500ms (easeTo duration) to confirm zero camera hijack
+    await page.waitForTimeout(700);
+
+    await expect(page.getByTestId('map-pick-origin-banner')).toBeVisible();
+    await expect(mapShell).toHaveAttribute('data-origin-kind', 'landmark');
+    await expect(mapShell).toHaveAttribute('data-gps-status', 'idle');
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('中正大學校門口');
+    expect(await shifanCard.innerText()).toBe(initialEstimateText);
+
+    const centerAfterGps = await mapShell.getAttribute('data-map-center');
+    const [lng1, lat1] = centerBeforeGps!.split(',').map(Number);
+    const [lng2, lat2] = centerAfterGps!.split(',').map(Number);
+    expect(Math.abs(lng1! - lng2!)).toBeLessThan(0.0003);
+    expect(Math.abs(lat1! - lat2!)).toBeLessThan(0.0003);
+
+    // G3: cancel map pick, then test new GPS (#1) -> map pick -> cancel -> resolve stale #1
+    await page.getByTestId('map-pick-origin-cancel').click();
+    await expect(page.getByTestId('map-pick-origin-banner')).toHaveCount(0);
+
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-use-gps-btn').click();
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-pick-map-btn').click();
+    await page.getByTestId('map-pick-origin-cancel').click();
+    const centerBeforeG3 = await mapShell.getAttribute('data-map-center');
+
+    await page.evaluate(() => {
+      (
+        window as unknown as {
+          __RESOLVE_GEO__: (idx: number, lat: number, lng: number, acc?: number) => void;
+        }
+      ).__RESOLVE_GEO__(1, 23.5628, 120.4748, 12);
+    });
+    await page.waitForTimeout(700);
+
+    await expect(mapShell).toHaveAttribute('data-origin-kind', 'landmark');
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('中正大學校門口');
+    const centerAfterG3 = await mapShell.getAttribute('data-map-center');
+    expect(centerAfterG3).toBe(centerBeforeG3);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Mobile UX QA-01, QA-02, UX-01, VIS-01 on iPhone SE (375x667) & iPhone 16 (393x852): full menu reachability, single search clear, opaque filter popover', async ({
+    page,
+    browserName,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    // --- 1. iPhone SE (375x667) Light Mode ---
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    expect(await waitForMapReady(page)).toBe('ready');
+    await assertNoHorizontalOverflow(page);
+
+    // QA-02: Origin menu initial open on 375x667 split mode — GPS & Map Pick MUST be strictly visible without scrolling!
+    await page.getByTestId('origin-locate-trigger').click();
+    const originMenu = page.getByTestId('origin-popover-menu');
+    await expect(originMenu).toBeVisible();
+    const sheetBox = await page.getByTestId('mobile-bottom-sheet').boundingBox();
+    const originMenuBox = await originMenu.boundingBox();
+    const gpsBtnBox = await page.getByTestId('origin-use-gps-btn').boundingBox();
+    const pickBtnBox = await page.getByTestId('origin-pick-map-btn').boundingBox();
+    expect(sheetBox).not.toBeNull();
+    expect(originMenuBox).not.toBeNull();
+    expect(gpsBtnBox).not.toBeNull();
+    expect(pickBtnBox).not.toBeNull();
+
+    // Entire menu stays inside visible map area above bottom sheet
+    expect(originMenuBox!.y).toBeGreaterThanOrEqual(0);
+    expect(originMenuBox!.y + originMenuBox!.height).toBeLessThanOrEqual(sheetBox!.y + 4);
+    // GPS & Map Pick buttons are immediately reachable on first open without scrolling
+    expect(gpsBtnBox!.y).toBeGreaterThanOrEqual(originMenuBox!.y - 1);
+    expect(gpsBtnBox!.y + gpsBtnBox!.height).toBeLessThanOrEqual(
+      originMenuBox!.y + originMenuBox!.height + 1,
+    );
+    expect(pickBtnBox!.y).toBeGreaterThanOrEqual(originMenuBox!.y - 1);
+    expect(pickBtnBox!.y + pickBtnBox!.height).toBeLessThanOrEqual(
+      originMenuBox!.y + originMenuBox!.height + 1,
+    );
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_qa02_iphone_se_origin_fixed.png');
+    }
+
+    // Scroll to bottom landmark and verify clicking works without dragging map
+    const mapCenterBeforeScroll = await page
+      .getByTestId('campus-map-shell')
+      .getAttribute('data-map-center');
+    await originMenu.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const lastLandmarkBtn = page.getByTestId('origin-landmark-landmark-minxiong-station');
+    await expect(lastLandmarkBtn).toBeVisible();
+    await lastLandmarkBtn.click();
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText(
+      '民雄車站（前站）',
+    );
+
+    // Reopen origin menu -> scroll resets to 0 so GPS & Map Pick are immediately visible again
+    await page.getByTestId('origin-locate-trigger').click();
+    await expect(originMenu).toBeVisible();
+    const reopenScrollTop = await originMenu.evaluate((el) => el.scrollTop);
+    expect(reopenScrollTop).toBe(0);
+    await page.getByTestId('origin-landmark-landmark-ccu-gate').click();
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('中正大學校門口');
+    expect(mapCenterBeforeScroll).toBeTruthy();
+
+    // Switch bottom sheet to map mode (ArrowDown on handle), reopen origin menu, verify top & bottom reachable
+    const handle = page.getByTestId('sheet-drag-handle');
+    await handle.focus();
+    await handle.press('ArrowDown');
+    await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute('data-sheet-mode', 'map');
+    await page.getByTestId('origin-locate-trigger').click();
+    await expect(page.getByTestId('origin-use-gps-btn')).toBeVisible();
+    await expect(page.getByTestId('origin-landmark-landmark-minxiong-station')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await handle.focus();
+    await handle.press('ArrowUp');
+    await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+      'data-sheet-mode',
+      'split',
+    );
+
+    // QA-01: Scooter menu on 375x667 split mode — stays above bottom sheet, scrolls cleanly to bottom parking lots
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('travel-mode-option-scooter').click();
+    const travelMenu = page.getByTestId('travel-mode-menu');
+    await expect(travelMenu).toBeVisible();
+    await expect(page.getByTestId('scooter-parking-section')).toBeVisible();
+    await page.waitForTimeout(200);
+    const travelMenuBox = await travelMenu.boundingBox();
+    const splitSheetBox = await page.getByTestId('mobile-bottom-sheet').boundingBox();
+    expect(travelMenuBox!.y + travelMenuBox!.height).toBeLessThanOrEqual(splitSheetBox!.y + 4);
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_qa01_iphone_se_scooter_fixed.png');
+    }
+
+    await travelMenu.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const eastLotBtn = page.getByTestId('parking-option-moto-lot-east-gate');
+    await expect(eastLotBtn).toBeVisible();
+    await eastLotBtn.click();
+    await expect(page.getByTestId('campus-map-shell')).toHaveAttribute(
+      'data-travel-mode',
+      'scooter',
+    );
+    await expect(page.getByTestId('restaurant-card-travel-ccu-campus-louisa')).toContainText(
+      '含步行轉乘',
+    );
+
+    // Reopen and switch back to auto_nearest_reference
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('parking-option-auto').click();
+    await expect(page.getByTestId('travel-mode-menu')).toHaveCount(0);
+
+    // UX-01: Light mode search -> single clear button, no-result empty state, clear restores all 15
+    const searchInput = page.getByTestId('search-input');
+    await searchInput.fill('食凡');
+    await expect(page.getByTestId('search-clear-btn')).toHaveCount(1);
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '1');
+    await expect(page.getByTestId('restaurant-card-ccu-dachi-chiviens')).toBeVisible();
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_ux01_iphone_se_light_search_fixed.png');
+    }
+
+    await searchInput.fill('不存在的測試餐廳XYZ');
+    await expect(page.getByTestId('restaurant-list-empty')).toBeVisible();
+    await page.getByTestId('search-clear-btn').click();
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+
+    // VIS-01: Light & Dark 「其他特色」 quick filter popover uses opaque .glass-popover
+    await page.getByTestId('quick-filter-other-features').click();
+    const filterPopover = page.getByTestId('quick-filter-popover');
+    await expect(filterPopover).toBeVisible();
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_vis01_iphone_se_light_filter_fixed.png');
+    }
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(filterPopover).toBeVisible();
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_vis01_iphone_se_dark_filter_fixed.png');
+    }
+    await page.keyboard.press('Escape');
+
+    // --- 2. iPhone 16 (393x852) parity check ---
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertNoHorizontalOverflow(page);
+    await page.getByTestId('origin-locate-trigger').click();
+    await expect(page.getByTestId('origin-use-gps-btn')).toBeVisible();
+    await expect(page.getByTestId('origin-pick-map-btn')).toBeVisible();
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_qa02_iphone16_origin_fixed.png');
+    }
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('travel-mode-trigger').click();
+    await expect(page.getByTestId('scooter-parking-section')).toBeVisible();
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_qa01_iphone16_scooter_fixed.png');
+    }
+    await page.keyboard.press('Escape');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('QA-03 full list round-trip, QA-04 road-graph failure + retry recovery, map provider fallback & Slow 4G mid-load switch', async ({
+    page,
+    browserName,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    // --- 1. QA-03: Pixel 9 (412x915) full list -> detail -> back -> collapse sheet ---
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    expect(await waitForMapReady(page)).toBe('ready');
+
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('travel-mode-option-scooter').click();
+    await page.getByTestId('parking-option-auto').click();
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
+      '機車',
+    );
+    const listEstimateText = await page
+      .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
+      .innerText();
+
+    const handle = page.getByTestId('sheet-drag-handle');
+    await handle.focus();
+    await handle.press('ArrowUp');
+    await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+      'data-sheet-mode',
+      'list',
+    );
+    await expect(page.getByTestId('list-pane-header')).toContainText('15');
+
+    await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('機車估計');
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('中正大學校門口');
+    await page.getByTestId('detail-back-link').click();
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toHaveText(
+      listEstimateText,
+    );
+
+    await page.getByTestId('sheet-drag-handle').focus();
+    await page.getByTestId('sheet-drag-handle').press('ArrowDown');
+    await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+      'data-sheet-mode',
+      'split',
+    );
+    await expect(page.getByTestId('travel-mode-trigger')).toBeVisible();
+
+    // --- 2. QA-04: iPhone SE (375x667) road-graph failure -> honest fallback + retry recovery ---
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    let blockRoadGraph = true;
+    await page.route('**/routing/ccu-road-graph.v1.json*', async (route) => {
+      if (blockRoadGraph) {
+        await route.abort();
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.goto('/');
+    await expect(page.getByTestId('restaurant-list')).toBeVisible({ timeout: 15_000 });
+    const basisBar = page.getByTestId('restaurant-list-origin-basis');
+    await expect(basisBar).toContainText('粗略估算模式');
+    await expect(basisBar).not.toContainText('靜態路網參考');
+    await expect(page.getByTestId('retry-road-graph-btn')).toBeVisible();
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
+      '粗略估算',
+    );
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task004_qa04_iphone_se_graph_fallback_fixed.png');
+    }
+
+    // Check DetailPage fallback disclaimer & retry button, then recover!
+    await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('粗略估算');
+    await expect(page.getByTestId('detail-travel-disclaimer')).toContainText('未套用實際道路路網');
+    await expect(page.getByTestId('detail-retry-road-graph-btn')).toBeVisible();
+
+    blockRoadGraph = false;
+    await page.getByTestId('detail-retry-road-graph-btn').click();
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('依道路路網計算', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('detail-retry-road-graph-btn')).toHaveCount(0);
+    await page.getByTestId('detail-back-link').click();
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('靜態路網參考');
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).not.toContainText(
+      '粗略估算',
+    );
+    await page.unroute('**/routing/ccu-road-graph.v1.json*');
+
+    // --- 3. Map Provider Fallback: basemap blocked -> buttons work & road estimates stay intact ---
+    await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+    await page.goto('/');
+    await expect(page.getByTestId('map-fallback-overlay')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('map-retry-btn')).toBeVisible();
+    await expect(page.getByTestId('map-fallback-list-btn')).toBeVisible();
+    // Road graph estimates STILL work independently of basemap tiles!
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('靜態路網參考', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).not.toContainText(
+      '粗略估算',
+    );
+    await page.getByTestId('map-fallback-list-btn').click();
+    await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+      'data-sheet-mode',
+      'list',
+    );
+    await page.unroute('https://tiles.openfreemap.org/**');
+
+    // --- 4. Slow 4G Cold Start: switch origin & mode while road graph is delayed ---
+    let delayGraph = true;
+    await page.route('**/routing/ccu-road-graph.v1.json*', async (route) => {
+      if (delayGraph) {
+        delayGraph = false;
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+      await route.continue();
+    });
+
+    await page.goto('/');
+    await expect(page.getByTestId('restaurant-list')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('路網載入中');
+
+    // Mid-load: switch origin -> 圖書資訊大樓 and mode -> 電動自行車 before graph settles
+    await page.getByTestId('origin-locate-trigger').click();
+    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+    await page.getByTestId('travel-mode-trigger').click();
+    await page.getByTestId('travel-mode-option-ebike').click();
+
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('圖書資訊大樓');
+    // Must NEVER display stale walking/gate estimate while loading
+    const midLoadCardText = await page
+      .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
+      .innerText();
+    expect(midLoadCardText).not.toContain('步行');
+
+    // Once delayed road graph settles, List + QuickPreview + DetailPage must all agree!
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('靜態路網參考', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
+      '電動車',
+    );
+    const settledCardText = await page
+      .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
+      .innerText();
+    const distMatch = settledCardText.match(/(\d+(?:\.\d+)?\s*(?:m|km))/);
+    expect(distMatch).not.toBeNull();
+
+    await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('quick-preview-travel')).toContainText('電動車');
+    await expect(page.getByTestId('quick-preview-travel')).toContainText(distMatch![1]!);
+    await expect(page.getByTestId('quick-preview-travel')).toContainText('圖書資訊大樓');
+
+    await page.getByTestId('quick-preview-detail-link').click();
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('電動自行車估計');
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText(distMatch![1]!);
+    await expect(page.getByTestId('detail-travel-estimate')).toContainText('圖書資訊大樓');
+
+    expect(pageErrors).toEqual([]);
+  });
 });

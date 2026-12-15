@@ -502,7 +502,7 @@ export function SearchControlBar({
         <div
           data-testid="quick-filter-popover"
           data-popover-key={openPopover}
-          className="glass-surface absolute inset-x-2.5 top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line bg-elevated/98 p-3.5 shadow-[var(--shadow-lg)] lg:right-auto lg:left-4 lg:w-[460px]"
+          className="glass-popover absolute inset-x-2.5 top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line p-3.5 shadow-[var(--shadow-lg)] lg:right-auto lg:left-4 lg:w-[460px]"
         >
           {openPopover === 'cuisine' && (
             <div className="flex flex-col gap-3">

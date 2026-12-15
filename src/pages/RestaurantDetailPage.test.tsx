@@ -256,6 +256,10 @@ describe('RestaurantDetailPage', () => {
       expect(settledBox).toHaveAttribute('data-calculating', 'false');
       expect(settledBox).toHaveTextContent('步行（校內禁行機車）');
       expect(settledBox).toHaveTextContent('粗略估算（校內改計步行）');
+      expect(screen.getByTestId('detail-travel-disclaimer')).toHaveTextContent(
+        '未套用實際道路路網',
+      );
+      expect(screen.getByTestId('detail-retry-road-graph-btn')).toBeInTheDocument();
     });
   });
 });

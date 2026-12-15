@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { AlertTriangle, Crosshair, List, MapPin, RefreshCw, WifiOff, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
+import { cn } from '@/shared/lib/cn';
 import {
   toDiningZonesGeoJson,
   toLandmarksGeoJson,
@@ -553,6 +554,9 @@ export function CampusMap({
   const [travelMenuOpen, setTravelMenuOpen] = useState(false);
   const [originMenuOpen, setOriginMenuOpen] = useState(false);
   const [activeZoneId, setActiveZoneId] = useState<CampusZone | null>(initialActiveZoneId);
+  const [shellHeightPx, setShellHeightPx] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(400, window.innerHeight - 78) : 640,
+  );
 
   themeRef.current = theme;
   bottomInsetRef.current = bottomInsetPx;
@@ -898,8 +902,17 @@ export function CampusMap({
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
+    const syncHeight = () => {
+      if (container.clientHeight > 0) {
+        const nextH = Math.round(container.clientHeight);
+        setShellHeightPx((prev) => (prev === nextH ? prev : nextH));
+      }
+    };
+    syncHeight();
+
     const resizeObserver = new ResizeObserver(() => {
       if (container.clientWidth > 0 && container.clientHeight > 0) {
+        syncHeight();
         map.resize();
         syncDatasetAttributes(shellRef.current, map);
       }
@@ -959,7 +972,11 @@ export function CampusMap({
     const nextKey = `${origin.kind}:${origin.coordinates.lng},${origin.coordinates.lat}:${origin.kind === 'gps' ? origin.accuracyMeters : 0}`;
     if (lastOriginKeyRef.current !== nextKey) {
       lastOriginKeyRef.current = nextKey;
-      if (origin.kind === 'gps' || origin.kind === 'manual_map' || origin.kind === 'landmark') {
+      // Defense in depth: never hijack camera pan while manual map-click picking is active
+      if (
+        !isPickingMapOriginRef.current &&
+        (origin.kind === 'gps' || origin.kind === 'manual_map' || origin.kind === 'landmark')
+      ) {
         const overlay = loadCampusRoutingOverlay();
         const distFromGate = haversineDistanceMeters(
           origin.coordinates,
@@ -1104,6 +1121,11 @@ export function CampusMap({
   }, [selectedRestaurantId, selectionOrigin, isVisible]);
 
   const isUnavailable = health.status === 'unavailable';
+  const visibleMapHeightPx = Math.max(180, shellHeightPx - (showZoomControls ? 0 : bottomInsetPx));
+  const travelMaxMenuHeightPx = Math.max(160, visibleMapHeightPx - 64);
+  const originMaxMenuHeightPx = showZoomControls
+    ? Math.max(240, visibleMapHeightPx - 52)
+    : Math.max(180, visibleMapHeightPx - 18);
 
   return (
     <div
@@ -1133,7 +1155,12 @@ export function CampusMap({
       {/* Scheme B Top Row: Top-left Dining Zone Selector + Top-right Compact Travel Mode Dropdown */}
       {!isUnavailable && (
         <>
-          <div className="pointer-events-none absolute top-3 left-3 z-20">
+          <div
+            className={cn(
+              'pointer-events-none absolute top-3 left-3',
+              zoneMenuOpen ? 'z-30' : 'z-20',
+            )}
+          >
             <CampusZoneNavigator
               diningZones={diningZones}
               activeZoneId={activeZoneId}
@@ -1149,11 +1176,17 @@ export function CampusMap({
             />
           </div>
 
-          <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end">
+          <div
+            className={cn(
+              'pointer-events-none absolute top-3 right-3 flex flex-col items-end',
+              travelMenuOpen ? 'z-30' : 'z-20',
+            )}
+          >
             <TravelModeSelector
               mode={travelMode}
               scooterParkingId={scooterParkingId}
               isOpen={travelMenuOpen}
+              maxMenuHeightPx={travelMaxMenuHeightPx}
               onToggleOpen={() => {
                 setZoneMenuOpen(false);
                 setOriginMenuOpen(false);
@@ -1171,6 +1204,7 @@ export function CampusMap({
             isPickingMapOrigin={isPickingMapOrigin}
             isOpen={originMenuOpen}
             isDesktop={showZoomControls}
+            maxMenuHeightPx={originMaxMenuHeightPx}
             landmarks={landmarks}
             onToggleOpen={() => {
               setZoneMenuOpen(false);
