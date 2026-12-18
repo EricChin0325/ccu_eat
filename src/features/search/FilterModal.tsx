@@ -353,7 +353,10 @@ export function FilterModal({
         )}
       >
         {/* Sticky Header */}
-        <header className="pt-safe flex shrink-0 items-center justify-between border-b border-line-subtle bg-elevated/95 px-4 py-3">
+        <header
+          data-testid="filter-modal-header"
+          className="flex shrink-0 items-center justify-between border-b border-line-subtle bg-elevated/95 px-4 pt-[calc(env(safe-area-inset-top,0px)+18px)] pb-3.5 lg:py-3.5"
+        >
           <h2 id="filter-modal-title" className="text-base font-semibold tracking-tight text-ink">
             篩選與排序
           </h2>
@@ -593,7 +596,7 @@ export function FilterModal({
         </div>
 
         {/* Sticky Footer */}
-        <footer className="pb-safe flex shrink-0 items-center justify-between gap-3 border-t border-line-subtle bg-elevated/95 px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line-subtle bg-elevated/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] lg:py-3">
           <button
             type="button"
             onClick={handleClearDraft}

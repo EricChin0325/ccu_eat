@@ -539,26 +539,13 @@ export function requestUserGpsLocation(trigger: 'manual' | 'auto' = 'manual'): v
 export interface TravelPreferenceDefaults {
   preferredTravelMode: TravelMode | null;
   preferredScooterParkingId: ScooterParkingId | null;
-  preferredDefaultLandmarkId: string | null;
-}
-
-function resolveLandmarkById(landmarkId: string | null): OriginState | null {
-  if (!landmarkId) return null;
-  const landmarks = loadCampusLandmarks();
-  const matched = landmarks.find((l) => l.id === landmarkId);
-  if (!matched) return null;
-  return {
-    kind: 'landmark',
-    landmarkId: matched.id,
-    label: matched.name,
-    coordinates: { ...matched.coordinates },
-  };
+  /** Deprecated in Task 005.2; retained as optional for backward compatibility and ignored. */
+  preferredDefaultLandmarkId?: string | null;
 }
 
 /**
- * Applies explicitly saved user defaults ONCE on cold session startup BEFORE live GPS resolves.
- * - NEVER overrides an active GPS or manual map-picked origin.
- * - NEVER persists coordinates; only resolves verified campus landmark IDs.
+ * Applies explicitly saved user defaults ONCE on cold session startup.
+ * - Default fallback origin without GPS always remains CCU Gate (never overrides GPS or manual pick).
  */
 export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefaults): void {
   if (hasAppliedInitialPreferenceDefaults) return;
@@ -566,22 +553,15 @@ export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefault
 
   const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
   const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
-  const preferredOrigin =
-    sessionState.origin.kind === 'landmark'
-      ? (resolveLandmarkById(defaults.preferredDefaultLandmarkId) ?? sessionState.origin)
-      : sessionState.origin;
 
-  const nextConditionKey = buildTravelConditionKey(preferredOrigin, nextMode, nextParking);
+  const nextConditionKey = buildTravelConditionKey(sessionState.origin, nextMode, nextParking);
   if (nextConditionKey === sessionState.conditionKey) return;
 
   setState((prev) => ({
     ...prev,
-    origin: preferredOrigin,
     travelMode: nextMode,
     scooterParkingId: nextParking,
     conditionKey: nextConditionKey,
-    isOutOfServiceArea: false,
-    outOfAreaDismissed: false,
     isCalculating: cachedTargets.length > 0,
     estimatesConditionKey: null,
     estimatesById: EMPTY_ESTIMATES,
@@ -594,32 +574,21 @@ export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefault
 
 /**
  * Applies newly saved preference defaults when the user explicitly clicks Save in Preferences.
- * Strictly preserves live GPS or manual map-picked origins (Decision #5).
+ * Strictly preserves current origin (GPS, manual map pin, or chosen campus landmark).
  */
 export function applySavedPreferenceDefaults(defaults: TravelPreferenceDefaults): void {
   hasAppliedInitialPreferenceDefaults = true;
   const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
   const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
-  let nextOrigin = sessionState.origin;
 
-  // Only update fallback landmark if user is NOT currently using live GPS or manual map pin
-  if (sessionState.origin.kind === 'landmark') {
-    nextOrigin = defaults.preferredDefaultLandmarkId
-      ? (resolveLandmarkById(defaults.preferredDefaultLandmarkId) ?? getDefaultLandmarkOrigin())
-      : getDefaultLandmarkOrigin();
-  }
-
-  const nextConditionKey = buildTravelConditionKey(nextOrigin, nextMode, nextParking);
+  const nextConditionKey = buildTravelConditionKey(sessionState.origin, nextMode, nextParking);
   if (nextConditionKey === sessionState.conditionKey) return;
 
   setState((prev) => ({
     ...prev,
-    origin: nextOrigin,
     travelMode: nextMode,
     scooterParkingId: nextParking,
     conditionKey: nextConditionKey,
-    isOutOfServiceArea: false,
-    outOfAreaDismissed: false,
     isCalculating: cachedTargets.length > 0,
     estimatesConditionKey: null,
     estimatesById: EMPTY_ESTIMATES,

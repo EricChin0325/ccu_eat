@@ -172,8 +172,8 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     // 5. Landmark switch (inside campus 圖書資訊大樓 -> in->out & in->in walk override)
     await page.getByTestId('origin-locate-trigger').click();
     await expect(page.getByTestId('origin-popover-menu')).toBeVisible();
-    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
-    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('圖書資訊大樓');
+    await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('碩博士班宿舍');
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
       '含步行轉乘',
     );
@@ -328,7 +328,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('中正大學校門口');
 
     await page.getByTestId('origin-locate-trigger').click();
-    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+    await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
 
     await page.getByTestId('origin-locate-trigger').click();
     await page.getByTestId('origin-use-gps-btn').click();
@@ -338,7 +338,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       'landmark',
     );
     await expect(page.getByTestId('gps-status-banner')).toContainText('未授權定位權限');
-    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('圖書資訊大樓');
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('碩博士班宿舍');
 
     // Scenario B: Out-of-Service-Area GPS (Taipei) -> auto-detected on entry, honest straight-line & explicit switch prompt
     await page.addInitScript(() => {
@@ -441,7 +441,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     // Switch origin to Library + scooter mode -> fallback must reflect parking lot changes honestly
     await page.getByTestId('origin-locate-trigger').click();
-    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+    await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-scooter').click();
     await expect(page.getByTestId('parking-option-auto')).toContainText('X/Y/Z 通用區參考');
@@ -820,7 +820,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('detail-travel-estimate')).toContainText('機車');
-    await expect(page.getByTestId('detail-travel-estimate')).toContainText('中正大學校門口');
+    await expect(page.getByTestId('detail-location-card')).toContainText('中正大學校門口');
     if (browserName === 'chromium') {
       await maybeSaveScreenshot(page, 'task004_rev4_mobile_detail_dark.png');
     }
@@ -871,9 +871,10 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     blockRoadGraph = false;
     await page.getByTestId('detail-retry-road-graph-btn').click();
-    await expect(page.getByTestId('detail-travel-disclaimer')).toContainText('依在地路網', {
+    await expect(page.getByTestId('detail-travel-disclaimer')).toHaveCount(0, {
       timeout: 15_000,
     });
+    await expect(page.getByTestId('detail-travel-estimate')).not.toContainText('粗略估算');
     await expect(page.getByTestId('detail-retry-road-graph-btn')).toHaveCount(0);
     await page.getByTestId('detail-back-link').click();
     await expect(page.getByTestId('restaurant-list-origin-basis')).not.toContainText('粗略估算');
@@ -917,11 +918,11 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     // Mid-load: switch origin -> 圖書資訊大樓 and mode -> 電動自行車 before graph settles
     await page.getByTestId('origin-locate-trigger').click();
-    await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+    await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-ebike').click();
 
-    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('圖書資訊大樓');
+    await expect(page.getByTestId('restaurant-list-origin-basis')).toContainText('碩博士班宿舍');
     // Must NEVER display stale walking/gate estimate while loading
     const midLoadCardText = await page
       .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
@@ -945,12 +946,12 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('quick-preview-travel')).toContainText('電動車');
     await expect(page.getByTestId('quick-preview-travel')).toContainText(distMatch![1]!);
-    await expect(page.getByTestId('quick-preview-travel')).toContainText('圖書資訊大樓');
+    await expect(page.getByTestId('quick-preview-travel')).toContainText('碩博士班宿舍');
 
     await page.getByTestId('quick-preview-detail-link').click();
     await expect(page.getByTestId('detail-travel-estimate')).toContainText('電動自行車');
     await expect(page.getByTestId('detail-travel-estimate')).toContainText(distMatch![1]!);
-    await expect(page.getByTestId('detail-travel-estimate')).toContainText('圖書資訊大樓');
+    await expect(page.getByTestId('detail-location-card')).toContainText('碩博士班宿舍');
 
     expect(pageErrors).toEqual([]);
   });

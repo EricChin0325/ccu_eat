@@ -40,12 +40,8 @@ export function OpeningHoursSection({
         </Badge>
       </div>
 
-      <p className="mt-2 text-xs text-ink-secondary" data-testid="opening-status-detail">
-        {evaluation.detailText}
-      </p>
-
       {hasStructuredWeekly ? (
-        <dl className="mt-3.5 divide-y divide-line-subtle rounded-[var(--radius-md)] border border-line-subtle bg-canvas/60">
+        <dl className="mt-3 divide-y divide-line-subtle rounded-[var(--radius-md)] border border-line-subtle bg-canvas/60">
           {weeklyRows.map((row) => (
             <div
               key={row.weekday}
@@ -85,10 +81,6 @@ export function OpeningHoursSection({
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <span>{openingHours.seasonalNote}</span>
         </div>
-      )}
-
-      {openingHours?.sourceNote && (
-        <p className="mt-2.5 text-[11px] text-ink-muted">備註：{openingHours.sourceNote}</p>
       )}
     </Card>
   );

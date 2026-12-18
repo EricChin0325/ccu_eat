@@ -15,7 +15,6 @@ import {
   Check,
   Footprints,
   Heart,
-  MapPin,
   Monitor,
   Moon,
   RotateCcw,
@@ -33,11 +32,7 @@ import {
   type CuisineParentId,
 } from '@/features/restaurants/data/cuisineTaxonomy';
 import { getRestaurantDisplayName } from '@/features/restaurants/data/restaurantRepository';
-import {
-  CAMPUS_ZONE_LABELS,
-  type Landmark,
-  type Restaurant,
-} from '@/features/restaurants/data/schema';
+import { CAMPUS_ZONE_LABELS, type Restaurant } from '@/features/restaurants/data/schema';
 import {
   evaluateOpeningStatus,
   getOpeningBadgeVariant,
@@ -74,7 +69,6 @@ interface PreferencesModalProps {
   initialTab?: PreferencesTab;
   preferences: UserPreferencesV1;
   allRestaurants: readonly Restaurant[];
-  landmarks: readonly Landmark[];
   estimatesById: Record<string, TravelEstimate>;
   now: Date;
   onSavePreferences: (next: EditableUserPreferences) => void;
@@ -90,7 +84,7 @@ function toEditableDraft(prefs: UserPreferencesV1): EditableUserPreferences {
   return {
     preferredTravelMode: prefs.preferredTravelMode,
     preferredScooterParkingId: prefs.preferredScooterParkingId,
-    preferredDefaultLandmarkId: prefs.preferredDefaultLandmarkId,
+    preferredDefaultLandmarkId: null,
     preferredMaxBudget: prefs.preferredMaxBudget,
     preferredMaxTravelMinutes: prefs.preferredMaxTravelMinutes,
     preferredCuisines: [...prefs.preferredCuisines],
@@ -105,7 +99,6 @@ export function PreferencesModal({
   initialTab = 'settings',
   preferences,
   allRestaurants,
-  landmarks,
   estimatesById,
   now,
   onSavePreferences,
@@ -326,7 +319,10 @@ export function PreferencesModal({
         )}
       >
         {/* Sticky Header */}
-        <header className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/95 px-4 py-3">
+        <header
+          data-testid="preferences-modal-header"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/95 px-4 pt-[calc(env(safe-area-inset-top,0px)+18px)] pb-3.5 lg:py-3.5"
+        >
           <div className="flex items-center gap-1 rounded-full bg-subtle p-1">
             <button
               type="button"
@@ -468,59 +464,7 @@ export function PreferencesModal({
                 )}
               </section>
 
-              {/* 2. Default Fallback Landmark (when GPS is unavailable; NEVER persists GPS coords) */}
-              <section>
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-ink">預設校園出發地標</h2>
-                  <span className="text-[11px] text-ink-muted">無 GPS 時使用，不干擾即時定位</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft((prev) => ({ ...prev, preferredDefaultLandmarkId: null }))
-                    }
-                    data-testid="prefs-landmark-default"
-                    className={cn(
-                      'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors',
-                      draft.preferredDefaultLandmarkId === null
-                        ? 'border-brand bg-brand text-brand-fg'
-                        : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
-                    )}
-                  >
-                    <MapPin className="h-3 w-3" />
-                    <span>預設（校門口）</span>
-                  </button>
-                  {landmarks
-                    .filter((lm) => !lm.isDefaultOrigin)
-                    .map((lm) => {
-                      const selected = draft.preferredDefaultLandmarkId === lm.id;
-                      return (
-                        <button
-                          key={lm.id}
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              preferredDefaultLandmarkId: lm.id,
-                            }))
-                          }
-                          data-testid={`prefs-landmark-${lm.id}`}
-                          className={cn(
-                            'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors',
-                            selected
-                              ? 'border-brand bg-brand text-brand-fg'
-                              : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
-                          )}
-                        >
-                          {lm.name.replace(/（.*?）/g, '')}
-                        </button>
-                      );
-                    })}
-                </div>
-              </section>
-
-              {/* 3. Preferred Cuisines */}
+              {/* 2. Preferred Cuisines */}
               <section>
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="text-xs font-semibold text-ink">偏好的食物種類</h2>
@@ -827,7 +771,7 @@ export function PreferencesModal({
 
         {/* Sticky Footer (Settings Tab only) */}
         {activeTab === 'settings' && (
-          <footer className="pb-safe flex shrink-0 items-center justify-between gap-3 border-t border-line-subtle bg-elevated/95 px-4 py-3">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line-subtle bg-elevated/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] lg:py-3">
             <button
               type="button"
               onClick={handleResetDraft}

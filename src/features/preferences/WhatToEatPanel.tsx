@@ -24,7 +24,7 @@ import { getRestaurantDisplayName } from '@/features/restaurants/data/restaurant
 import { CAMPUS_ZONE_LABELS, type Restaurant } from '@/features/restaurants/data/schema';
 import { getOpeningBadgeVariant } from '@/features/restaurants/domain/openingHours';
 import type { RestaurantSearchState } from '@/features/restaurants/domain/searchEngine';
-import { formatCompactTravelSummary, TRAVEL_MODE_LABELS } from '@/features/routing/formatters';
+import { formatCompactTravelSummary } from '@/features/routing/formatters';
 import type { TravelEstimate, TravelMode } from '@/features/routing/types';
 import {
   createInitialFilterModalState,
@@ -39,7 +39,7 @@ interface WhatToEatPanelProps {
   searchState: RestaurantSearchState;
   preferences: UserPreferencesV1;
   estimatesById: Record<string, TravelEstimate>;
-  travelMode: TravelMode;
+  travelMode?: TravelMode;
   isCalculating: boolean;
   now: Date;
   forceClose?: boolean;
@@ -69,7 +69,6 @@ export function WhatToEatPanel({
   searchState,
   preferences,
   estimatesById,
-  travelMode,
   isCalculating,
   now,
   forceClose = false,
@@ -319,40 +318,30 @@ export function WhatToEatPanel({
               isVisibleMotion ? 'pointer-events-auto' : 'pointer-events-none',
             )}
           >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
-              <span>
-                依目前條件・{TRAVEL_MODE_LABELS[travelMode]}
-                {result.primaryOpenCount > 0
-                  ? `（營業中優先，共 ${result.totalEligibleCount} 家候選）`
-                  : result.secondaryFallbackCount > 0
-                    ? '（目前以時段待確認候補為主）'
-                    : ''}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {result.hasMoreBatches && (
-                  <button
-                    type="button"
-                    onClick={() => setBatchOffset((prev) => prev + 1)}
-                    data-testid="what-to-eat-shuffle-btn"
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-ink transition-colors hover:bg-subtle"
-                  >
-                    <RefreshCw className="h-3 w-3" />
-                    <span>換一批</span>
-                  </button>
-                )}
+            <div className="mb-2 flex items-center justify-end gap-1.5">
+              {result.hasMoreBatches && (
                 <button
                   type="button"
-                  onClick={() => {
-                    closeDrawer();
-                    onOpenPreferences();
-                  }}
-                  data-testid="what-to-eat-open-prefs-btn"
-                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-brand transition-colors hover:bg-brand-soft"
+                  onClick={() => setBatchOffset((prev) => prev + 1)}
+                  data-testid="what-to-eat-shuffle-btn"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-ink transition-colors hover:bg-subtle"
                 >
-                  <SlidersHorizontal className="h-3 w-3" />
-                  <span>偏好</span>
+                  <RefreshCw className="h-3 w-3" />
+                  <span>換一批</span>
                 </button>
-              </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  closeDrawer();
+                  onOpenPreferences();
+                }}
+                data-testid="what-to-eat-open-prefs-btn"
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-brand transition-colors hover:bg-brand-soft"
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>偏好</span>
+              </button>
             </div>
 
             {result.items.length === 0 && result.emptyReason ? (

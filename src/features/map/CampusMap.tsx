@@ -3,6 +3,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { AlertTriangle, Crosshair, List, MapPin, RefreshCw, WifiOff, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -31,6 +32,7 @@ import {
 import { CampusZoneNavigator } from './CampusZoneNavigator';
 import { OriginControlButton } from './OriginControlButton';
 import { TravelModeSelector } from './TravelModeSelector';
+import { computeRestaurantFocusCamera, cubicEaseOut } from './focusCamera';
 import {
   FAILURE_MESSAGES,
   INITIAL_MAP_HEALTH,
@@ -567,6 +569,10 @@ export function CampusMap({
   const onPickMapOriginRef = useRef(onPickMapOriginCoordinates);
   const isCompactAttribRef = useRef(isCompactAttribution);
   const showZoomControlsRef = useRef(showZoomControls);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const focusFlightUntilRef = useRef<number>(0);
+  const hasActiveFocusPaddingRef = useRef<boolean>(false);
+  const lastEasedSelectionKeyRef = useRef<string | null>(null);
 
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
   const [retryToken, setRetryToken] = useState(0);
@@ -783,6 +789,9 @@ export function CampusMap({
       setZoneMenuOpen(false);
       setTravelMenuOpen(false);
       setOriginMenuOpen(false);
+      focusFlightUntilRef.current = 0;
+      hasActiveFocusPaddingRef.current = false;
+      lastEasedSelectionKeyRef.current = null;
     };
 
     const handleMoveEnd = () => {
@@ -1024,17 +1033,19 @@ export function CampusMap({
     map.getCanvas().style.cursor = isPickingMapOrigin ? 'crosshair' : '';
   }, [isPickingMapOrigin]);
 
-  // Keep MapLibre camera padding aligned with mobile bottom sheet visible height without unmounting or flickering
+  // Keep MapLibre camera padding aligned with mobile bottom sheet visible height without interrupting active selection focus flights
   const appliedBottomInsetRef = useRef<number>(bottomInsetPx);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || appliedBottomInsetRef.current === bottomInsetPx) return;
     appliedBottomInsetRef.current = bottomInsetPx;
+    // Never interrupt an active restaurant selection focus flight (e.g., when QuickPreview ResizeObserver settles a few px)
+    if (performance.now() < focusFlightUntilRef.current) return;
     map.easeTo({
       padding: { top: 0, right: 0, left: 0, bottom: bottomInsetPx },
-      duration: 240,
+      duration: prefersReducedMotion ? 0 : 240,
     });
-  }, [bottomInsetPx]);
+  }, [bottomInsetPx, prefersReducedMotion]);
 
   // Switch light / dark minimalist style while preserving camera & selected state
   const appliedThemeRef = useRef<ResolvedTheme>(theme);
@@ -1092,35 +1103,65 @@ export function CampusMap({
     }
   }, [favoriteIds, restaurants, selectedRestaurantId]);
 
-  // 2. Ease camera ONLY when user actively selects a restaurant from the list — never re-pan during search/filter/sort!
-  const lastEasedSelectionKeyRef = useRef<string | null>(null);
+  // 2. Auto-focus camera on active restaurant selection (both map-pin tap & list card click).
+  //    - Never re-pans during search/filter/sort or DetailPage restore (selectionOrigin === null).
+  //    - Centers selected pin inside the unobstructed map area above QuickPreviewCard & below top pills.
+  //    - Preserves current viewport & zoom on preview close (no forced reset to campus overview).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedRestaurantId || !isVisible) {
-      if (!selectedRestaurantId) {
-        lastEasedSelectionKeyRef.current = null;
+    if (!map || !isVisible) return;
+
+    if (!selectedRestaurantId) {
+      lastEasedSelectionKeyRef.current = null;
+      if (hasActiveFocusPaddingRef.current) {
+        hasActiveFocusPaddingRef.current = false;
+        focusFlightUntilRef.current = 0;
+        const restoreBottom = showZoomControlsRef.current ? 0 : bottomInsetRef.current;
+        appliedBottomInsetRef.current = restoreBottom;
+        map.easeTo({
+          padding: { top: 0, right: 0, left: 0, bottom: restoreBottom },
+          duration: prefersReducedMotion ? 0 : 240,
+        });
       }
       return;
     }
-    if (selectionOrigin !== 'list') {
+
+    if (selectionOrigin !== 'list' && selectionOrigin !== 'map') {
       lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:${selectionOrigin ?? 'none'}`;
       return;
     }
 
-    const selectionKey = `${selectedRestaurantId}:list`;
+    const selectionKey = `${selectedRestaurantId}:${selectionOrigin}`;
     if (lastEasedSelectionKeyRef.current === selectionKey) return;
 
     const selected = restaurantsRef.current.find((item) => item.id === selectedRestaurantId);
     if (!selected) return;
 
+    const mapHeightPx = containerRef.current?.clientHeight || shellHeightPx;
+    const focusPlan = computeRestaurantFocusCamera({
+      currentZoom: map.getZoom(),
+      isDesktop: showZoomControlsRef.current,
+      mapHeightPx,
+      bottomInsetPx: bottomInsetRef.current,
+      reducedMotion: prefersReducedMotion,
+    });
+
     lastEasedSelectionKeyRef.current = selectionKey;
+    hasActiveFocusPaddingRef.current = true;
+    appliedBottomInsetRef.current = focusPlan.padding.bottom;
+    focusFlightUntilRef.current = performance.now() + focusPlan.duration + 120;
+
+    // Cancel any in-flight camera animation so rapid consecutive taps cleanly target the latest restaurant
+    map.stop();
     map.easeTo({
       center: [selected.coordinates.lng, selected.coordinates.lat],
-      zoom: Math.max(map.getZoom(), 15.8),
-      padding: { top: 0, right: 0, left: 0, bottom: bottomInsetRef.current },
-      duration: 420,
+      zoom: focusPlan.zoom,
+      padding: focusPlan.padding,
+      duration: focusPlan.duration,
+      easing: cubicEaseOut,
+      essential: true,
     });
-  }, [selectedRestaurantId, selectionOrigin, isVisible]);
+  }, [selectedRestaurantId, selectionOrigin, isVisible, prefersReducedMotion, shellHeightPx]);
 
   const isUnavailable = health.status === 'unavailable';
   const visibleMapHeightPx = Math.max(180, shellHeightPx - (showZoomControls ? 0 : bottomInsetPx));

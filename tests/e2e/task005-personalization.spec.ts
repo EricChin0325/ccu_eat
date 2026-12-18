@@ -180,16 +180,86 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
     await page.getByTestId('what-to-eat-toggle').click();
     await expect(page.getByTestId('what-to-eat-panel')).toHaveCount(0);
 
-    // 7. Task 005.1: PreferencesModal smooth mobile sheet open & close animation
+    // 7. Task 005.1 & 005.2: PreferencesModal smooth mobile sheet animation, removed landmark section & balanced top padding matching FilterModal
     await page.getByTestId('open-preferences-btn').click();
     const prefsModal = page.getByTestId('preferences-modal');
     await expect(prefsModal).toBeVisible();
     await expect.poll(async () => prefsModal.getAttribute('data-modal-phase')).toBe('open');
+    await expect(prefsModal).not.toContainText('預設校園出發地標');
+    const prefsHeaderPadTop = await page
+      .getByTestId('preferences-modal-header')
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+    expect(prefsHeaderPadTop).toBeGreaterThanOrEqual(16);
+
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task005_1_mobile_375_prefs_modal.png');
+      await maybeSaveScreenshot(page, 'task005_2_mobile_375_prefs_padding.png');
     }
     await page.getByTestId('prefs-close-btn').click();
     await expect(prefsModal).toHaveCount(0);
+
+    // FilterModal header matches PreferencesModal top padding identically
+    await page.getByTestId('open-filter-modal-btn').click();
+    await expect(page.getByTestId('filter-modal')).toBeVisible();
+    await expect
+      .poll(async () => page.getByTestId('filter-modal').getAttribute('data-modal-phase'))
+      .toBe('open');
+    const filterHeaderPadTop = await page
+      .getByTestId('filter-modal-header')
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+    expect(Math.abs(filterHeaderPadTop - prefsHeaderPadTop)).toBeLessThanOrEqual(1);
+    await page.getByTestId('filter-modal-close-btn').click();
+    await expect(page.getByTestId('filter-modal')).toHaveCount(0);
+
+    // 8. Task 005.2: Zone dropdown shows concise 裕農路 & Origin menu hides 國立中正大學 / 圖書資訊大樓
+    await page.getByTestId('zone-dropdown-trigger').click();
+    await expect(page.getByTestId('zone-option-zhongchi')).toContainText('裕農路');
+    await expect(page.getByTestId('zone-option-zhongchi')).not.toContainText(
+      '大學路一段至文學路段',
+    );
+    await page.getByTestId('zone-dropdown-trigger').click();
+
+    await page.getByTestId('origin-locate-trigger').click();
+    await expect(page.getByTestId('origin-popover-menu')).toBeVisible();
+    await expect(page.getByTestId('origin-landmark-landmark-ccu-campus')).toHaveCount(0);
+    await expect(page.getByTestId('origin-landmark-landmark-ccu-library')).toHaveCount(0);
+    await expect(page.getByTestId('origin-landmark-landmark-ccu-gate')).toBeVisible();
+    await expect(page.getByTestId('origin-landmark-landmark-ccu-activity-center')).toBeVisible();
+    await page.getByTestId('origin-locate-trigger').click();
+
+    // 9. Task 005.2: Selecting a restaurant smoothly auto-focuses zoom >= 16.3, preserves focused zoom on close
+    const mapShell = page.getByTestId('campus-map-shell');
+    await page.getByTestId('restaurant-card-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('quick-preview-card')).toBeVisible();
+    await expect
+      .poll(async () => Number(await mapShell.getAttribute('data-map-zoom')), { timeout: 6_000 })
+      .toBeGreaterThanOrEqual(16.3);
+    await expect
+      .poll(async () => mapShell.getAttribute('data-map-idle'), { timeout: 6_000 })
+      .toBe('true');
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task005_2_mobile_375_pin_focus.png');
+    }
+
+    const focusedZoom = Number(await mapShell.getAttribute('data-map-zoom'));
+    await page.getByTestId('quick-preview-close').click();
+    await expect(page.getByTestId('quick-preview-card')).toHaveCount(0);
+    await page.waitForTimeout(350);
+    const zoomAfterClose = Number(await mapShell.getAttribute('data-map-zoom'));
+    expect(Math.abs(zoomAfterClose - focusedZoom)).toBeLessThanOrEqual(0.2);
+
+    // 10. Task 005.2: Streamlined RestaurantDetailPage copy & collapsible conflict notes
+    await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
+    await expect(page.getByTestId('restaurant-detail-page')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('detail-hero-card')).not.toContainText('別稱：');
+    await expect(page.getByTestId('detail-pricing-card')).not.toContainText('僅顯示店內實價');
+    await expect(page.getByTestId('detail-opening-hours')).not.toContainText('備註：');
+    await expect(page.getByTestId('detail-location-card')).not.toContainText('預設不傳送起點');
+    await expect(page.getByTestId('detail-travel-disclaimer')).toHaveCount(0);
+
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task005_2_mobile_375_detail_clean.png', true);
+    }
 
     // Verify localStorage only stores preference schema without any coordinate fields
     const savedRaw = await page.evaluate(

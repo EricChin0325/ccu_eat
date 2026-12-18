@@ -109,35 +109,54 @@ describe('Task 005 — LocalStorage Preferences, Favorites & Privacy Boundaries'
     spy.mockRestore();
   });
 
-  it('persists explicit preferences across reload and clears everything cleanly on clearAllUserPreferences', () => {
-    toggleFavoriteRestaurant('ccu-dachi-chiviens');
-    updateUserPreferences({
-      preferredTravelMode: 'scooter',
-      preferredScooterParkingId: 'moto-lot-east-gate',
-      preferredDefaultLandmarkId: 'landmark-ccu-library',
-      preferredCuisines: ['noodles'],
-      preferredMaxBudget: 150,
-      preferredMaxTravelMinutes: 15,
-      themeOverride: 'light',
-    });
+  it('persists explicit preferences across reload, safely ignores legacy preferredDefaultLandmarkId, and clears everything cleanly', () => {
+    // Seed legacy v1 payload that included the now-removed preferredDefaultLandmarkId field
+    localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        updatedAt: '2026-12-18T00:00:00Z',
+        favorites: ['ccu-dachi-chiviens'],
+        preferredTravelMode: 'scooter',
+        preferredScooterParkingId: 'moto-lot-east-gate',
+        preferredDefaultLandmarkId: 'landmark-ccu-library',
+        preferredCuisines: ['noodles'],
+        preferredMaxBudget: 150,
+        preferredMaxTravelMinutes: 15,
+        themeOverride: 'light',
+      }),
+    );
 
     resetPreferencesStoreForTests(true);
     const reloaded = getPreferencesSnapshot();
     expect(reloaded.favorites).toEqual(['ccu-dachi-chiviens']);
     expect(reloaded.preferredTravelMode).toBe('scooter');
     expect(reloaded.preferredScooterParkingId).toBe('moto-lot-east-gate');
-    expect(reloaded.preferredDefaultLandmarkId).toBe('landmark-ccu-library');
+    // Deprecated landmark preference is normalized to null without dropping other preferences
+    expect(reloaded.preferredDefaultLandmarkId).toBeNull();
     expect(reloaded.preferredCuisines).toEqual(['noodles']);
     expect(reloaded.preferredMaxBudget).toBe(150);
     expect(reloaded.preferredMaxTravelMinutes).toBe(15);
     expect(reloaded.themeOverride).toBe('light');
+
+    updateUserPreferences({
+      preferredTravelMode: 'ebike',
+      preferredScooterParkingId: null,
+      preferredDefaultLandmarkId: null,
+      preferredCuisines: ['rice'],
+      preferredMaxBudget: 120,
+      preferredMaxTravelMinutes: 10,
+      themeOverride: 'dark',
+    });
+    expect(getPreferencesSnapshot().preferredTravelMode).toBe('ebike');
+    expect(getPreferencesSnapshot().preferredCuisines).toEqual(['rice']);
 
     clearAllUserPreferences();
     expect(getPreferencesSnapshot()).toEqual(createDefaultUserPreferences());
     expect(localStorage.getItem(PREFERENCES_STORAGE_KEY)).toBeNull();
   });
 
-  it('applies saved preference defaults on startup without ever interfering with live GPS or manual map origins (Decision #5)', () => {
+  it('applies saved travel mode/parking defaults on startup while keeping CCU Gate fallback and never interfering with live GPS or manual map origins', () => {
     applyInitialPreferenceDefaults({
       preferredTravelMode: 'ebike',
       preferredScooterParkingId: null,
@@ -148,10 +167,11 @@ describe('Task 005 — LocalStorage Preferences, Favorites & Privacy Boundaries'
     expect(travelSnap.travelMode).toBe('ebike');
     expect(travelSnap.origin.kind).toBe('landmark');
     if (travelSnap.origin.kind === 'landmark') {
-      expect(travelSnap.origin.landmarkId).toBe('landmark-ccu-library');
+      // Without GPS or manual pick, default origin remains CCU Gate even if legacy landmark ID was supplied
+      expect(travelSnap.origin.landmarkId).toBe('landmark-ccu-gate');
     }
 
-    // Live GPS cleanly overrides the saved fallback landmark
+    // Live GPS cleanly activates without interference
     Object.defineProperty(Navigator.prototype, 'geolocation', {
       configurable: true,
       value: {
@@ -180,7 +200,6 @@ describe('Task 005 — LocalStorage Preferences, Favorites & Privacy Boundaries'
     applySavedPreferenceDefaults({
       preferredTravelMode: 'scooter',
       preferredScooterParkingId: 'moto-lot-sw-gate',
-      preferredDefaultLandmarkId: 'landmark-ccu-gate',
     });
     travelSnap = getTravelSessionSnapshot();
     expect(travelSnap.origin.kind).toBe('gps');
@@ -192,7 +211,6 @@ describe('Task 005 — LocalStorage Preferences, Favorites & Privacy Boundaries'
     applySavedPreferenceDefaults({
       preferredTravelMode: 'walking',
       preferredScooterParkingId: null,
-      preferredDefaultLandmarkId: 'landmark-ccu-library',
     });
     expect(getTravelSessionSnapshot().origin.kind).toBe('manual_map');
     // GPS & manual map coordinates NEVER leaked into localStorage

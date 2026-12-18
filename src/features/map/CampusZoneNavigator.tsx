@@ -142,6 +142,7 @@ export function CampusZoneNavigator({
 
             {diningZones.map((zone) => {
               const isSelected = zone.zoneId === activeZoneId;
+              const shortAxisRoad = (zone.axisRoads[0] ?? '').replace(/（.*?）/g, '').trim();
               return (
                 <button
                   key={zone.zoneId}
@@ -167,15 +168,15 @@ export function CampusZoneNavigator({
                         isSelected ? 'bg-brand' : 'bg-ink-muted/40',
                       )}
                     />
-                    <span className="text-[13px] font-semibold">{zone.name}</span>
+                    <span className="whitespace-nowrap text-[13px] font-semibold">{zone.name}</span>
                   </div>
                   <span
                     className={cn(
-                      'shrink-0 text-[10.5px]',
+                      'shrink-0 whitespace-nowrap text-[10.5px]',
                       isSelected ? 'font-medium text-brand/85' : 'text-ink-muted',
                     )}
                   >
-                    {zone.axisRoads[0]}
+                    {shortAxisRoad}
                   </span>
                 </button>
               );

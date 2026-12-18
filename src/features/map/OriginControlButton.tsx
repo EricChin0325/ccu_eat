@@ -27,6 +27,8 @@ interface OriginControlButtonProps {
  * - Popover anchors cleanly beside the trigger with viewport-bounded scrolling so GPS & map-pick remain
  *   immediately visible and all landmarks stay reachable even on 375×667 (iPhone SE) split view.
  */
+const HIDDEN_MANUAL_ORIGIN_LANDMARK_IDS = new Set(['landmark-ccu-campus', 'landmark-ccu-library']);
+
 export function OriginControlButton({
   origin,
   gpsStatus,
@@ -67,7 +69,9 @@ export function OriginControlButton({
     };
   }, [isOpen, onClose]);
 
-  const selectableLandmarks = landmarks.filter((l) => l.isOriginOption !== false);
+  const selectableLandmarks = landmarks.filter(
+    (l) => l.isOriginOption !== false && !HIDDEN_MANUAL_ORIGIN_LANDMARK_IDS.has(l.id),
+  );
   const isGpsActive = origin.kind === 'gps';
   const isLocating = gpsStatus === 'locating';
 

@@ -892,7 +892,6 @@ export function HomePage({ theme }: HomePageProps) {
         initialTab={preferencesInitialTab}
         preferences={preferences}
         allRestaurants={dataset.restaurants}
-        landmarks={landmarks}
         estimatesById={validEstimatesById}
         now={nowTick}
         onSavePreferences={handleSavePreferences}

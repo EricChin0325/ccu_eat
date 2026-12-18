@@ -286,15 +286,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
             ))}
           </div>
 
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+          <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
             {restaurant.name}
           </h1>
-
-          {restaurant.aliases.length > 0 && (
-            <p className="mt-1 text-xs text-ink-muted">別稱：{restaurant.aliases.join('、')}</p>
-          )}
-
-          <p className="mt-2.5 text-sm text-ink-secondary">{openingEvaluation.detailText}</p>
         </Card>
 
         {/* Responsive two-column desktop grid, clean single-column mobile stack */}
@@ -339,9 +333,8 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                   )}
                 </div>
               ) : (
-                <div className="mt-2.5 flex flex-col gap-1" data-testid="detail-price-unknown">
+                <div className="mt-2.5" data-testid="detail-price-unknown">
                   <p className="text-sm font-medium text-ink">店內價格待更新</p>
-                  <p className="text-xs text-ink-muted">僅顯示店內實價，不含外送平台價格。</p>
                 </div>
               )}
             </Card>
@@ -450,19 +443,15 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       )}
                     </div>
 
-                    <p className="mt-1.5 text-[11px] text-ink-secondary">
-                      出發：
-                      <strong className="font-semibold text-ink">
-                        {travelSession.origin.label}
-                      </strong>
-                      {(travelEstimate.status === 'rough_estimate' ||
-                        travelEstimate.status === 'straight_line_only' ||
-                        travelEstimate.status === 'unreachable') && (
-                        <> · 直線 {formatDistanceLabel(travelEstimate.straightLineMeters)}</>
-                      )}
-                    </p>
+                    {(travelEstimate.status === 'rough_estimate' ||
+                      travelEstimate.status === 'straight_line_only' ||
+                      travelEstimate.status === 'unreachable') && (
+                      <p className="mt-1.5 text-[11px] text-ink-secondary">
+                        直線距離 {formatDistanceLabel(travelEstimate.straightLineMeters)}
+                      </p>
+                    )}
 
-                    {travelEstimate.detailNote && (
+                    {travelEstimate.detailNote && travelEstimate.status !== 'road_network' && (
                       <p
                         data-testid="detail-travel-note"
                         className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
@@ -490,47 +479,48 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       </div>
                     )}
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <p
-                        className="text-[10.5px] text-ink-muted"
-                        data-testid="detail-travel-disclaimer"
-                      >
-                        {travelEstimate.status === 'rough_estimate' ||
-                        travelEstimate.status === 'straight_line_only'
-                          ? '未套用實際道路路網，僅供行前粗略參考。'
-                          : '依在地路網與預設均速推估，非即時路況。'}
-                      </p>
-                      {travelSession.graphStatus === 'failed' && (
-                        <button
-                          type="button"
-                          onClick={retryRoadGraph}
-                          data-testid="detail-retry-road-graph-btn"
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-ink transition-colors hover:bg-subtle"
-                        >
-                          <RefreshCw className="h-3 w-3" />
-                          <span>重試</span>
-                        </button>
-                      )}
-                    </div>
+                    {(travelEstimate.status === 'rough_estimate' ||
+                      travelEstimate.status === 'straight_line_only' ||
+                      travelSession.graphStatus === 'failed') && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        {(travelEstimate.status === 'rough_estimate' ||
+                          travelEstimate.status === 'straight_line_only') && (
+                          <p
+                            className="text-[10.5px] text-ink-muted"
+                            data-testid="detail-travel-disclaimer"
+                          >
+                            未套用實際道路路網，僅供行前粗略參考。
+                          </p>
+                        )}
+                        {travelSession.graphStatus === 'failed' && (
+                          <button
+                            type="button"
+                            onClick={retryRoadGraph}
+                            data-testid="detail-retry-road-graph-btn"
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-ink transition-colors hover:bg-subtle"
+                          >
+                            <RefreshCw className="h-3 w-3" />
+                            <span>重試</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )
               )}
 
               <div className="mt-3.5 flex flex-col gap-2">
-                <label className="flex cursor-pointer items-start gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/40 px-2.5 py-2 text-[11px] text-ink-secondary">
+                <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/40 px-2.5 py-2 text-xs text-ink-secondary">
                   <input
                     type="checkbox"
                     checked={includeOriginInMaps}
                     onChange={(event) => setIncludeOriginInMaps(event.target.checked)}
                     data-testid="detail-include-origin-toggle"
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--brand-primary)]"
+                    className="h-3.5 w-3.5 shrink-0 accent-[var(--brand-primary)]"
                   />
                   <span className="leading-snug">
                     導航時帶入目前出發點（
                     <strong className="text-ink">{travelSession.origin.label}</strong>）
-                    <span className="mt-0.5 block text-[10.5px] text-ink-muted">
-                      預設不傳送起點；外部導航不一定反映校內管制。
-                    </span>
                   </span>
                 </label>
 
@@ -755,24 +745,6 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 </div>
               )}
 
-              {restaurant.provenance.conflictNotes.length > 0 && (
-                <div
-                  role="note"
-                  data-testid="detail-conflict-notes"
-                  className="mb-3 flex items-start gap-2 rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary"
-                >
-                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-                  <div>
-                    <p className="font-medium text-ink">待核對資訊</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                      {restaurant.provenance.conflictNotes.map((note) => (
-                        <li key={note}>{note}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs text-ink-secondary select-none hover:text-ink">
                   <span className="inline-flex items-center gap-1.5 font-medium">
@@ -795,6 +767,24 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       {VERIFICATION_STATUS_LABELS[verificationStatus]}
                     </Badge>
                   </div>
+
+                  {restaurant.provenance.conflictNotes.length > 0 && (
+                    <div
+                      role="note"
+                      data-testid="detail-conflict-notes"
+                      className="mt-2.5 flex items-start gap-2 rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary"
+                    >
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+                      <div>
+                        <p className="font-medium text-ink">待核對項目</p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                          {restaurant.provenance.conflictNotes.map((note) => (
+                            <li key={note}>{note}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
 
                   {restaurant.provenance.sources.length > 0 ? (
                     <ul className="mt-2.5 space-y-1.5 text-ink-secondary">

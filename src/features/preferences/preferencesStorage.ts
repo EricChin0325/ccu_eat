@@ -99,7 +99,8 @@ export function sanitizeUserPreferences(input: unknown): UserPreferencesV1 {
     favorites,
     preferredTravelMode: data.preferredTravelMode ?? null,
     preferredScooterParkingId: data.preferredScooterParkingId ?? null,
-    preferredDefaultLandmarkId: data.preferredDefaultLandmarkId ?? null,
+    // Deprecated in Task 005.2: legacy saved landmark IDs are ignored so fallback without GPS remains CCU Gate
+    preferredDefaultLandmarkId: null,
     preferredMaxBudget: normalizeBudgetLimit(data.preferredMaxBudget),
     preferredMaxTravelMinutes,
     preferredCuisines,
