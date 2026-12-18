@@ -248,7 +248,7 @@
 ---
 
 ## ADR-019：預建置在地靜態路網、校園交通規則疊加層與無追蹤出發點架構（Task 004）
-- **狀態**：`[第三次工程複審與 QA/UX 修正完成，待最終複審]`
+- **狀態**：`[已確認並結案]`（演進至 `6629bcc` 並經產品負責人授權 Task 004 正式結案）
 - **背景**：在零持續營運成本、保留 MapLibre/OpenFreeMap 與既有 UI 體驗的前提下，提供中正大學學生依出發位置與步行／電動自行車／機車三種交通方式查看真實道路距離與時間估算，並嚴格遵守校內車輛管制與隱私不寫盤規定。
 - **決策**：
   1. **原始 OSM 道路萃取與靜態壓縮路網（[`scripts/build-road-graph.ts`](../scripts/build-road-graph.ts)）**：
@@ -261,18 +261,17 @@
   3. **Web Worker 隔離與 WebKit 導覽卸載實證處理（[`routing.worker.ts`](../src/features/routing/routing.worker.ts)、[`routingClient.ts`](../src/features/routing/routingClient.ts)、[`RestaurantDetailPage.tsx`](../src/pages/RestaurantDetailPage.tsx)）**：
      - 使用獨立 ESM 模組 Worker 執行圖建置與邊狀態 Dijkstra；主執行緒搭配 `beforeunload` / `pagehide` `AbortController` 與 Worker `terminate()`。保留經 Playwright WebKit `--repeat-each=5` 實測支持之詳情頁冷啟動 `600ms` 穩定延遲，避免快速重整觸發 `due to access control checks` 子資源中斷錯誤。
   4. **預設基準、條件一致性契約、GPS-01 最後明確操作優先、降級重試與隱私揭露（[`travelSessionStore.ts`](../src/features/routing/travelSessionStore.ts)）**：
-     - 預設基準「中正大學校門口」，首頁不自動要求 GPS；以 `conditionKey` 與 `estimatesConditionKey` 綁定每筆計算結果，切換起點／運具／停車場（含 Slow 4G 冷啟動期間）即時隔離過時數據並於清單／快速預覽／詳情頁／排序同步顯示更新狀態。
+     - 預設基準「中正大學校門口」，搭配 ADR-020 首次進站每階段一次主動詢問定位；以 `conditionKey` 與 `estimatesConditionKey` 綁定每筆計算結果，切換起點／運具／停車場（含 Slow 4G 冷啟動期間）即時隔離過時數據並於清單／快速預覽／詳情頁／排序同步顯示更新狀態。
      - **GPS-01 語意**：採「最後一次明確操作優先」，進入地圖點選模式（`setMapPickOriginMode(true)`）即遞增 `originRequestSeq` 使等待中的 GPS 回呼失效並結束定位中提示，同時於 [`CampusMap.tsx`](../src/features/map/CampusMap.tsx) 加入 `!isPickingMapOriginRef.current` 防護避免相機跳移；取消選點僅關閉選點模式、回到最後已確認起點，不復活先前遭取代之 GPS 請求。
      - **路網降級誠實呈現與復原**：路網載入失敗時，清單基準列顯示「`粗略估算模式`」＋「`重試路網`」按鈕，詳情頁註腳同步改示非實際路網聲明＋「`重試載入路網`」按鈕，並於瀏覽器 `online` 事件自動重試；零 `LocalStorage`/`IndexedDB` 寫入，並如實告知底圖圖磚會向 OpenFreeMap 請求可視範圍視窗。
   5. **UI 配置（Scheme B）與小螢幕浮層可達性**：
      - 地圖左上保留生活圈選單，右上同一水平線配置精簡 [`TravelModeSelector.tsx`](../src/features/map/TravelModeSelector.tsx)；定位元件 [`OriginControlButton.tsx`](../src/features/map/OriginControlButton.tsx) 置於右下角（電腦版縮放 `+/-` 上移至其上方）；完整篩選面板提供 `距離最近` 與 `時間最短` 排序。
      - 依地圖實際可視高度動態計算 `maxMenuHeightPx`，確保 iPhone SE（`375×667`）與 iPhone 16（`393×852`）在 `split` 模式下 GPS、地圖選點、全部地標與機車停車場皆可完整捲動觸達、不誤拖底圖且開啟浮層動態提升 `z-30` 避免與右下定位鈕重疊；以 `@layer components` `.glass-popover`（98% 混色＋`blur(20px)`）修正底圖文字透字問題，並隱藏原生 `input[type='search']` 清除鈕以維持單一清除控制。
-- **驗證結果**：Vitest **172/172** 全部通過（含 G1–G6、Slow 4G 中途切換、路網重試、3 項合成反例與 315 組全矩陣）｜Playwright E2E（Chromium + WebKit）**40/40 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動。
 
 ---
 
-## ADR-020：Task 004 第四次驗收修正 — 首次進站主動定位、校門口機車轉乘、電輔車步行接駁與全站消費級精簡
-- **狀態**：`[第四次驗收修正完成，待產品負責人實機驗收]`
+## ADR-020：Task 004 第四次驗收修正與正式結案 — 首次進站主動定位、校門口機車轉乘、電輔車步行接駁與全站消費級精簡
+- **狀態**：`[已確認並結案]`（產品負責人正式授權以 `6629bcc` 為 Task 004 工程定版基線結案並啟動 Task 005 規劃）
 - **背景**：產品負責人實機測試後，針對五項影響真實學生體驗的關鍵議題核定修正方向：(1) 未定位（預設校門口）切換機車停車場對校外店家無變化；(2) 真實 GPS 室內／廣場座標切電動自行車頻繁失敗（「起點無合法直接道路」）；(3) 政策調整為首次進站主動詢問定位；(4) 全站移除工程與查證雜訊、朝消費型美食地圖精簡；(5) 電腦版快速篩選浮層改由對應按鈕下方展開。
 - **決策**：
   1. **校門邊界明確指定停車場語意（[`campusOverlay.ts`](../src/features/routing/campusOverlay.ts)、[`graphEngine.ts`](../src/features/routing/graphEngine.ts)、[`fallbackEstimator.ts`](../src/features/routing/fallbackEstimator.ts)）**：
@@ -285,6 +284,11 @@
      - 精簡地圖提示條、交通方式與定位選單、清單基準列、快速預覽（移除查證日期）、篩選面板，並清理詳情頁無照片灰框政策宣告、空白「校園往返交通備註」佔位、菜單原始查證段落，將「資料來源與更新紀錄」收合為可展開 `<details>`（保留過期警示與待核對資訊立即露出），維持 100% 誠實資料與歸屬署名。
   5. **電腦版快速篩選按鈕錨定展開（[`SearchControlBar.tsx`](../src/features/search/SearchControlBar.tsx)、[`globals.css`](../src/styles/globals.css)）**：
      - 以 `triggerRefs` 搭配 `useLayoutEffect` 即時量測點擊按鈕相對位置，於對應篩選按鈕正下方展開（寬度依內容自適應 `340–440px`），並具視窗右緣碰撞夾限、resize／橫向捲動重算與尊重 `prefers-reduced-motion` 之微幅展開動畫；行動版維持 `inset-x-2.5` 體驗不變。
+- **結案驗證與已知限制（Task 005 開發基線）**：
+  - **結案基線**：工程提交 `6629bcc`（`feat/task-002-restaurant-data`；`main` 維持 `5d6b4ce`）｜正式資料 `dataHash: 6f96ba90524089c5` 與雙軌 Excel（`v1.2.0` / `v2.4.0`）零異動。
+  - **自動化驗證**：`format:check` / `lint` / `typecheck` / `validate:data` 0 Errors｜Vitest **176/176**（22 測試檔）全部通過｜Playwright E2E（40 項，Chromium + WebKit）**39/40 首次通過＋1/1 複驗通過**（Task 004 專項 18/18 一次全過，僅 1 項舊版 Chromium 390px 關閉動畫影格取樣偶發波動）｜`pnpm build` 與 `dist/` 隔離掃描確認零洩漏。
+  - **已知限制（如實記錄）**：(1) 交通時間與各運具速率係依模型參數估算（`isCalibratedFieldTiming: false`），尚未經大量實地碼錶計時校準；(2) 靜態路網受限於上游 OSM 圖資完整度與臨時道路變動；(3) 校園建物中庭步行接駁與外圍機車停車場轉乘係以固定緩衝與代表出入口估算，未涵蓋車位滿位尋位時間；(4) 上述未執行之人工實地計時測試不列為已通過。
+
 
 
 

@@ -9,7 +9,7 @@
 > - **Task 002.3（最終收尾）**（分支 `feat/task-002-restaurant-data`）：已正式套用 PO 核准之 **11 大類＋15 料理細分類**（46 個受控標籤、`cafe`/`dessert` 沿用既有 ID、暫緩並阻斷 `便當`）、建立未來搜尋純函式契約、修正 15 家正式餐廳料理查證狀態與未查證招牌／人氣宣稱、升級人工蒐集版 Excel `v1.2.0`（6 工作表）與工程版 Excel `v2.4.0`（15 工作表），經產品負責人最終人工驗收 **10/10 全部通過**，**Task 002 系列開發正式結案**。
 > - **Task 002 結案開發基線**：凍結基線提交 `110e0ea`（工程 `f5046d2`｜Excel `e1f6733`）｜人工版 `v1.2.0`｜工程版 `v2.4.0`｜`dataHash: 6f96ba90524089c5`｜人工最終驗收 **10/10**。
 > - **Task 003（正式驗收結案）**（分支 `feat/task-002-restaurant-data`，初版 `369f55b` → 一修 `cc21226` → 二修 `42c723d`）：移除首頁獨立品牌橫幅、精簡首頁搜尋控制區（手機 `79px`／電腦 `53px`）、單列 5 項快速篩選（**`食物種類` → `預算` → `營業中` → `免費續` → `其他特色`**；移除首頁獨立排序鈕，保留於完整篩選面板）、**免費續（4 項）**＋**其他特色（6 項）**、**`$50–$300` 元**每 `10` 元調整之零延遲 GPU 橫向預算滑桿（預設不限、舊有 `>300` 自動夾限）、快速篩選即時生效與全螢幕草稿態篩選面板、單一來源地圖／清單同步與詳情頁狀態保留，經產品負責人第二次實機複驗 **8/8 全部通過**，**Task 003 正式結案**。
-> - **Task 004（第三次工程複審與 QA/UX 修正完成，待最終複審）**（分支 `feat/task-002-restaurant-data`）：新增預建置原始 OSM 在地靜態路網（`public/routing/ccu-road-graph.v1.json`，`9,186` 節點 / `10,086` 路段，`324.8 KB` raw / `77.8 KB` Brotli）、校園交通規則疊加層（`data/campus-routing-overlay.json`，步行／電動自行車牽行／機車 4 情境＋4 外圍停車場＋場內轉乘距離）、有向邊狀態轉向限制與交會節點出發／抵達修復、單一雙向路段 `no_u_turn` 保留直行、一般與運具特定限制並存不遮蔽、未支援轉向型別診斷記錄、合法吸附防護、`conditionKey` 條件一致性契約、GPS-01「最後一次明確操作優先」防護（進入地圖選點即終止待回傳 GPS 且取消不復活）、小螢幕（`375×667`／`393×852`）視窗限高捲動選單與 z-index 層級修正、單一搜尋清除鈕、高不透明度 `.glass-popover` 浮層、路網失效誠實狀態列＋手動／恢復連線自動重試機制、Slow 4G 中途切換隔離與詳情頁主動勾選起點 Google Maps 導航；Vitest **172/172**（含 G1–G6 與 315 組全矩陣）、Playwright E2E（Chromium + WebKit）**40/40** 單次全通過，正式資料 `dataHash: 6f96ba90524089c5` 與 Excel 零異動。
+> - **Task 004（正式結案，授權進入 Task 005）**（分支 `feat/task-002-restaurant-data`，工程基線 `6629bcc`；初版 `5cedbaa` → 一修 `8deac5c` → 二修 `8fcd61c` → 三修 `af42a7f` → 四修 `6629bcc`）：新增預建置原始 OSM 在地靜態路網（`public/routing/ccu-road-graph.v1.json`，`9,186` 節點 / `10,086` 路段，`324.8 KB` raw / `77.8 KB` Brotli）、校園交通規則疊加層（`data/campus-routing-overlay.json`，步行／電動自行車牽行與合法步行接駁 195/195 可達／機車 4 外圍停車場＋校門邊界明確指定轉乘）、有向邊狀態轉向限制、Web Worker 運算、`conditionKey` 條件一致性契約、首次進站每階段一次主動定位＋GPS-01 競態防護＋零 `LocalStorage`/`IndexedDB` 寫盤、全站消費級 UI 精簡、電腦版按鈕錨定快速篩選、路網降級誠實狀態與自動／手動重試，以及詳情頁主動勾選起點 Google Maps 導航。結案實測 Vitest **176/176** 通過、Playwright E2E（Chromium + WebKit，40 項）**39/40 首次通過＋1/1 複驗通過**（Task 004 專項 18/18 全過，僅 1 項舊版 Chromium 390px 關閉動畫影格取樣偶發波動）、`dist/` 嚴格隔離零洩漏、正式資料 `dataHash: 6f96ba90524089c5` 與雙軌 Excel 零異動。*已知限制如實記錄：交通時間模型尚未經大量實地碼錶計時校準，且受 OSM 路網完整度與停車場／步行接駁推估影響，未執行之實地人工計時測試不列為已通過。*
 
 ---
 
@@ -29,12 +29,12 @@
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 002.2.1 與 002.3 最終收尾紀錄） |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 004 正式結案與 Task 005 鎖定基線） |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何／在地路網與出發地標規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
 | [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（`v1.2.0`，6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
 | [docs/EXCEL_MAINTENANCE_GUIDE.md](./docs/EXCEL_MAINTENANCE_GUIDE.md) | 15 工作表雙向工程版 Excel（`.xlsx` `v2.4.0`）匯出、店內實價政策、`candidateId` 與 46 受控標籤治理指南 |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-019）與方案取捨 |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | 重大架構決策紀錄（ADR-001 ~ ADR-020）與方案取捨 |
 
 ---
 
