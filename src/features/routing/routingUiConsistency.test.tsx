@@ -48,7 +48,7 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
     );
 
     expect(screen.getByTestId('restaurant-list-origin-basis')).toHaveTextContent('圖書資訊大樓');
-    expect(screen.getByTestId('restaurant-list-origin-basis')).toHaveTextContent('路網更新中');
+    expect(screen.getByTestId('restaurant-list-origin-basis')).toHaveTextContent('更新中…');
 
     const cardTravel = screen.getByTestId(`restaurant-card-travel-${shifan.id}`);
     expect(cardTravel).toHaveTextContent('交通資訊計算中');
@@ -61,7 +61,7 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
     expect(previewTravel).not.toHaveTextContent('453 m');
   });
 
-  it('renders fallback campus walk override honestly as 粗略估算（校內改計步行） in cards and quick preview, plus honest 粗略估算模式 basis bar & retry button on graph failure', () => {
+  it('renders fallback campus walk override honestly as 粗略估算（校內改計步行） in cards and quick preview, plus honest 粗略估算 basis bar & retry button on graph failure', () => {
     const fb = computeFallbackTravelEstimates(
       library.coordinates,
       'scooter',
@@ -94,7 +94,7 @@ describe('Task 004 UI Condition Consistency — RestaurantList & QuickPreviewCar
     );
 
     const basisBar = screen.getByTestId('restaurant-list-origin-basis');
-    expect(basisBar).toHaveTextContent('粗略估算模式');
+    expect(basisBar).toHaveTextContent('粗略估算');
     expect(basisBar).not.toHaveTextContent('靜態路網參考');
     const retryBtn = screen.getByTestId('retry-road-graph-btn');
     fireEvent.click(retryBtn);

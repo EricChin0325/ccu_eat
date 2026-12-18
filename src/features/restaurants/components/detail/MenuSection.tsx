@@ -88,7 +88,7 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <BookOpen className="h-4 w-4 text-ink-muted" />
-            <h2 className="text-[15px] font-semibold text-ink">菜單與參考品項</h2>
+            <h2 className="text-[15px] font-semibold text-ink">菜單</h2>
             {items.length > 0 && !hasAnyPublicItemPrice && (
               <Badge variant="neutral" data-testid="menu-price-pending-badge">
                 店內售價待實地更新
@@ -96,19 +96,15 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
             )}
           </div>
           {menu?.lastVerifiedAt && (
-            <span className="text-[11px] text-ink-muted">菜單更新：{menu.lastVerifiedAt}</span>
+            <span className="text-[11px] text-ink-muted tabular-nums">
+              更新 {menu.lastVerifiedAt}
+            </span>
           )}
         </div>
 
-        {menu?.sourceNote && (
-          <p className="mt-2 rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary">
-            {menu.sourceNote}
-          </p>
-        )}
-
         {menuPhotos.length > 0 && (
           <div className="mt-3.5">
-            <h3 className="text-xs font-medium text-ink-muted">菜單照片（點擊可放大檢視）</h3>
+            <h3 className="text-xs font-medium text-ink-muted">菜單照片</h3>
             <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {menuPhotos.map((photo) => (
                 <button
@@ -179,7 +175,7 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
           </div>
         ) : menuPhotos.length === 0 ? (
           <p className="mt-2.5 text-xs text-ink-muted" data-testid="detail-menu-empty">
-            尚無已查證之完整菜單品項或菜單照片，待實地拍攝與核對後補上。
+            尚未收錄菜單品項或照片。
           </p>
         ) : null}
       </Card>

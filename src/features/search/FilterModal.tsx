@@ -347,12 +347,9 @@ export function FilterModal({
       >
         {/* Sticky Header */}
         <header className="pt-safe flex shrink-0 items-center justify-between border-b border-line-subtle bg-elevated/95 px-4 py-3">
-          <div>
-            <h2 id="filter-modal-title" className="text-base font-semibold tracking-tight text-ink">
-              篩選與排序
-            </h2>
-            <p className="text-[11px] text-ink-muted">調整條件後按下方「套用篩選」更新地圖與清單</p>
-          </div>
+          <h2 id="filter-modal-title" className="text-base font-semibold tracking-tight text-ink">
+            篩選與排序
+          </h2>
           <button
             ref={closeButtonRef}
             type="button"
@@ -370,17 +367,16 @@ export function FilterModal({
           data-testid="filter-modal-body"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
         >
-          <div className="flex flex-col gap-6 pb-4">
-            {/* 1. 排序方式 (Kept cleanly inside FilterModal after removing home quick sort) */}
+          <div className="flex flex-col gap-5 pb-4">
+            {/* 1. 排序方式 */}
             <section data-testid="filter-section-sort" className="flex flex-col gap-2.5">
-              <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-ink">排序方式</h3>
-                <p className="mt-0.5 text-[11px] text-ink-muted">
-                  僅調整清單順序，不會強制重置地圖視角；未知結果與價格待查證店家固定排在最後。
-                  {originLabel
-                    ? `（目前基準：${originLabel}・${TRAVEL_MODE_LABELS[travelMode]}）`
-                    : ''}
-                </p>
+                {originLabel && (
+                  <span className="text-[11px] text-ink-muted">
+                    依「{originLabel}・{TRAVEL_MODE_LABELS[travelMode]}」
+                  </span>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {RESTAURANT_SORT_OPTIONS.map((opt) => {
@@ -409,9 +405,9 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 2. 預算上限（店內實價滑桿，與首頁一致，須按套用才正式生效） */}
+            {/* 2. 預算上限 */}
             <section data-testid="filter-section-budget" className="flex flex-col gap-2.5">
-              <h3 className="text-sm font-semibold text-ink">預算上限（店內實際價）</h3>
+              <h3 className="text-sm font-semibold text-ink">預算上限</h3>
               <BudgetSliderControl
                 value={draftState.maxBudget}
                 onChange={(nextBudget) =>
@@ -428,9 +424,7 @@ export function FilterModal({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">營業狀態</h3>
-                  <p className="mt-0.5 text-[11px] text-ink-muted">
-                    依目前台北時間判定；營業時間待查證或有衝突的店家不計入營業中。
-                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">僅顯示目前營業中店家</p>
                 </div>
                 <button
                   type="button"
@@ -456,13 +450,8 @@ export function FilterModal({
             <hr className="border-line-subtle" />
 
             {/* 4. 階層式食物種類 */}
-            <section data-testid="filter-section-cuisine" className="flex flex-col gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">食物種類（可多選）</h3>
-                <p className="mt-0.5 text-[11px] text-ink-muted">
-                  可只選大類查全部相關店家；若該大類已有對應細分類，點選大類後可進一步縮小範圍。
-                </p>
-              </div>
+            <section data-testid="filter-section-cuisine" className="flex flex-col gap-2.5">
+              <h3 className="text-sm font-semibold text-ink">食物種類</h3>
 
               <div className="flex flex-wrap gap-2">
                 {availableCuisines.map((parent) => {
@@ -512,7 +501,7 @@ export function FilterModal({
                     className="rounded-[16px] border border-line-subtle bg-elevated/70 p-3"
                   >
                     <p className="mb-2 text-xs font-medium text-ink-secondary">
-                      {parent.label}細分類（選填，不選即顯示全部{parent.label}）
+                      {parent.label}細項
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {parent.availableSubcategories.map((sub) => {
@@ -550,20 +539,15 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 5. 免費續 (4) — Unified with HomePage quick filter */}
-            {renderCoreTagGroup(
-              '免費續',
-              '多選為同時符合；未查證特色不會假設為提供或未提供。',
-              FREE_REFILL_TAGS,
-              'filter-section-free-refill',
-            )}
+            {/* 5. 免費續 (4) */}
+            {renderCoreTagGroup('免費續', '可多選', FREE_REFILL_TAGS, 'filter-section-free-refill')}
 
             <hr className="border-line-subtle" />
 
-            {/* 6. 其他特色 (6) — Unified with HomePage quick filter */}
+            {/* 6. 其他特色 (6) */}
             {renderCoreTagGroup(
               '其他特色',
-              '包含份量大、蔬食、空堂／宵夜時段、聚餐與當期查證之寒暑假營業。',
+              '可多選',
               OTHER_FEATURE_TAGS,
               'filter-section-other-features',
             )}

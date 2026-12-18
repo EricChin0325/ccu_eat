@@ -130,12 +130,7 @@ export function QuickPreviewCard({
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line-subtle pt-3">
-        <span className="truncate text-[11px] text-ink-muted">
-          {restaurant.provenance.lastVerifiedAt
-            ? `最後查證：${restaurant.provenance.lastVerifiedAt}`
-            : '尚未正式查證'}
-        </span>
+      <div className="mt-3 flex items-center justify-end border-t border-line-subtle pt-3">
         <Link
           to={`/restaurant/${restaurant.slug}`}
           data-testid="quick-preview-detail-link"

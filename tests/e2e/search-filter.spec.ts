@@ -281,8 +281,9 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
     }
   });
 
-  test('Desktop (1280×800): sleek 53px bar, 5-chip order, budget slider, centered dialog, dark mode & view toggle', async ({
+  test('Desktop (1280×800): sleek 53px bar, 5-chip order, anchored popovers below trigger pills, budget slider, centered dialog, dark mode & view toggle', async ({
     page,
+    browserName,
   }) => {
     const { consoleErrors, pageErrors } = await attachErrorTracking(page);
     await mockLightweightVectorStyle(page);
@@ -316,6 +317,42 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
       'quick-filter-other-features',
     ]);
     await expect(page.getByTestId('quick-filter-sort')).toHaveCount(0);
+
+    // Rev 4: Verify all 4 desktop quick-filter popovers anchor directly beneath their trigger pill
+    // (NOT hardcoded to left: 16px over the restaurant list) and stay safely within viewport bounds.
+    for (const triggerId of [
+      'quick-filter-cuisine',
+      'quick-filter-budget',
+      'quick-filter-free-refill',
+      'quick-filter-other-features',
+    ] as const) {
+      const triggerBtn = page.getByTestId(triggerId);
+      await triggerBtn.click();
+      const popover = page.getByTestId('quick-filter-popover');
+      await expect(popover).toBeVisible();
+      const triggerBox = await triggerBtn.boundingBox();
+      const popoverBox = await popover.boundingBox();
+      expect(triggerBox).not.toBeNull();
+      expect(popoverBox).not.toBeNull();
+      // Anchored below trigger button (not stuck at left: 16px)
+      expect(popoverBox!.x).toBeGreaterThan(200);
+      expect(Math.abs(popoverBox!.x - triggerBox!.x)).toBeLessThanOrEqual(24);
+      expect(popoverBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height - 1);
+      expect(popoverBox!.x + popoverBox!.width).toBeLessThanOrEqual(1280 - 12);
+    }
+
+    // Capture anchored popover screenshot in light mode for visual inspection
+    if (browserName === 'chromium' && process.env.E2E_SCREENSHOT_DIR) {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      fs.mkdirSync(process.env.E2E_SCREENSHOT_DIR, { recursive: true });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForTimeout(200);
+      await page.screenshot({
+        path: path.join(process.env.E2E_SCREENSHOT_DIR, 'task004_rev4_desktop_filter_anchored.png'),
+      });
+      await page.emulateMedia({ colorScheme: 'dark' });
+    }
 
     // Quick budget slider syncs with FilterModal
     await page.getByTestId('quick-filter-budget').click();

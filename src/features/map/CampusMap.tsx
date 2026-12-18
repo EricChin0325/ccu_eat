@@ -25,6 +25,7 @@ import type {
 } from '@/features/routing/types';
 import {
   haversineDistanceMeters,
+  isNearCampusBoundary,
   loadCampusRoutingOverlay,
 } from '@/features/routing/campusOverlay';
 import { CampusZoneNavigator } from './CampusZoneNavigator';
@@ -1185,6 +1186,11 @@ export function CampusMap({
             <TravelModeSelector
               mode={travelMode}
               scooterParkingId={scooterParkingId}
+              isOriginInCampusZone={isNearCampusBoundary(
+                origin.coordinates,
+                loadCampusRoutingOverlay(),
+                50,
+              )}
               isOpen={travelMenuOpen}
               maxMenuHeightPx={travelMaxMenuHeightPx}
               onToggleOpen={() => {
@@ -1224,7 +1230,7 @@ export function CampusMap({
         <div
           role="status"
           data-testid="map-pick-origin-banner"
-          className="glass-surface pointer-events-auto absolute top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-teal-500/40 bg-elevated/95 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-md)]"
+          className="glass-popover pointer-events-auto absolute top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-teal-500/40 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-md)]"
         >
           <Crosshair className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
           <span className="whitespace-nowrap">點選地圖任一處作為出發點</span>
@@ -1239,15 +1245,33 @@ export function CampusMap({
         </div>
       )}
 
-      {/* GPS Status / Error Notification Banner */}
+      {/* Compact Low-Intrusion GPS Notice Pill */}
       {!isUnavailable && gpsMessage && !isPickingMapOrigin && (
         <div
           role="status"
           data-testid="gps-status-banner"
-          className="glass-surface pointer-events-auto absolute top-14 left-3 z-20 flex max-w-[min(340px,calc(100vw-24px))] items-start gap-2 rounded-[var(--radius-md)] border border-line px-3 py-2 text-xs text-ink shadow-[var(--shadow-sm)]"
+          className="glass-popover pointer-events-auto absolute top-14 left-3 z-20 flex max-w-[min(340px,calc(100vw-24px))] items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink shadow-[var(--shadow-sm)]"
         >
-          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-          <p className="min-w-0 flex-1 leading-relaxed">{gpsMessage}</p>
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+          <p className="min-w-0 flex-1 truncate">{gpsMessage}</p>
+          {(gpsStatus === 'denied' ||
+            gpsStatus === 'timeout' ||
+            gpsStatus === 'unavailable' ||
+            gpsStatus === 'low_accuracy') && (
+            <button
+              type="button"
+              onClick={() => {
+                onDismissGpsMessage();
+                setZoneMenuOpen(false);
+                setTravelMenuOpen(false);
+                setOriginMenuOpen(true);
+              }}
+              data-testid="gps-banner-choose-origin-btn"
+              className="shrink-0 cursor-pointer rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/15"
+            >
+              選地點
+            </button>
+          )}
           <button
             type="button"
             onClick={onDismissGpsMessage}
@@ -1265,11 +1289,11 @@ export function CampusMap({
           role="region"
           aria-label="超出道路計算範圍提醒"
           data-testid="out-of-area-banner"
-          className="glass-surface pointer-events-auto absolute top-28 left-3 z-20 w-[min(340px,calc(100vw-24px))] rounded-[var(--radius-lg)] border border-amber-500/40 bg-elevated/95 p-3 text-xs text-ink shadow-[var(--shadow-md)]"
+          className="glass-popover pointer-events-auto absolute top-28 left-3 z-20 w-[min(320px,calc(100vw-24px))] rounded-[var(--radius-lg)] border border-amber-500/40 p-3 text-xs text-ink shadow-[var(--shadow-md)]"
         >
-          <p className="font-semibold text-ink">目前位置超出在地道路計算範圍</p>
+          <p className="font-semibold text-ink">目前位置超出服務範圍</p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-            清單改以直線估算僅供參考。是否改以「中正大學校門口」作為計算基準？
+            清單改以直線距離參考。要改以「中正大學校門口」計算嗎？
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Button
@@ -1278,7 +1302,7 @@ export function CampusMap({
               onClick={onConfirmSwitchToGateOrigin}
               data-testid="out-of-area-switch-gate-btn"
             >
-              改用校門口基準
+              改用校門口
             </Button>
             <Button
               variant="secondary"
@@ -1286,7 +1310,7 @@ export function CampusMap({
               onClick={onDismissOutOfArea}
               data-testid="out-of-area-keep-btn"
             >
-              維持目前參考
+              維持目前位置
             </Button>
           </div>
         </div>

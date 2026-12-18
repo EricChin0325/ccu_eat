@@ -52,6 +52,7 @@ import {
   clearGpsNotice,
   dismissOutOfAreaPrompt,
   getMatchingTravelEstimates,
+  requestInitialGpsLocationIfNeeded,
   requestUserGpsLocation,
   retryRoadGraph,
   selectDefaultGateOrigin,
@@ -91,6 +92,10 @@ export function HomePage({ theme }: HomePageProps) {
   useEffect(() => {
     syncRoutingTargets(dataset.restaurants);
   }, [dataset.restaurants]);
+
+  useEffect(() => {
+    requestInitialGpsLocationIfNeeded();
+  }, []);
 
   const initialSnapshot = useMemo(() => getHomeViewSnapshot(), []);
 
@@ -521,7 +526,7 @@ export function HomePage({ theme }: HomePageProps) {
               outOfAreaDismissed={travelSession.outOfAreaDismissed}
               onSelectTravelMode={setTravelMode}
               onSelectScooterParking={setScooterParkingId}
-              onRequestGps={requestUserGpsLocation}
+              onRequestGps={() => requestUserGpsLocation('manual')}
               onSelectLandmarkOrigin={selectLandmarkOrigin}
               onSetMapPickOriginMode={setMapPickOriginMode}
               onPickMapOriginCoordinates={selectManualMapOrigin}

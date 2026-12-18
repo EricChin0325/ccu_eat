@@ -163,35 +163,35 @@ export function RestaurantList({
           className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
         >
           <span className="truncate">
-            出發基準：<strong className="font-semibold text-ink">{originLabel}</strong>
+            出發：<strong className="font-semibold text-ink">{originLabel}</strong>
           </span>
-          <span
-            aria-live="polite"
-            className="inline-flex shrink-0 items-center gap-1.5 text-[10px]"
-          >
-            {isCalculating ? (
-              <span className="font-medium text-brand">
-                {graphStatus === 'loading' ? '路網載入中…' : '路網更新中…'}
-              </span>
-            ) : graphStatus === 'failed' || usedFallback ? (
-              <>
-                <span className="font-medium text-warning">粗略估算模式</span>
-                {graphStatus === 'failed' && onRetryRoadGraph && (
-                  <button
-                    type="button"
-                    onClick={onRetryRoadGraph}
-                    data-testid="retry-road-graph-btn"
-                    className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-line bg-elevated px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:bg-subtle"
-                  >
-                    <RefreshCw className="h-2.5 w-2.5" />
-                    <span>重試路網</span>
-                  </button>
-                )}
-              </>
-            ) : (
-              <span className="text-ink-muted">靜態路網參考</span>
-            )}
-          </span>
+          {(isCalculating || graphStatus === 'failed' || usedFallback) && (
+            <span
+              aria-live="polite"
+              className="inline-flex shrink-0 items-center gap-1.5 text-[10px]"
+            >
+              {isCalculating ? (
+                <span className="font-medium text-brand">
+                  {graphStatus === 'loading' ? '路線載入中…' : '更新中…'}
+                </span>
+              ) : (
+                <>
+                  <span className="font-medium text-warning">粗略估算</span>
+                  {graphStatus === 'failed' && onRetryRoadGraph && (
+                    <button
+                      type="button"
+                      onClick={onRetryRoadGraph}
+                      data-testid="retry-road-graph-btn"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-line bg-elevated px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:bg-subtle"
+                    >
+                      <RefreshCw className="h-2.5 w-2.5" />
+                      <span>重試</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </span>
+          )}
         </div>
       )}
 

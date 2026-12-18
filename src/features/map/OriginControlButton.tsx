@@ -108,7 +108,7 @@ export function OriginControlButton({
           className="glass-popover absolute w-[276px] max-w-[calc(100vw-68px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
-            <span className="text-[11px] font-semibold text-ink-muted">出發位置設定</span>
+            <span className="text-[11px] font-semibold text-ink-muted">出發位置</span>
             <span
               data-testid="origin-current-badge"
               className={cn(
@@ -120,12 +120,12 @@ export function OriginControlButton({
                     : 'bg-subtle text-ink-secondary',
               )}
             >
-              {isGpsActive ? '真實 GPS' : origin.kind === 'manual_map' ? '地圖自訂' : '預設／地標'}
+              {isGpsActive ? 'GPS' : origin.kind === 'manual_map' ? '自訂' : '地標'}
             </span>
           </div>
 
           <div className="mb-1.5 rounded-[12px] bg-subtle/85 px-2.5 py-1.5 text-xs">
-            <p className="text-[10px] text-ink-muted">目前計算基準</p>
+            <p className="text-[10px] text-ink-muted">目前出發點</p>
             <p
               className="mt-0.5 truncate font-semibold text-ink"
               data-testid="origin-current-label"
@@ -134,7 +134,7 @@ export function OriginControlButton({
             </p>
           </div>
 
-          {/* 1. Request Real GPS Location (explicit user trigger only) */}
+          {/* 1. Request Real GPS Location */}
           <button
             type="button"
             onClick={() => {
@@ -145,12 +145,7 @@ export function OriginControlButton({
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-[12px] bg-brand-soft px-2.5 py-2 text-left text-xs font-semibold text-brand transition-colors hover:bg-brand/15"
           >
             <Crosshair className="h-4 w-4 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <span>使用目前 GPS 位置</span>
-              <p className="mt-0.5 text-[10px] leading-snug font-normal text-ink-secondary">
-                僅在本機記憶體計算路線（不存軌跡）；移動地圖會向 OpenFreeMap 請求可視範圍底圖圖磚
-              </p>
-            </div>
+            <span>使用目前位置</span>
           </button>
 
           {/* 2. Manual Pick on Map */}
@@ -169,14 +164,12 @@ export function OriginControlButton({
             )}
           >
             <MousePointerClick className="h-4 w-4 shrink-0 text-ink-secondary" />
-            <span>在地圖上點選出發位置</span>
+            <span>在地圖上點選</span>
           </button>
 
           {/* 3. Verified Campus Common Landmarks */}
           <div className="mt-2 border-t border-line-subtle pt-1.5">
-            <div className="px-1.5 pb-1 text-[10.5px] font-semibold text-ink-muted">
-              校園常用出發地點（已查證出入口）
-            </div>
+            <div className="px-1.5 pb-1 text-[10.5px] font-semibold text-ink-muted">常用地點</div>
             <div className="space-y-0.5">
               {selectableLandmarks.map((lm) => {
                 const selected = origin.kind === 'landmark' && origin.landmarkId === lm.id;
@@ -206,6 +199,10 @@ export function OriginControlButton({
               })}
             </div>
           </div>
+
+          <p className="mt-2 border-t border-line-subtle px-1.5 pt-1.5 text-[10px] text-ink-muted">
+            位置僅供當次計算，不儲存移動軌跡。
+          </p>
         </div>
       )}
 

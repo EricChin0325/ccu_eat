@@ -100,7 +100,18 @@ export function formatCompactTravelSummary(estimate: TravelEstimate | undefined)
   if (estimate.mode === 'ebike' && estimate.includesDismountSegment) {
     return {
       primaryText: `${distText} · ${modeShort} ${timeText}`,
-      badgeText: '含牽行段',
+      badgeText:
+        estimate.walkAccessMeters && estimate.walkAccessMeters > 50
+          ? '含步行接駁與牽行'
+          : '含牽行段',
+      isEstimatedOrFallback: false,
+    };
+  }
+
+  if (estimate.walkAccessMeters && estimate.walkAccessMeters > 50) {
+    return {
+      primaryText: `${distText} · ${modeShort} ${timeText}`,
+      badgeText: '含步行接駁',
       isEstimatedOrFallback: false,
     };
   }

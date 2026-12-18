@@ -44,6 +44,43 @@ export function isInsideCampusInterior(
   return isPointInPolygon(pt, overlay.campusInteriorPolygon);
 }
 
+/**
+ * Returns 0 if `pt` is inside `campusInteriorPolygon`, otherwise the shortest geodesic distance
+ * in meters to any segment of the campus boundary polygon.
+ */
+export function distanceToCampusBoundaryMeters(
+  pt: Coordinates,
+  overlay: CampusRoutingOverlay = loadCampusRoutingOverlay(),
+): number {
+  const poly = overlay.campusInteriorPolygon;
+  if (isPointInPolygon(pt, poly)) return 0;
+  let best = Infinity;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const [ax, ay] = poly[i]!;
+    const [bx, by] = poly[i + 1]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const t =
+      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((pt.lng - ax) * dx + (pt.lat - ay) * dy) / len2));
+    const d = haversineDistanceMeters(pt, { lng: ax + t * dx, lat: ay + t * dy });
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/**
+ * True when `pt` is inside campus or right on the campus perimeter/gates (e.g. CCU main gate is ~15m
+ * outside `campusInteriorPolygon`, while off-campus stores in Dachi/Xiaochi/Dasixi are >= 70m away).
+ */
+export function isNearCampusBoundary(
+  pt: Coordinates,
+  overlay: CampusRoutingOverlay = loadCampusRoutingOverlay(),
+  maxDistanceMeters = 50,
+): boolean {
+  return distanceToCampusBoundaryMeters(pt, overlay) <= maxDistanceMeters;
+}
+
 export function isWithinRoutingServiceArea(
   pt: Coordinates,
   overlay: CampusRoutingOverlay = loadCampusRoutingOverlay(),

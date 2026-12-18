@@ -195,7 +195,6 @@ export function BudgetSliderControl({
           >
             {formatBudgetDisplayLabel(localValue)}
           </span>
-          {!isUnlimited && <span className="text-[11px] text-ink-muted">（每次 10 元調整）</span>}
         </div>
 
         <button
@@ -316,9 +315,7 @@ export function BudgetSliderControl({
         })}
       </div>
 
-      <p className="text-[11px] leading-relaxed text-ink-muted">
-        只比對已查證的店內一餐消費上限（不含外送價）；價格待查證店家僅於「不限預算」顯示。
-      </p>
+      <p className="text-[11px] text-ink-muted">依店內實價篩選（不含外送價）</p>
     </div>
   );
 }

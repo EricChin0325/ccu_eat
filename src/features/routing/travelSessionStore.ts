@@ -110,6 +110,7 @@ function createInitialState(): TravelSessionState {
 let sessionState: TravelSessionState = createInitialState();
 let calcSeq = 0;
 let originRequestSeq = 0;
+let hasAttemptedInitialGps = false;
 let lastTargetsKey = '';
 let cachedTargets: Array<{ id: string; coordinates: Coordinates }> = [];
 const listeners = new Set<() => void>();
@@ -418,13 +419,27 @@ export function clearGpsNotice(): void {
   setState((prev) => ({ ...prev, gpsMessage: null }));
 }
 
-export function requestUserGpsLocation(): void {
+export function requestUserGpsLocation(trigger: 'manual' | 'auto' = 'manual'): void {
+  if (trigger === 'auto') {
+    if (hasAttemptedInitialGps) return;
+    if (
+      sessionState.origin.kind !== 'landmark' ||
+      sessionState.gpsStatus !== 'idle' ||
+      sessionState.isPickingMapOrigin
+    ) {
+      hasAttemptedInitialGps = true;
+      return;
+    }
+  }
+  hasAttemptedInitialGps = true;
+
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     originRequestSeq += 1;
     setState((prev) => ({
       ...prev,
       gpsStatus: 'unsupported',
-      gpsMessage: '此瀏覽器不支援 GPS 定位，維持目前出發點計算（可手動選擇常用地點或地圖點選）。',
+      gpsMessage:
+        trigger === 'auto' ? null : '此瀏覽器不支援定位，目前以校門口計算（可手動選擇出發點）。',
     }));
     return;
   }
@@ -435,7 +450,7 @@ export function requestUserGpsLocation(): void {
     ...prev,
     isPickingMapOrigin: false,
     gpsStatus: 'locating',
-    gpsMessage: '正在取得目前位置…',
+    gpsMessage: trigger === 'auto' ? null : '正在取得目前位置…',
   }));
 
   navigator.geolocation.getCurrentPosition(
@@ -457,7 +472,7 @@ export function requestUserGpsLocation(): void {
         coordinates: coords,
         accuracyMeters,
         acquiredAt: Date.now(),
-        label: isLowAccuracy ? `目前位置（精度約 ±${accuracyMeters}m）` : '目前 GPS 位置',
+        label: isLowAccuracy ? `目前位置（±${accuracyMeters}m）` : '目前位置',
       };
 
       setState((prev) => {
@@ -475,7 +490,7 @@ export function requestUserGpsLocation(): void {
           estimatesById: EMPTY_ESTIMATES,
           gpsStatus: isLowAccuracy ? 'low_accuracy' : 'active',
           gpsMessage: isLowAccuracy
-            ? `已取得定位，但目前誤差約 ±${accuracyMeters} 公尺，距離僅供參考。`
+            ? `定位誤差較大（±${accuracyMeters}m），可改選常用地點。`
             : null,
           isOutOfServiceArea: !within,
           outOfAreaDismissed: false,
@@ -489,13 +504,22 @@ export function requestUserGpsLocation(): void {
 
       // Preserve existing valid origin on any GPS failure!
       let nextStatus: GpsLocationStatus = 'unavailable';
-      let msg = '無法取得目前位置，已維持原出發點計算；您可改選校園常用地點或在地圖點選。';
+      let msg =
+        trigger === 'auto'
+          ? '暫時無法定位，目前以校門口計算'
+          : '無法取得目前位置，已維持原出發點；可改選常用地點或地圖點選。';
       if (err.code === 1) {
         nextStatus = 'denied';
-        msg = '您未授權位置權限，已維持原出發點計算；可隨時改選校園常用地點或在地圖點選。';
+        msg =
+          trigger === 'auto'
+            ? '未開啟定位，目前以校門口計算'
+            : '未授權定位權限，已維持原出發點；可改選常用地點或地圖點選。';
       } else if (err.code === 3) {
         nextStatus = 'timeout';
-        msg = '定位請求逾時，已維持原出發點計算；您可重試或手動選擇出發位置。';
+        msg =
+          trigger === 'auto'
+            ? '定位逾時，目前以校門口計算'
+            : '定位逾時，已維持原出發點；可重試或手動選擇出發點。';
       }
       setState((prev) => ({
         ...prev,
@@ -511,9 +535,14 @@ export function requestUserGpsLocation(): void {
   );
 }
 
+export function requestInitialGpsLocationIfNeeded(): void {
+  requestUserGpsLocation('auto');
+}
+
 export function resetTravelSessionStore(): void {
   calcSeq += 1;
   originRequestSeq += 1;
+  hasAttemptedInitialGps = false;
   lastTargetsKey = '';
   cachedTargets = [];
   routingClient.resetForRetry();

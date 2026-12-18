@@ -76,7 +76,7 @@ export function OpeningHoursSection({
         </dl>
       ) : (
         <div className="mt-3 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-3.5 py-2.5 text-xs text-ink-secondary">
-          {hoursSummary ?? '目前尚無完整每週營業時間，待實地確認。'}
+          {hoursSummary ?? '營業時間待確認'}
         </div>
       )}
 
@@ -88,9 +88,7 @@ export function OpeningHoursSection({
       )}
 
       {openingHours?.sourceNote && (
-        <p className="mt-2.5 text-[11px] text-ink-muted">
-          時段備註（台灣時間 Asia/Taipei）：{openingHours.sourceNote}
-        </p>
+        <p className="mt-2.5 text-[11px] text-ink-muted">備註：{openingHours.sourceNote}</p>
       )}
     </Card>
   );

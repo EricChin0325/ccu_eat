@@ -2,6 +2,7 @@ import type { Coordinates } from '../restaurants/data/schema.ts';
 import {
   haversineDistanceMeters,
   isInsideCampusInterior,
+  isNearCampusBoundary,
   isWithinRoutingServiceArea,
   loadCampusRoutingOverlay,
 } from './campusOverlay.ts';
@@ -72,13 +73,17 @@ export function computeFallbackTravelEstimates(
         durationSeconds: null,
         straightLineMeters: straight,
         basisLabel: '超出服務範圍（僅直線參考）',
-        detailNote: '目前出發位置超出中正大學周邊道路計算服務範圍，僅提供純直線距離參考。',
+        detailNote: '目前位置超出中正周邊道路計算範圍，僅提供直線距離參考。',
       };
     }
     return results;
   }
 
   const originInCampus = isInsideCampusInterior(origin, overlay);
+  const originInCampusZone = originInCampus || isNearCampusBoundary(origin, overlay, 50);
+  const hasExplicitParkingLot = scooterParkingId !== 'auto_nearest_reference';
+  const useOriginCampusTransfer = originInCampus || (originInCampusZone && hasExplicitParkingLot);
+
   const detour = params.roughFallbackDetourFactor;
   const walkMps = params.walkingKmh / 3.6;
   const scooterFallbackMps = params.scooterMinorKmh / 3.6;
@@ -107,7 +112,7 @@ export function computeFallbackTravelEstimates(
         durationSeconds: exactSec,
         straightLineMeters: straight,
         basisLabel: '粗略估算（路網未載入）',
-        detailNote: `道路圖資暫未載入，以直線距離乘以曲折係數 ${detour} 與步行速率（${params.walkingKmh} km/h）推估，非實際道路距離。`,
+        detailNote: '路網暫時無法載入，目前依直線距離粗略估算步行時間。',
       };
       continue;
     }
@@ -129,7 +134,7 @@ export function computeFallbackTravelEstimates(
         durationSeconds: exactSec,
         straightLineMeters: straight,
         basisLabel: '粗略估算（路網未載入）',
-        detailNote: `道路圖資暫未載入，以直線距離乘以曲折係數 ${detour} 粗略估算（校內紅磚道實際須改以 ${params.ebikeDismountKmh} km/h 牽行）。`,
+        detailNote: '路網暫時無法載入，目前依直線距離粗略估算（校內紅磚道須下車牽行）。',
       };
       continue;
     }
@@ -151,14 +156,13 @@ export function computeFallbackTravelEstimates(
         straightLineMeters: straight,
         isCampusWalkOverride: true,
         basisLabel: '粗略估算（校內改計步行）',
-        detailNote:
-          '起迄皆在校內禁行機車區，於路網未載入期間暫以曲折直線改估步行時間（非正式道路計算）。',
+        detailNote: '起迄皆位於校內禁行機車區，路網未載入期間暫以步行粗略估算。',
       };
       continue;
     }
 
-    // Scooter Scenario 1: Outside -> Outside direct fallback
-    if (!originInCampus && !destInCampus) {
+    // Scooter Scenario 1: Outside -> Outside direct fallback (unless at campus gate with explicit parking lot)
+    if (!useOriginCampusTransfer && !destInCampus) {
       const exactDist = Math.max(1, rawStraight * detour);
       const estDist = Math.max(1, Math.round(exactDist));
       const exactSec = exactDist / scooterFallbackMps;
@@ -173,13 +177,13 @@ export function computeFallbackTravelEstimates(
         durationSeconds: exactSec,
         straightLineMeters: straight,
         basisLabel: '粗略估算（路網未載入）',
-        detailNote: `道路圖資暫未載入，以直線距離乘以曲折係數 ${detour} 與機車巷弄基準速率（${params.scooterMinorKmh} km/h）粗略估算。`,
+        detailNote: '路網暫時無法載入，目前依直線距離粗略估算機車騎乘時間。',
       };
       continue;
     }
 
     // Scooter Scenarios 2 & 3: Multimodal via explicitly selected lot (or X/Y/Z universal reference lot)
-    const isOutFromCampus = originInCampus && !destInCampus;
+    const isOutFromCampus = useOriginCampusTransfer && !destInCampus;
     const overheadSec = isOutFromCampus
       ? params.scooterParkingPickupSeconds
       : params.scooterParkingDropSeconds;
@@ -232,13 +236,9 @@ export function computeFallbackTravelEstimates(
       durationSeconds: bestSec,
       straightLineMeters: straight,
       basisLabel: isAssumedLot
-        ? `粗略估算（參考${picked.lot.shortName}轉乘）`
-        : `粗略估算（經${picked.lot.shortName}轉乘）`,
-      detailNote: `道路圖資暫未載入，改經${
-        isAssumedLot
-          ? `未指定車證暫設之${picked.lot.name}（${picked.lot.permitTiers.join('/')}證通用）`
-          : `您指定之${picked.lot.name}（${picked.lot.permitTiers.join('/')}證）`
-      }以兩段曲折直線粗估：步行含場內接駁約 ${walkM}m＋緩衝 ${overheadSec} 秒＋騎乘約 ${rideM}m。`,
+        ? `粗略估算（參考${picked.lot.shortName}）`
+        : `粗略估算（經${picked.lot.shortName}）`,
+      detailNote: `路網暫未載入，粗估經${picked.lot.shortName}停車場轉乘（步行約 ${walkM}m＋騎乘約 ${rideM}m）。`,
       parkingLotId: picked.lot.id,
       parkingLotName: picked.lot.name,
       isAssumedParkingLot: isAssumedLot,

@@ -75,6 +75,8 @@ export interface TravelEstimate {
   isPermitTierUnconfirmed?: boolean;
   /** True when e-bike trip traverses campus red-brick/pedestrian dismount segments at walking speed. */
   includesDismountSegment?: boolean;
+  /** Walking access meters from an indoor/pedestrian-only origin to the nearest legal vehicle lane when > 50m or via stairs/paths. */
+  walkAccessMeters?: number;
   /** True when campus no-motorcycle rule converted scooter request to walking (even in fallback mode). */
   isCampusWalkOverride?: boolean;
   /** Canonical calculation condition key (`origin|mode|parking`) this estimate belongs to. */

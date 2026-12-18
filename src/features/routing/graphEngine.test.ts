@@ -1125,4 +1125,169 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     }
     expect(verifiedPairs).toBe(315);
   });
+
+  describe('Task 004 Rev 4 — Gate Scooter Parking Semantics & E-bike Walk-to-Vehicle Origin Reliability', () => {
+    it('applies explicit motorcycle parking lot transfer from default CCU Main Gate (perimeter) so every lot produces distinct distance/time, while distant off-campus origins stay direct', () => {
+      const realData = loadRealCompiledGraph();
+      const gate = landmarks.find((l) => l.id === 'landmark-ccu-gate')!;
+      const minxiong = landmarks.find((l) => l.id === 'landmark-minxiong-station')!;
+      const shifan = restaurants.find((r) => r.id === 'ccu-dachi-chiviens')!;
+      const target = [{ id: shifan.id, coordinates: shifan.coordinates }];
+
+      const autoEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        gate.coordinates,
+        'scooter',
+        'auto_nearest_reference',
+        target,
+      )[shifan.id]!;
+      const mainGateEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        gate.coordinates,
+        'scooter',
+        'moto-lot-main-gate',
+        target,
+      )[shifan.id]!;
+      const dormEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        gate.coordinates,
+        'scooter',
+        'moto-lot-undergrad-dorm',
+        target,
+      )[shifan.id]!;
+      const swGateEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        gate.coordinates,
+        'scooter',
+        'moto-lot-sw-gate',
+        target,
+      )[shifan.id]!;
+      const eastGateEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        gate.coordinates,
+        'scooter',
+        'moto-lot-east-gate',
+        target,
+      )[shifan.id]!;
+
+      // Auto from gate stays direct road_network; every explicit lot triggers multimodal walk+pickup+ride
+      expect(autoEst.status).toBe('road_network');
+      for (const est of [mainGateEst, dormEst, swGateEst, eastGateEst]) {
+        expect(est.status).toBe('multimodal_parking');
+        expect(est.legs).toBeDefined();
+        expect(est.legs!.walkMeters).toBeGreaterThan(0);
+        expect(est.legs!.rideMeters).toBeGreaterThan(0);
+      }
+
+      // All 5 parking configurations must produce distinct distances
+      const uniqueDistances = new Set([
+        autoEst.distanceMeters,
+        mainGateEst.distanceMeters,
+        dormEst.distanceMeters,
+        swGateEst.distanceMeters,
+        eastGateEst.distanceMeters,
+      ]);
+      expect(uniqueDistances.size).toBe(5);
+
+      // Fallback estimator matches the same gate-perimeter explicit parking semantics
+      const fbMainGate = computeFallbackTravelEstimates(
+        gate.coordinates,
+        'scooter',
+        'moto-lot-main-gate',
+        target,
+      )[shifan.id]!;
+      const fbEastGate = computeFallbackTravelEstimates(
+        gate.coordinates,
+        'scooter',
+        'moto-lot-east-gate',
+        target,
+      )[shifan.id]!;
+      expect(fbMainGate.parkingLotId).toBe('moto-lot-main-gate');
+      expect(fbEastGate.parkingLotId).toBe('moto-lot-east-gate');
+      expect(fbMainGate.exactDistanceMeters).not.toBe(fbEastGate.exactDistanceMeters);
+
+      // Distant off-campus origin (Minxiong Station) heading to off-campus store stays direct scooter ride
+      const minxiongEst = computeTravelEstimatesWithGraph(
+        realData.graph,
+        minxiong.coordinates,
+        'scooter',
+        'moto-lot-east-gate',
+        target,
+      )[shifan.id]!;
+      expect(minxiongEst.status).toBe('road_network');
+    });
+
+    it('bridges indoor campus buildings, plazas, and stair-isolated courtyards to legal e-bike roads via walking access without fabricating illegal bikeways', () => {
+      const realData = loadRealCompiledGraph();
+      const targetList = restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates }));
+
+      const realisticCampusGpsPoints = [
+        { name: '文學院／共教大樓內', lng: 120.4748, lat: 23.5625 },
+        { name: '大禮堂／行政大樓廣場', lng: 120.473, lat: 23.5622 },
+        { name: '管理學院大樓內（原階梯孤島）', lng: 120.4758, lat: 23.5612 },
+        { name: '工學院中庭', lng: 120.4712, lat: 23.5638 },
+        { name: '體育館前廣場', lng: 120.4718, lat: 23.565 },
+        { name: '學士班宿舍中庭', lng: 120.4785, lat: 23.5632 },
+        { name: '大吃套房巷內', lng: 120.4728, lat: 23.5562 },
+      ];
+
+      for (const pt of realisticCampusGpsPoints) {
+        const res = computeTravelEstimatesWithGraph(
+          realData.graph,
+          { lng: pt.lng, lat: pt.lat },
+          'ebike',
+          'auto_nearest_reference',
+          targetList,
+        );
+        for (const t of targetList) {
+          const est = res[t.id]!;
+          expect(
+            est.status,
+            `Expected road_network for ebike from ${pt.name} -> ${t.id}, got ${est.status} (${est.basisLabel})`,
+          ).toBe('road_network');
+          expect(est.basisLabel).not.toContain('起點無合法直接道路');
+          expect(est.distanceMeters!).toBeGreaterThanOrEqual(est.straightLineMeters);
+        }
+      }
+
+      // Campus-wide 195-point interior grid reliability check (no regression back to 75% / 42 failures)
+      let campusTotal = 0;
+      let ebikeOk = 0;
+      let walkOk = 0;
+      let originSnapFailures = 0;
+      const sampleTargets = targetList.slice(0, 3);
+      for (let lat = 23.559; lat <= 23.567; lat += 0.0005) {
+        for (let lng = 120.469; lng <= 120.481; lng += 0.0005) {
+          const pt = { lng, lat };
+          if (!isInsideCampusInterior(pt, realData.graph.overlay)) continue;
+          campusTotal += 1;
+          const eRes = computeTravelEstimatesWithGraph(
+            realData.graph,
+            pt,
+            'ebike',
+            'auto_nearest_reference',
+            sampleTargets,
+          );
+          const wRes = computeTravelEstimatesWithGraph(
+            realData.graph,
+            pt,
+            'walking',
+            'auto_nearest_reference',
+            sampleTargets,
+          );
+          const eList = Object.values(eRes);
+          if (eList.every((e) => e.status === 'road_network')) ebikeOk += 1;
+          if (eList.some((e) => e.basisLabel.includes('起點無合法直接道路'))) {
+            originSnapFailures += 1;
+          }
+          if (Object.values(wRes).every((e) => e.status === 'road_network')) walkOk += 1;
+        }
+      }
+
+      expect(campusTotal).toBeGreaterThanOrEqual(180);
+      expect(originSnapFailures).toBe(0);
+      expect(ebikeOk / campusTotal).toBeGreaterThanOrEqual(0.99);
+      expect(walkOk / campusTotal).toBeGreaterThanOrEqual(0.99);
+    }, 25_000);
+  });
 });

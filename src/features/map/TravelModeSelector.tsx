@@ -8,6 +8,7 @@ import type { ScooterParkingId, TravelMode } from '@/features/routing/types';
 interface TravelModeSelectorProps {
   mode: TravelMode;
   scooterParkingId: ScooterParkingId;
+  isOriginInCampusZone?: boolean;
   isOpen: boolean;
   maxMenuHeightPx?: number;
   onToggleOpen: () => void;
@@ -26,19 +27,19 @@ const MODE_OPTIONS: Array<{
     id: 'walking',
     label: '步行',
     shortLabel: '步行',
-    desc: '步道、人行道與校園捷徑（不受汽機車單向限制）',
+    desc: '人行道與校園步道',
   },
   {
     id: 'ebike',
     label: '電動自行車',
     shortLabel: '電動車',
-    desc: '含電輔車與微電車；校內紅磚道牽行、須車證與安全帽',
+    desc: '紅磚道牽行・需車證與安全帽',
   },
   {
     id: 'scooter',
     label: '機車',
     shortLabel: '機車',
-    desc: '嚴守單向道；校內禁入，採外圍停車場步行轉乘',
+    desc: '校內禁入・外圍停車轉乘',
   },
 ];
 
@@ -50,12 +51,13 @@ function ModeIcon({ mode, className }: { mode: TravelMode; className?: string })
 
 /**
  * Compact top-right travel mode dropdown horizontally aligned with the top-left CampusZoneNavigator (Scheme B).
- * Displays only the active mode when collapsed; expands to show 3 travel modes, campus rule hints,
+ * Displays only the active mode when collapsed; expands to show 3 travel modes, concise campus rule hints,
  * and integrated scooter parking lot selection within a bounded scrollable popover.
  */
 export function TravelModeSelector({
   mode,
   scooterParkingId,
+  isOriginInCampusZone = true,
   isOpen,
   maxMenuHeightPx = 420,
   onToggleOpen,
@@ -91,6 +93,12 @@ export function TravelModeSelector({
   }, [isOpen, onClose]);
 
   const activeShortLabel = TRAVEL_MODE_SHORT_LABELS[mode];
+  const conciseRuleTip =
+    mode === 'ebike'
+      ? '含電輔車與微電車；校內紅磚道須牽行，入校需車證與安全帽。'
+      : mode === 'scooter'
+        ? '校內禁行機車，請依車證分區停放外圍停車場。'
+        : null;
 
   return (
     <div
@@ -126,16 +134,14 @@ export function TravelModeSelector({
       {isOpen && (
         <div
           role="menu"
-          aria-label="選擇交通方式與校園規則"
+          aria-label="選擇交通方式與停車位置"
           data-testid="travel-mode-menu"
           onWheel={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
           style={{ maxHeight: `${Math.max(160, maxMenuHeightPx)}px` }}
-          className="glass-popover mt-1.5 w-[280px] max-w-[calc(100vw-24px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
+          className="glass-popover mt-1.5 w-[272px] max-w-[calc(100vw-24px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
         >
-          <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">
-            交通方式（依合法道路計算）
-          </div>
+          <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">交通方式</div>
 
           <div className="flex flex-col gap-0.5">
             {MODE_OPTIONS.map((opt) => {
@@ -187,8 +193,16 @@ export function TravelModeSelector({
             >
               <div className="mb-1 flex items-center gap-1 px-1 text-[11px] font-semibold text-ink">
                 <ParkingCircle className="h-3.5 w-3.5 text-brand" />
-                <span>校內外轉乘停放位置（外圍停車場）</span>
+                <span>機車停放位置</span>
               </div>
+              {!isOriginInCampusZone && (
+                <p
+                  data-testid="scooter-offcampus-parking-hint"
+                  className="mb-1 px-1 text-[10.5px] leading-snug text-ink-muted"
+                >
+                  目前起點於校外，前往校外店家直接計算騎乘，前往校內店家時套用以下停車場。
+                </p>
+              )}
               <div className="flex flex-col gap-0.5">
                 <button
                   type="button"
@@ -204,7 +218,7 @@ export function TravelModeSelector({
                       : 'text-ink-secondary hover:bg-subtle/80 hover:text-ink',
                   )}
                 >
-                  <span>未指定車證（暫設 X/Y/Z 通用區作參考）</span>
+                  <span>不指定（X/Y/Z 通用區參考）</span>
                   {scooterParkingId === 'auto_nearest_reference' && (
                     <Check className="h-3.5 w-3.5 shrink-0" />
                   )}
@@ -241,11 +255,13 @@ export function TravelModeSelector({
             </div>
           )}
 
-          {/* Concise Campus Rule Disclosure */}
-          <div className="mt-1.5 flex items-start gap-1.5 rounded-[10px] bg-subtle/70 px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-secondary">
-            <Info className="mt-0.5 h-3 w-3 shrink-0 text-ink-muted" />
-            <span>{overlay.campusZoneNotes[mode]}</span>
-          </div>
+          {/* Concise 1-line Campus Rule Disclosure */}
+          {conciseRuleTip && (
+            <div className="mt-1.5 flex items-start gap-1.5 rounded-[10px] bg-subtle/70 px-2.5 py-1.5 text-[10.5px] leading-snug text-ink-secondary">
+              <Info className="mt-0.5 h-3 w-3 shrink-0 text-ink-muted" />
+              <span>{conciseRuleTip}</span>
+            </div>
+          )}
         </div>
       )}
     </div>

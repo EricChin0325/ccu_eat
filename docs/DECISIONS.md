@@ -267,7 +267,24 @@
   5. **UI 配置（Scheme B）與小螢幕浮層可達性**：
      - 地圖左上保留生活圈選單，右上同一水平線配置精簡 [`TravelModeSelector.tsx`](../src/features/map/TravelModeSelector.tsx)；定位元件 [`OriginControlButton.tsx`](../src/features/map/OriginControlButton.tsx) 置於右下角（電腦版縮放 `+/-` 上移至其上方）；完整篩選面板提供 `距離最近` 與 `時間最短` 排序。
      - 依地圖實際可視高度動態計算 `maxMenuHeightPx`，確保 iPhone SE（`375×667`）與 iPhone 16（`393×852`）在 `split` 模式下 GPS、地圖選點、全部地標與機車停車場皆可完整捲動觸達、不誤拖底圖且開啟浮層動態提升 `z-30` 避免與右下定位鈕重疊；以 `@layer components` `.glass-popover`（98% 混色＋`blur(20px)`）修正底圖文字透字問題，並隱藏原生 `input[type='search']` 清除鈕以維持單一清除控制。
-- **驗證結果**：Vitest **172/172** 全部通過（含 G1–G6、Slow 4G 中途切換、路網重試、3 項合成反例與 315 組全矩陣）｜Playwright E2E（Chromium + WebKit）**40/40 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動，待最終工程複審。
+- **驗證結果**：Vitest **172/172** 全部通過（含 G1–G6、Slow 4G 中途切換、路網重試、3 項合成反例與 315 組全矩陣）｜Playwright E2E（Chromium + WebKit）**40/40 單次全通過**｜`data/restaurants.json`（`dataHash: 6f96ba90524089c5`）與 Excel 版本維持零異動。
+
+---
+
+## ADR-020：Task 004 第四次驗收修正 — 首次進站主動定位、校門口機車轉乘、電輔車步行接駁與全站消費級精簡
+- **狀態**：`[第四次驗收修正完成，待產品負責人實機驗收]`
+- **背景**：產品負責人實機測試後，針對五項影響真實學生體驗的關鍵議題核定修正方向：(1) 未定位（預設校門口）切換機車停車場對校外店家無變化；(2) 真實 GPS 室內／廣場座標切電動自行車頻繁失敗（「起點無合法直接道路」）；(3) 政策調整為首次進站主動詢問定位；(4) 全站移除工程與查證雜訊、朝消費型美食地圖精簡；(5) 電腦版快速篩選浮層改由對應按鈕下方展開。
+- **決策**：
+  1. **校門邊界明確指定停車場語意（[`campusOverlay.ts`](../src/features/routing/campusOverlay.ts)、[`graphEngine.ts`](../src/features/routing/graphEngine.ts)、[`fallbackEstimator.ts`](../src/features/routing/fallbackEstimator.ts)）**：
+     - 實測預設起點 `landmark-ccu-gate` 位於 `campusInteriorPolygon` 外緣僅 `15 m`（14 家校外餐廳均 `≥ 70 m`，民雄車站 `3,814 m`）。新增 `isNearCampusBoundary(origin, overlay, 50)`：於校門邊界內若使用者**明確指定**任一座外圍機車停車場，即啟用步行至指定停車場取車＋騎乘的複合計算（5 種停車場選項皆呈現真實差異）；未指定（`auto`）維持校門直騎；遠離校區的校外起點（如民雄車站）維持直騎並於選單顯示精簡提示。
+  2. **電輔車／機車合法步行接駁與主連通分量過濾（[`graphEngine.ts`](../src/features/routing/graphEngine.ts)）**：
+     - 實測發現原 `50 m` 直接吸附會導致校內 195 點網格 25% 失敗（42/195）及部分被階梯包圍之中庭孤島（如管理學院）吸附受困。新增各運具主連通分量遮罩（`majorComponentEdgeMask`，門檻 `≥ 50%` 最大分量）與 `runVehicleOriginDijkstraWithWalkAccess()`：優先 `≤ 50 m` 合法主幹吸附，否則先經合法步行路網（`≤ 350 m`，嚴格套用階梯 `0.7x` 步速並阻斷私有／封閉道路）接駁至合法慢車／機慢車道，或於無室內路網建物區採 `≤ 200 m` 人行路緣接駁（仍嚴格拒跨私人路／無橋接階梯；終點吸附維持嚴格合法）。校內 195 點網格電動自行車可達率由 **75%（146/195）→ 100%（195/195）**、「起點無合法直接道路」由 **42 → 0**；15 處真實校園室內／廣場 GPS 點由 **12/15 → 15/15**。
+  3. **首次進站主動詢問 GPS（每階段一次、低干擾降級）**：
+     - 依產品負責人新定定位政策，於 [`HomePage.tsx`](../src/pages/HomePage.tsx) 掛載時呼叫 `requestInitialGpsLocationIfNeeded()`（以記憶體旗標 `hasAttemptedInitialGps` 確保同一工作階段僅自動詢問一次，詳情頁往返絕不重複彈窗）。自動定位進行中不顯示干擾性浮層；拒絕／逾時／不可用時維持校門口基準並於右下角呈現單行低干擾提示與「選地點」快捷鍵；完整沿用 `originRequestSeq`（G1–G6）與零 `LocalStorage`/`IndexedDB` 寫盤保護。
+  4. **全站 UI/UX 消費級精簡**：
+     - 精簡地圖提示條、交通方式與定位選單、清單基準列、快速預覽（移除查證日期）、篩選面板，並清理詳情頁無照片灰框政策宣告、空白「校園往返交通備註」佔位、菜單原始查證段落，將「資料來源與更新紀錄」收合為可展開 `<details>`（保留過期警示與待核對資訊立即露出），維持 100% 誠實資料與歸屬署名。
+  5. **電腦版快速篩選按鈕錨定展開（[`SearchControlBar.tsx`](../src/features/search/SearchControlBar.tsx)、[`globals.css`](../src/styles/globals.css)）**：
+     - 以 `triggerRefs` 搭配 `useLayoutEffect` 即時量測點擊按鈕相對位置，於對應篩選按鈕正下方展開（寬度依內容自適應 `340–440px`），並具視窗右緣碰撞夾限、resize／橫向捲動重算與尊重 `prefers-reduced-motion` 之微幅展開動畫；行動版維持 `inset-x-2.5` 體驗不變。
 
 
 

@@ -2,6 +2,7 @@ import type { Coordinates } from '../restaurants/data/schema.ts';
 import {
   haversineDistanceMeters,
   isInsideCampusInterior,
+  isNearCampusBoundary,
   isWithinRoutingServiceArea,
 } from './campusOverlay.ts';
 import { EDGE_FLAG, METERS_PER_DEG_LAT, ROAD_TIER, getMetersPerDegLng } from './constants.ts';
@@ -68,11 +69,13 @@ interface EdgeDijkstraTree {
   bestTimeByDirEdge: Float64Array;
   bestDistByDirEdge: Float64Array;
   usedDismountByDirEdge: Uint8Array;
-  originSnap: SnappedLocation;
+  walkAccessMetersByDirEdge: Float64Array;
+  originSnap: SnappedLocation | null;
   originVertex: {
     node: number;
     timeSec: number;
     distM: number;
+    walkAccessM: number;
   } | null;
   originXY: [number, number];
 }
@@ -90,6 +93,7 @@ export interface RuntimeRoadGraph {
   dirEdgesByMode: Record<TravelMode, DirectedEdge[]>;
   outDirEdgesByMode: Record<TravelMode, number[][]>;
   inDirEdgesByMode: Record<TravelMode, number[][]>;
+  majorComponentEdgeMask: Record<TravelMode, Uint8Array>;
   gridCellSizeM: number;
   spatialGrid: Map<number, number[]>;
   restrictionsByVia: Map<number, TurnRule[]>;
@@ -97,6 +101,7 @@ export interface RuntimeRoadGraph {
 }
 
 const MAX_DIRECT_VEHICLE_SNAP_M = 50;
+const MAX_WALK_TO_VEHICLE_BRIDGE_M = 350;
 const VERTEX_EPSILON_M = 0.25;
 
 function getVertexSnapNode(snap: SnappedLocation, segDistM: number): number | null {
@@ -291,6 +296,69 @@ export function buildRuntimeRoadGraph(
     }
   }
 
+  const computeMajorComponentEdgeMask = (mode: TravelMode): Uint8Array => {
+    const parent = new Int32Array(nodeCount);
+    const size = new Int32Array(nodeCount);
+    for (let i = 0; i < nodeCount; i++) {
+      parent[i] = i;
+      size[i] = 1;
+    }
+    const find = (x: number): number => {
+      let root = x;
+      while (parent[root] !== root) root = parent[root]!;
+      let cur = x;
+      while (parent[cur] !== root) {
+        const next = parent[cur]!;
+        parent[cur] = root;
+        cur = next;
+      }
+      return root;
+    };
+    const unite = (a: number, b: number) => {
+      const ra = find(a);
+      const rb = find(b);
+      if (ra === rb) return;
+      if (size[ra]! < size[rb]!) {
+        parent[ra] = rb;
+        size[rb] = size[rb]! + size[ra]!;
+      } else {
+        parent[rb] = ra;
+        size[ra] = size[ra]! + size[rb]!;
+      }
+    };
+
+    const dirEdges = dirEdgesByMode[mode];
+    for (let i = 0; i < dirEdges.length; i++) {
+      const e = dirEdges[i]!;
+      unite(e.from, e.to);
+    }
+
+    let maxComp = 0;
+    for (let i = 0; i < nodeCount; i++) {
+      if (parent[i] === i && size[i]! > maxComp) {
+        maxComp = size[i]!;
+      }
+    }
+
+    // Treat ONLY the primary connected network (>= 50% of largest component) as major so
+    // stair-isolated campus courtyard loops or 2-node stubs never trap vehicle snapping.
+    const threshold = Math.max(2, Math.floor(maxComp * 0.5));
+    const mask = new Uint8Array(segments.length);
+    for (let i = 0; i < dirEdges.length; i++) {
+      const e = dirEdges[i]!;
+      if (size[find(e.from)]! >= threshold) {
+        mask[e.edgeIdx] = 1;
+      }
+    }
+    return mask;
+  };
+
+  const majorComponentEdgeMask: Record<TravelMode, Uint8Array> = {
+    walking: computeMajorComponentEdgeMask('walking'),
+    ebike: computeMajorComponentEdgeMask('ebike'),
+    scooter: computeMajorComponentEdgeMask('scooter'),
+  };
+
   return {
     overlay,
     originLng,
@@ -304,6 +372,7 @@ export function buildRuntimeRoadGraph(
     dirEdgesByMode,
     outDirEdgesByMode,
     inDirEdgesByMode,
+    majorComponentEdgeMask,
     gridCellSizeM,
     spatialGrid,
     restrictionsByVia,
@@ -320,18 +389,25 @@ function snapToNearestSegment(
   pt: Coordinates,
   mode: TravelMode | null,
   maxRadiusM: number,
+  preferMajorComponent = true,
 ): SnappedLocation | null {
   const [px, py] = projectToXY(graph, pt);
   const centerGx = Math.floor(px / graph.gridCellSizeM);
   const centerGy = Math.floor(py / graph.gridCellSizeM);
   const cellRadius = Math.ceil(maxRadiusM / graph.gridCellSizeM);
+  const majorMask =
+    mode !== null && preferMajorComponent ? graph.majorComponentEdgeMask[mode] : null;
 
   const visited = new Set<number>();
-  let best: SnappedLocation | null = null;
-  let bestDist2 = maxRadiusM * maxRadiusM;
+  let bestMajor: SnappedLocation | null = null;
+  let bestMajorDist2 = maxRadiusM * maxRadiusM;
+  let bestAny: SnappedLocation | null = null;
+  let bestAnyDist2 = maxRadiusM * maxRadiusM;
 
   for (let ring = 0; ring <= cellRadius; ring++) {
-    if (best && (ring - 1) * graph.gridCellSizeM > Math.sqrt(bestDist2)) {
+    const boundDist2 = majorMask ? bestMajorDist2 : bestAnyDist2;
+    const hasBest = majorMask ? Boolean(bestMajor) : Boolean(bestAny);
+    if (hasBest && (ring - 1) * graph.gridCellSizeM > Math.sqrt(boundDist2)) {
       break;
     }
 
@@ -374,11 +450,10 @@ function snapToNearestSegment(
           const sy = ay + t * dy;
           const d2 = (px - sx) * (px - sx) + (py - sy) * (py - sy);
 
-          if (d2 < bestDist2) {
-            bestDist2 = d2;
-            const distToU = seg.distM * t;
-            const distToV = seg.distM * (1 - t);
-            best = {
+          const isMajor = !majorMask || majorMask[edgeIdx] === 1;
+          if (isMajor && d2 < bestMajorDist2) {
+            bestMajorDist2 = d2;
+            bestMajor = {
               edgeIdx,
               t,
               u: seg.u,
@@ -387,8 +462,26 @@ function snapToNearestSegment(
               snapX: sx,
               snapY: sy,
               snapDistM: Math.sqrt(d2),
-              distToU,
-              distToV,
+              distToU: seg.distM * t,
+              distToV: seg.distM * (1 - t),
+              fwdSpeedMps,
+              bwdSpeedMps,
+              isDismount,
+            };
+          }
+          if (d2 < bestAnyDist2) {
+            bestAnyDist2 = d2;
+            bestAny = {
+              edgeIdx,
+              t,
+              u: seg.u,
+              v: seg.v,
+              flags: seg.flags,
+              snapX: sx,
+              snapY: sy,
+              snapDistM: Math.sqrt(d2),
+              distToU: seg.distM * t,
+              distToV: seg.distM * (1 - t),
               fwdSpeedMps,
               bwdSpeedMps,
               isDismount,
@@ -399,7 +492,7 @@ function snapToNearestSegment(
     }
   }
 
-  return best;
+  return majorMask ? (bestMajor ?? bestAny) : bestAny;
 }
 
 /**
@@ -567,77 +660,17 @@ class MinHeap {
   }
 }
 
-function runDijkstraFromOrigin(
+function relaxEdgeStateDijkstra(
   graph: RuntimeRoadGraph,
-  originPt: Coordinates,
   mode: TravelMode,
-): EdgeDijkstraTree | null {
-  const snap = snapLegallyForMode(graph, originPt, mode);
-  if (!snap) return null;
-
+  heap: MinHeap,
+  bestTimeByDirEdge: Float64Array,
+  bestDistByDirEdge: Float64Array,
+  usedDismountByDirEdge: Uint8Array,
+  walkAccessMetersByDirEdge: Float64Array,
+): void {
   const dirEdges = graph.dirEdgesByMode[mode];
   const outByNode = graph.outDirEdgesByMode[mode];
-  const mCount = dirEdges.length;
-
-  const bestTimeByDirEdge = new Float64Array(mCount).fill(Infinity);
-  const bestDistByDirEdge = new Float64Array(mCount).fill(Infinity);
-  const usedDismountByDirEdge = new Uint8Array(mCount);
-
-  const walkAccessMps = graph.overlay.modelParameters.walkingKmh / 3.6;
-  const originAccessTime = snap.snapDistM / walkAccessMps;
-  const heap = new MinHeap();
-
-  const originSegDistM = graph.segments[snap.edgeIdx]!.distM;
-  const originVertexNode = getVertexSnapNode(snap, originSegDistM);
-  const originVertex =
-    originVertexNode !== null
-      ? { node: originVertexNode, timeSec: originAccessTime, distM: snap.snapDistM }
-      : null;
-
-  if (originVertex) {
-    // Origin lies directly on intersection node `originVertex.node`:
-    // Allow departing along ANY legally outgoing edge from that vertex regardless of
-    // whichever incident edge `snap` happened to bind to.
-    const outEdges = outByNode[originVertex.node]!;
-    for (let i = 0; i < outEdges.length; i++) {
-      const nextIdx = outEdges[i]!;
-      const ne = dirEdges[nextIdx]!;
-      const nt = originVertex.timeSec + ne.timeSec;
-      if (nt < bestTimeByDirEdge[nextIdx]!) {
-        bestTimeByDirEdge[nextIdx] = nt;
-        bestDistByDirEdge[nextIdx] = originVertex.distM + ne.distM;
-        usedDismountByDirEdge[nextIdx] = ne.isDismount ? 1 : 0;
-        heap.push(nt, nextIdx);
-      }
-    }
-  } else {
-    // Mid-segment origin: seed backward directed edge (v -> u) if legally traversable snap -> u
-    if (snap.bwdSpeedMps > 0) {
-      const tU = originAccessTime + snap.distToU / snap.bwdSpeedMps;
-      const dU = snap.snapDistM + snap.distToU;
-      const bwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.u);
-      if (bwdDir && tU < bestTimeByDirEdge[bwdDir.dirIdx]!) {
-        bestTimeByDirEdge[bwdDir.dirIdx] = tU;
-        bestDistByDirEdge[bwdDir.dirIdx] = dU;
-        usedDismountByDirEdge[bwdDir.dirIdx] = snap.isDismount ? 1 : 0;
-        heap.push(tU, bwdDir.dirIdx);
-      }
-    }
-
-    // Mid-segment origin: seed forward directed edge (u -> v) if legally traversable snap -> v
-    if (snap.fwdSpeedMps > 0) {
-      const tV = originAccessTime + snap.distToV / snap.fwdSpeedMps;
-      const dV = snap.snapDistM + snap.distToV;
-      const fwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.v);
-      if (fwdDir && tV < bestTimeByDirEdge[fwdDir.dirIdx]!) {
-        bestTimeByDirEdge[fwdDir.dirIdx] = tV;
-        bestDistByDirEdge[fwdDir.dirIdx] = dV;
-        usedDismountByDirEdge[fwdDir.dirIdx] = snap.isDismount ? 1 : 0;
-        heap.push(tV, fwdDir.dirIdx);
-      }
-    }
-  }
-
   const checkTurns = mode !== 'walking';
   const hasRestrictionAtNode = graph.hasRestrictionAtNode;
 
@@ -653,6 +686,7 @@ function runDijkstraFromOrigin(
     const outIndices = outByNode[via]!;
     const curD = bestDistByDirEdge[curDirIdx]!;
     const curDismount = usedDismountByDirEdge[curDirIdx]!;
+    const curWalkAccess = walkAccessMetersByDirEdge[curDirIdx]!;
     const viaRestricted = checkTurns && hasRestrictionAtNode[via] === 1;
 
     for (let i = 0; i < outIndices.length; i++) {
@@ -679,26 +713,256 @@ function runDijkstraFromOrigin(
         bestTimeByDirEdge[nextDirIdx] = nextT;
         bestDistByDirEdge[nextDirIdx] = curD + nextEdge.distM;
         usedDismountByDirEdge[nextDirIdx] = curDismount || nextEdge.isDismount ? 1 : 0;
+        walkAccessMetersByDirEdge[nextDirIdx] = curWalkAccess;
         heap.push(nextT, nextDirIdx);
       }
     }
   }
+}
+
+function runDijkstraFromSnap(
+  graph: RuntimeRoadGraph,
+  originPt: Coordinates,
+  mode: TravelMode,
+  snap: SnappedLocation,
+): EdgeDijkstraTree {
+  const dirEdges = graph.dirEdgesByMode[mode];
+  const outByNode = graph.outDirEdgesByMode[mode];
+  const mCount = dirEdges.length;
+
+  const bestTimeByDirEdge = new Float64Array(mCount).fill(Infinity);
+  const bestDistByDirEdge = new Float64Array(mCount).fill(Infinity);
+  const usedDismountByDirEdge = new Uint8Array(mCount);
+  const walkAccessMetersByDirEdge = new Float64Array(mCount);
+
+  const walkAccessMps = graph.overlay.modelParameters.walkingKmh / 3.6;
+  const originAccessTime = snap.snapDistM / walkAccessMps;
+  const heap = new MinHeap();
+
+  const originSegDistM = graph.segments[snap.edgeIdx]!.distM;
+  const originVertexNode = getVertexSnapNode(snap, originSegDistM);
+  const originVertex =
+    originVertexNode !== null
+      ? {
+          node: originVertexNode,
+          timeSec: originAccessTime,
+          distM: snap.snapDistM,
+          walkAccessM: snap.snapDistM,
+        }
+      : null;
+
+  if (originVertex) {
+    // Origin lies directly on intersection node `originVertex.node`:
+    // Allow departing along ANY legally outgoing edge from that vertex regardless of
+    // whichever incident edge `snap` happened to bind to.
+    const outEdges = outByNode[originVertex.node]!;
+    for (let i = 0; i < outEdges.length; i++) {
+      const nextIdx = outEdges[i]!;
+      const ne = dirEdges[nextIdx]!;
+      const nt = originVertex.timeSec + ne.timeSec;
+      if (nt < bestTimeByDirEdge[nextIdx]!) {
+        bestTimeByDirEdge[nextIdx] = nt;
+        bestDistByDirEdge[nextIdx] = originVertex.distM + ne.distM;
+        usedDismountByDirEdge[nextIdx] = ne.isDismount ? 1 : 0;
+        walkAccessMetersByDirEdge[nextIdx] = originVertex.walkAccessM;
+        heap.push(nt, nextIdx);
+      }
+    }
+  } else {
+    // Mid-segment origin: seed backward directed edge (v -> u) if legally traversable snap -> u
+    if (snap.bwdSpeedMps > 0) {
+      const tU = originAccessTime + snap.distToU / snap.bwdSpeedMps;
+      const dU = snap.snapDistM + snap.distToU;
+      const bwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.u);
+      if (bwdDir && tU < bestTimeByDirEdge[bwdDir.dirIdx]!) {
+        bestTimeByDirEdge[bwdDir.dirIdx] = tU;
+        bestDistByDirEdge[bwdDir.dirIdx] = dU;
+        usedDismountByDirEdge[bwdDir.dirIdx] = snap.isDismount ? 1 : 0;
+        walkAccessMetersByDirEdge[bwdDir.dirIdx] = snap.snapDistM;
+        heap.push(tU, bwdDir.dirIdx);
+      }
+    }
+
+    // Mid-segment origin: seed forward directed edge (u -> v) if legally traversable snap -> v
+    if (snap.fwdSpeedMps > 0) {
+      const tV = originAccessTime + snap.distToV / snap.fwdSpeedMps;
+      const dV = snap.snapDistM + snap.distToV;
+      const fwdDir = dirEdges.find((d) => d.edgeIdx === snap.edgeIdx && d.to === snap.v);
+      if (fwdDir && tV < bestTimeByDirEdge[fwdDir.dirIdx]!) {
+        bestTimeByDirEdge[fwdDir.dirIdx] = tV;
+        bestDistByDirEdge[fwdDir.dirIdx] = dV;
+        usedDismountByDirEdge[fwdDir.dirIdx] = snap.isDismount ? 1 : 0;
+        walkAccessMetersByDirEdge[fwdDir.dirIdx] = snap.snapDistM;
+        heap.push(tV, fwdDir.dirIdx);
+      }
+    }
+  }
+
+  relaxEdgeStateDijkstra(
+    graph,
+    mode,
+    heap,
+    bestTimeByDirEdge,
+    bestDistByDirEdge,
+    usedDismountByDirEdge,
+    walkAccessMetersByDirEdge,
+  );
 
   return {
     mode,
     bestTimeByDirEdge,
     bestDistByDirEdge,
     usedDismountByDirEdge,
+    walkAccessMetersByDirEdge,
     originSnap: snap,
     originVertex,
     originXY: projectToXY(graph, originPt),
   };
 }
 
+function runDijkstraFromOrigin(
+  graph: RuntimeRoadGraph,
+  originPt: Coordinates,
+  mode: TravelMode,
+): EdgeDijkstraTree | null {
+  const snap = snapLegallyForMode(graph, originPt, mode);
+  if (!snap) return null;
+  return runDijkstraFromSnap(graph, originPt, mode, snap);
+}
+
+/**
+ * Reliable, legally honest vehicle origin routing for real student GPS positions (classrooms,
+ * dorms, plazas, stairs, or indoor GPS drift > 50m from mapped roads):
+ * 1. Tries direct legal vehicle snap (<= 50m) first.
+ * 2. If origin is inside a building/courtyard or near stairs, routes a legal walking access leg
+ *    along the walking graph (up to 350m, honoring stairs speed factor) to reach connected legal
+ *    vehicle road nodes, then transitions into turn-restricted vehicle routing.
+ * 3. If no interior walking path is mapped, allows direct pedestrian curb access up to
+ *    `maxSnapDistanceMeters` (200m) to the nearest major-component legal road (still rejecting
+ *    private/blocked ways).
+ */
+function runVehicleOriginDijkstraWithWalkAccess(
+  graph: RuntimeRoadGraph,
+  originPt: Coordinates,
+  mode: 'ebike' | 'scooter',
+): EdgeDijkstraTree | null {
+  const directTree = runDijkstraFromOrigin(graph, originPt, mode);
+  if (
+    directTree &&
+    directTree.originSnap &&
+    graph.majorComponentEdgeMask[mode][directTree.originSnap.edgeIdx] === 1
+  ) {
+    return directTree;
+  }
+
+  const maxSnap = graph.overlay.modelParameters.maxSnapDistanceMeters;
+  const physicalSnap = snapToNearestSegment(graph, originPt, null, maxSnap, false);
+  const directWideModeSnap = snapToNearestSegment(graph, originPt, mode, maxSnap, true);
+
+  // Never trespass across a private/locked road closer to the origin
+  if (
+    physicalSnap &&
+    (physicalSnap.flags & EDGE_FLAG.IS_PRIVATE_OR_BLOCKED) !== 0 &&
+    (!directWideModeSnap || physicalSnap.snapDistM + 5 < directWideModeSnap.snapDistM)
+  ) {
+    return null;
+  }
+
+  // Strategy A: Legal walking-graph bridge from origin -> connected vehicle road nodes
+  const walkTree = runDijkstraFromOrigin(graph, originPt, 'walking');
+  if (walkTree) {
+    const dirEdges = graph.dirEdgesByMode[mode];
+    const outByNode = graph.outDirEdgesByMode[mode];
+    const majorMask = graph.majorComponentEdgeMask[mode];
+    const mCount = dirEdges.length;
+
+    const bestTimeByDirEdge = new Float64Array(mCount).fill(Infinity);
+    const bestDistByDirEdge = new Float64Array(mCount).fill(Infinity);
+    const usedDismountByDirEdge = new Uint8Array(mCount);
+    const walkAccessMetersByDirEdge = new Float64Array(mCount);
+    const heap = new MinHeap();
+    let seededCount = 0;
+
+    const trySeedBridgeNode = (node: number, walkTimeSec: number, walkDistM: number) => {
+      if (walkDistM > MAX_WALK_TO_VEHICLE_BRIDGE_M) return;
+      const outEdges = outByNode[node]!;
+      if (outEdges.length === 0) return;
+      for (let i = 0; i < outEdges.length; i++) {
+        const nextIdx = outEdges[i]!;
+        const ne = dirEdges[nextIdx]!;
+        if (majorMask[ne.edgeIdx] !== 1) continue;
+        const nt = walkTimeSec + ne.timeSec;
+        if (nt < bestTimeByDirEdge[nextIdx]!) {
+          bestTimeByDirEdge[nextIdx] = nt;
+          bestDistByDirEdge[nextIdx] = walkDistM + ne.distM;
+          usedDismountByDirEdge[nextIdx] = ne.isDismount ? 1 : 0;
+          walkAccessMetersByDirEdge[nextIdx] = walkDistM;
+          heap.push(nt, nextIdx);
+          seededCount++;
+        }
+      }
+    };
+
+    if (walkTree.originVertex) {
+      trySeedBridgeNode(
+        walkTree.originVertex.node,
+        walkTree.originVertex.timeSec,
+        walkTree.originVertex.distM,
+      );
+    }
+
+    const walkDirEdges = graph.dirEdgesByMode.walking;
+    for (let i = 0; i < walkDirEdges.length; i++) {
+      const wt = walkTree.bestTimeByDirEdge[i]!;
+      if (!Number.isFinite(wt)) continue;
+      const wd = walkTree.bestDistByDirEdge[i]!;
+      if (wd > MAX_WALK_TO_VEHICLE_BRIDGE_M) continue;
+      trySeedBridgeNode(walkDirEdges[i]!.to, wt, wd);
+    }
+
+    if (seededCount > 0) {
+      relaxEdgeStateDijkstra(
+        graph,
+        mode,
+        heap,
+        bestTimeByDirEdge,
+        bestDistByDirEdge,
+        usedDismountByDirEdge,
+        walkAccessMetersByDirEdge,
+      );
+      return {
+        mode,
+        bestTimeByDirEdge,
+        bestDistByDirEdge,
+        usedDismountByDirEdge,
+        walkAccessMetersByDirEdge,
+        originSnap: null,
+        originVertex: null,
+        originXY: projectToXY(graph, originPt),
+      };
+    }
+  }
+
+  // Strategy B: Direct pedestrian curb walk (50m..200m) when inside an unmapped building/apartment lot
+  if (directWideModeSnap && directWideModeSnap.snapDistM <= maxSnap) {
+    if (
+      physicalSnap &&
+      (physicalSnap.flags & EDGE_FLAG.IS_STAIRS) !== 0 &&
+      physicalSnap.snapDistM + 3 < directWideModeSnap.snapDistM
+    ) {
+      return null;
+    }
+    return runDijkstraFromSnap(graph, originPt, mode, directWideModeSnap);
+  }
+
+  return null;
+}
+
 interface QueryRouteResult {
   distanceMeters: number;
   durationSeconds: number;
   usedDismount: boolean;
+  walkAccessMeters: number;
 }
 
 function queryDestinationFromTree(
@@ -724,9 +988,10 @@ function queryDestinationFromTree(
   let bestTime = Infinity;
   let bestDist = Infinity;
   let bestDismount = false;
+  let bestWalkAccess = 0;
 
   // 1. Same-edge direct route (no intersection transition needed)
-  if (tree.originSnap.edgeIdx === destSnap.edgeIdx) {
+  if (tree.originSnap && tree.originSnap.edgeIdx === destSnap.edgeIdx) {
     const dt = destSnap.t - tree.originSnap.t;
     const segDist = Math.abs(dt) * destSegDistM;
     const speedMps =
@@ -742,6 +1007,7 @@ function queryDestinationFromTree(
       bestTime = totalT;
       bestDist = totalD;
       bestDismount = destSnap.isDismount;
+      bestWalkAccess = tree.originSnap.snapDistM;
     }
   }
 
@@ -754,6 +1020,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = false;
+        bestWalkAccess = tree.originVertex.walkAccessM;
       }
     }
     if (tree.originVertex.node === destSnap.u && destSnap.fwdSpeedMps > 0) {
@@ -764,6 +1031,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = destSnap.isDismount;
+        bestWalkAccess = tree.originVertex.walkAccessM;
       }
     }
     if (tree.originVertex.node === destSnap.v && destSnap.bwdSpeedMps > 0) {
@@ -774,6 +1042,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = destSnap.isDismount;
+        bestWalkAccess = tree.originVertex.walkAccessM;
       }
     }
   }
@@ -791,6 +1060,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = Boolean(tree.usedDismountByDirEdge[inIdx]!);
+        bestWalkAccess = tree.walkAccessMetersByDirEdge[inIdx]!;
       }
     }
   }
@@ -824,6 +1094,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = Boolean(tree.usedDismountByDirEdge[inIdx]!) || destSnap.isDismount;
+        bestWalkAccess = tree.walkAccessMetersByDirEdge[inIdx]!;
       }
     }
   }
@@ -857,6 +1128,7 @@ function queryDestinationFromTree(
         bestTime = totalT;
         bestDist = totalD;
         bestDismount = Boolean(tree.usedDismountByDirEdge[inIdx]!) || destSnap.isDismount;
+        bestWalkAccess = tree.walkAccessMetersByDirEdge[inIdx]!;
       }
     }
   }
@@ -866,6 +1138,7 @@ function queryDestinationFromTree(
     distanceMeters: bestDist,
     durationSeconds: bestTime,
     usedDismount: bestDismount,
+    walkAccessMeters: bestWalkAccess,
   };
 }
 
@@ -932,14 +1205,17 @@ export function computeTravelEstimatesWithGraph(
         durationSeconds: null,
         straightLineMeters: straight,
         basisLabel: '超出服務範圍（僅直線參考）',
-        detailNote: '目前出發位置位於中正大學及民雄車站道路計算範圍外，不提供預估交通時間。',
+        detailNote: '目前位置超出中正周邊道路計算範圍，僅顯示直線距離參考。',
       };
     }
     return results;
   }
 
   if (mode === 'walking' || mode === 'ebike') {
-    const tree = runDijkstraFromOrigin(graph, origin, mode);
+    const tree =
+      mode === 'ebike'
+        ? runVehicleOriginDijkstraWithWalkAccess(graph, origin, 'ebike')
+        : runDijkstraFromOrigin(graph, origin, 'walking');
     for (const target of targets) {
       const straight = Math.round(haversineDistanceMeters(origin, target.coordinates));
       if (!tree) {
@@ -953,7 +1229,7 @@ export function computeTravelEstimatesWithGraph(
           durationSeconds: null,
           straightLineMeters: straight,
           basisLabel: '起點無合法直接道路',
-          detailNote: '出發位置無法合法接駁至可通行道路，無法計算實際道路路線。',
+          detailNote: '出發位置附近無合法可通行道路，無法計算實際路線。',
         };
         continue;
       }
@@ -972,8 +1248,8 @@ export function computeTravelEstimatesWithGraph(
           basisLabel: '無合法道路路線',
           detailNote:
             mode === 'ebike'
-              ? '受限於轉向限制、單向道、階梯或私人路段，無法以電動自行車合法抵達（未確認停車步行接駁）。'
-              : '受限於道路連通性或管制規定，無法取得合法路徑。',
+              ? '受限於單向道、轉向限制、階梯或私人路段，電動自行車無法直接抵達。'
+              : '受限於道路連通性或管制規定，無法取得步行路線。',
         };
         continue;
       }
@@ -982,6 +1258,25 @@ export function computeTravelEstimatesWithGraph(
       const finalDist = roundDistanceMeters(exactDist);
       const finalSec = res.durationSeconds;
       const finalMin = roundDurationMinutes(finalSec);
+      const walkAccessM = Math.round(res.walkAccessMeters);
+      const hasNotableWalkAccess = mode === 'ebike' && walkAccessM > 50;
+
+      let basisLabel = '依道路路網計算';
+      let detailNote = '依人行道與校園步道估算。';
+      if (mode === 'ebike') {
+        if (hasNotableWalkAccess && res.usedDismount) {
+          basisLabel = '含步行接駁與紅磚道牽行';
+          detailNote = `先步行約 ${walkAccessM} m 至可騎乘路段，校內紅磚道依牽行計算（入校需車證與安全帽）。`;
+        } else if (hasNotableWalkAccess) {
+          basisLabel = '含步行接駁至車道';
+          detailNote = `先步行約 ${walkAccessM} m 至鄰近可騎乘路段，再騎乘電動自行車。`;
+        } else if (res.usedDismount) {
+          basisLabel = '依道路路網計算（含紅磚道牽行）';
+          detailNote = '路線含校內紅磚道牽行路段；入校需辦理車證並配戴安全帽。';
+        } else {
+          detailNote = '依合法慢車道與單向規範估算；入校需辦理車證並配戴安全帽。';
+        }
+      }
 
       results[target.id] = {
         restaurantId: target.id,
@@ -992,31 +1287,32 @@ export function computeTravelEstimatesWithGraph(
         durationMinutes: finalMin,
         durationSeconds: finalSec,
         straightLineMeters: straight,
-        basisLabel:
-          mode === 'ebike' && res.usedDismount
-            ? '依道路路網計算（含紅磚道牽行）'
-            : '依道路路網計算',
-        detailNote:
-          mode === 'ebike' && res.usedDismount
-            ? `路線包含校園人行紅磚道／人行道，依中正校規以牽行速率（${params.ebikeDismountKmh} km/h）計算；騎乘須配戴安全帽並具校園車證（微電車須依法掛牌）。`
-            : mode === 'ebike'
-              ? `依校外 ${params.ebikeOutsideKmh} km/h、校內慢車道 ${params.ebikeCampusLaneKmh} km/h 模型推估，嚴格遵守單向道、轉向限制與階梯禁行；入校須辦車證並戴安全帽。`
-              : `依行人步道、人行道與校園捷徑（${params.walkingKmh} km/h，階梯係數 ${params.walkingStepsFactor}）計算，不受汽機車單向限制。`,
+        basisLabel,
+        detailNote,
         includesDismountSegment: mode === 'ebike' ? res.usedDismount : false,
+        walkAccessMeters: hasNotableWalkAccess ? walkAccessM : undefined,
       };
     }
     return results;
   }
 
-  // Scooter mode: strictly enforce CCU campus motorcycle ban & 4-scenario logic
+  // Scooter mode: strictly enforce CCU campus motorcycle ban & 4-scenario logic.
+  // When user is inside campus OR right at campus gate/perimeter AND explicitly chose a campus
+  // parking lot, compute Walk-to-Lot + Pickup + Ride so switching parking lots always works!
   const originInCampus = isInsideCampusInterior(origin, overlay);
+  const originInCampusZone = originInCampus || isNearCampusBoundary(origin, overlay, 50);
+  const hasExplicitParkingLot = scooterParkingId !== 'auto_nearest_reference';
+  const useOriginCampusTransfer = originInCampus || (originInCampusZone && hasExplicitParkingLot);
+
   const { candidateLots, isAssumedLot, isPermitTierUnconfirmed } = getCandidateParkingLots(
     overlay,
     scooterParkingId,
   );
 
   const walkTreeFromOrigin = runDijkstraFromOrigin(graph, origin, 'walking');
-  const directScooterTree = originInCampus ? null : runDijkstraFromOrigin(graph, origin, 'scooter');
+  const directScooterTree = originInCampus
+    ? null
+    : runVehicleOriginDijkstraWithWalkAccess(graph, origin, 'scooter');
 
   const scooterTreesByLotId = new Map<string, EdgeDijkstraTree | null>();
   const walkTreesByLotId = new Map<string, EdgeDijkstraTree | null>();
@@ -1047,7 +1343,7 @@ export function computeTravelEstimatesWithGraph(
     });
   }
 
-  if (originInCampus && hasAnyDestOutsideCampus) {
+  if (useOriginCampusTransfer && hasAnyDestOutsideCampus) {
     for (const lot of candidateLots) {
       scooterTreesByLotId.set(
         lot.id,
@@ -1106,14 +1402,14 @@ export function computeTravelEstimatesWithGraph(
           durationSeconds: walkRes.durationSeconds,
           straightLineMeters: straight,
           basisLabel: '校內禁行機車・改計步行',
-          detailNote: '起迄皆位於中正大學校內，依校規禁止騎乘機車，改以合法步行路線計算。',
+          detailNote: '起迄皆位於校內，依校規禁行機車，改以步行路線計算。',
         };
       }
       continue;
     }
 
-    // Scenario 1: Outside campus -> Outside campus (direct scooter road network)
-    if (!originInCampus && !destInCampus) {
+    // Scenario 1: Outside campus -> Outside campus (direct scooter road network, unless at campus gate with explicit lot)
+    if (!useOriginCampusTransfer && !destInCampus) {
       const rideRes = directScooterTree
         ? queryDestinationFromTree(graph, directScooterTree, target.coordinates, 'scooter')
         : null;
@@ -1129,9 +1425,11 @@ export function computeTravelEstimatesWithGraph(
           durationSeconds: null,
           straightLineMeters: straight,
           basisLabel: '無合法機車路線',
-          detailNote: '受限於單向道、轉向限制或道路連通性，無法經合法機車道路抵達。',
+          detailNote: '受限於單向道、轉向限制或道路連通性，無法計算機車路線。',
         };
       } else {
+        const walkAccessM = Math.round(rideRes.walkAccessMeters);
+        const hasNotableWalkAccess = walkAccessM > 50;
         results[target.id] = {
           restaurantId: target.id,
           mode,
@@ -1141,15 +1439,18 @@ export function computeTravelEstimatesWithGraph(
           durationMinutes: roundDurationMinutes(rideRes.durationSeconds),
           durationSeconds: rideRes.durationSeconds,
           straightLineMeters: straight,
-          basisLabel: '依道路路網計算',
-          detailNote: `依校外合法機車道路（幹道 ${params.scooterPrimaryKmh} / 支道 ${params.scooterTertiaryKmh} / 巷弄 ${params.scooterMinorKmh} km/h）、單向道與轉向規範計算（未計入尋位停車時間）。`,
+          basisLabel: hasNotableWalkAccess ? '含步行接駁至車道' : '依道路路網計算',
+          detailNote: hasNotableWalkAccess
+            ? `先步行約 ${walkAccessM} m 至鄰近道路，再依合法機車路線估算。`
+            : '依校外合法機車道路與單向規範估算（未計入尋位停車時間）。',
+          walkAccessMeters: hasNotableWalkAccess ? walkAccessM : undefined,
         };
       }
       continue;
     }
 
-    // Scenario 2: Inside campus -> Outside campus (Walk to parking + Internal lot transfer + Pickup + Scooter ride)
-    if (originInCampus && !destInCampus) {
+    // Scenario 2: Campus / Gate (with explicit lot) -> Outside campus (Walk to parking + Internal lot transfer + Pickup + Scooter ride)
+    if (useOriginCampusTransfer && !destInCampus) {
       let bestTotalSec = Infinity;
       let bestChoice: {
         lot: MotorcycleParkingLot;
@@ -1227,9 +1528,9 @@ export function computeTravelEstimatesWithGraph(
             : `含步行轉乘（${lot.shortName}）`,
           detailNote: `${
             isAssumedLot
-              ? `未指定車證／停車區（資格未確認），暫以全車證通用之${lot.name}（${lot.permitTiers.join('/')}證）作參考`
-              : `依您指定停放之${lot.name}（${lot.permitTiers.join('/')}證）`
-          }：步行含場內接駁 ${walkM}m（約 ${walkMin} 分）＋取車緩衝 ${pickupSec} 秒＋騎乘 ${rideM}m（約 ${rideMin} 分）。`,
+              ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
+              : `經您指定的「${lot.shortName}」（${lot.permitTiers.join('/')}證）取車`
+          }：步行 ${walkM}m＋取車 ${pickupSec} 秒＋騎乘 ${rideM}m。`,
           parkingLotId: lot.id,
           parkingLotName: lot.name,
           isAssumedParkingLot: isAssumedLot,
@@ -1316,11 +1617,11 @@ export function computeTravelEstimatesWithGraph(
         basisLabel: isAssumedLot
           ? `停外圍步行入校（參考：${lot.shortName}）`
           : `停外圍步行入校（${lot.shortName}）`,
-        detailNote: `目標位於校內禁行機車區，${
+        detailNote: `店家位於校內，${
           isAssumedLot
-            ? `未指定車證／停車區（資格未確認），暫以全車證通用之${lot.name}（${lot.permitTiers.join('/')}證）作參考`
-            : `依您指定停放之${lot.name}（${lot.permitTiers.join('/')}證）`
-        }：騎乘 ${rideM}m（約 ${rideMin} 分）＋停車緩衝 ${dropSec} 秒＋步行含場內接駁 ${walkM}m（約 ${walkMin} 分）。`,
+            ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
+            : `停放「${lot.shortName}」（${lot.permitTiers.join('/')}證）`
+        }：騎乘 ${rideM}m＋停車 ${dropSec} 秒＋步行 ${walkM}m。`,
         parkingLotId: lot.id,
         parkingLotName: lot.name,
         isAssumedParkingLot: isAssumedLot,

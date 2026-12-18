@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {
   ChevronDown,
   Clock,
@@ -30,6 +38,14 @@ import { BudgetSliderControl } from './BudgetSliderControl';
 import { FREE_REFILL_TAGS, OTHER_FEATURE_TAGS, getCoreTagDisplayLabel } from './featureGroups';
 
 type QuickPopoverKey = 'cuisine' | 'budget' | 'free_refill' | 'other_features' | null;
+type ActiveQuickPopoverKey = Exclude<QuickPopoverKey, null>;
+
+const DESKTOP_POPOVER_WIDTHS: Record<ActiveQuickPopoverKey, number> = {
+  cuisine: 440,
+  budget: 360,
+  free_refill: 340,
+  other_features: 360,
+};
 
 interface SearchControlBarProps {
   searchState: RestaurantSearchState;
@@ -45,9 +61,9 @@ interface SearchControlBarProps {
 }
 
 /**
- * Compact Apple Maps–inspired top search & single-line quick filter bar (Task 003 Revision).
- * - Mobile: tighter ~78px two-row footprint (34px search/filter + 30px single-line quick pills).
- * - Desktop: single sleek 52px bar integrating search, 5 quick filters, full filter modal & view toggle.
+ * Compact Apple Maps–inspired top search & single-line quick filter bar.
+ * - Mobile: compact two-row footprint (search/filter + single-line quick pills).
+ * - Desktop: single sleek 52px bar; quick-filter popovers anchor directly beneath their trigger pill.
  * - Strict 5-pill order: 食物種類 → 預算 → 營業中 → 免費續 → 其他特色 (sorting lives inside FilterModal).
  */
 export function SearchControlBar({
@@ -63,11 +79,19 @@ export function SearchControlBar({
   filterButtonRef,
 }: SearchControlBarProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const quickBarRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const triggerRefs = useRef<Record<ActiveQuickPopoverKey, HTMLButtonElement | null>>({
+    cuisine: null,
+    budget: null,
+    free_refill: null,
+    other_features: null,
+  });
   const isComposingRef = useRef(false);
 
   const [localQuery, setLocalQuery] = useState(searchState.query);
   const [openPopover, setOpenPopover] = useState<QuickPopoverKey>(null);
+  const [desktopAnchor, setDesktopAnchor] = useState<{ left: number; width: number } | null>(null);
 
   // Keep input text synchronized whenever external reset / detail-return updates searchState.query
   useEffect(() => {
@@ -82,6 +106,43 @@ export function SearchControlBar({
       setOpenPopover(null);
     }
   }, [isFilterModalOpen]);
+
+  // Compute anchored horizontal position directly below the active desktop filter pill with viewport clamping
+  const updateDesktopAnchor = useCallback(() => {
+    if (!isDesktop || !openPopover) {
+      setDesktopAnchor(null);
+      return;
+    }
+    const containerEl = containerRef.current;
+    const triggerEl = triggerRefs.current[openPopover];
+    if (!containerEl || !triggerEl) {
+      setDesktopAnchor(null);
+      return;
+    }
+    const containerRect = containerEl.getBoundingClientRect();
+    const triggerRect = triggerEl.getBoundingClientRect();
+    const margin = 16;
+    const maxAllowedWidth = Math.max(280, containerRect.width - margin * 2);
+    const width = Math.min(DESKTOP_POPOVER_WIDTHS[openPopover], maxAllowedWidth);
+    const rawLeft = triggerRect.left - containerRect.left;
+    const clampedLeft = Math.max(margin, Math.min(rawLeft, containerRect.width - width - margin));
+    setDesktopAnchor({ left: Math.round(clampedLeft), width });
+  }, [isDesktop, openPopover]);
+
+  useLayoutEffect(() => {
+    updateDesktopAnchor();
+  }, [updateDesktopAnchor]);
+
+  useEffect(() => {
+    if (!isDesktop || !openPopover) return undefined;
+    const quickBarEl = quickBarRef.current;
+    window.addEventListener('resize', updateDesktopAnchor);
+    quickBarEl?.addEventListener('scroll', updateDesktopAnchor, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updateDesktopAnchor);
+      quickBarEl?.removeEventListener('scroll', updateDesktopAnchor);
+    };
+  }, [isDesktop, openPopover, updateDesktopAnchor]);
 
   // Outside click / Escape dismissal for quick filter popovers
   useEffect(() => {
@@ -309,11 +370,15 @@ export function SearchControlBar({
 
   const quickFilterPillsNode = (
     <div
+      ref={quickBarRef}
       data-testid="quick-filter-bar"
       className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto"
     >
       {/* 1. 食物種類 */}
       <button
+        ref={(el) => {
+          triggerRefs.current.cuisine = el;
+        }}
         type="button"
         onClick={() => togglePopover('cuisine')}
         aria-expanded={openPopover === 'cuisine'}
@@ -335,6 +400,9 @@ export function SearchControlBar({
 
       {/* 2. 預算 (Click to reveal horizontal 10-TWD slider) */}
       <button
+        ref={(el) => {
+          triggerRefs.current.budget = el;
+        }}
         type="button"
         onClick={() => togglePopover('budget')}
         aria-expanded={openPopover === 'budget'}
@@ -375,6 +443,9 @@ export function SearchControlBar({
 
       {/* 4. 免費續 (4 refill tags, multi-select AND, instant apply) */}
       <button
+        ref={(el) => {
+          triggerRefs.current.free_refill = el;
+        }}
         type="button"
         onClick={() => togglePopover('free_refill')}
         aria-expanded={openPopover === 'free_refill'}
@@ -399,6 +470,9 @@ export function SearchControlBar({
 
       {/* 5. 其他特色 (6 core feature tags, multi-select AND, instant apply) */}
       <button
+        ref={(el) => {
+          triggerRefs.current.other_features = el;
+        }}
         type="button"
         onClick={() => togglePopover('other_features')}
         aria-expanded={openPopover === 'other_features'}
@@ -500,14 +574,23 @@ export function SearchControlBar({
       {/* Compact Instant-Apply Quick Filter Popover */}
       {openPopover && (
         <div
+          key={openPopover}
           data-testid="quick-filter-popover"
           data-popover-key={openPopover}
-          className="glass-popover absolute inset-x-2.5 top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line p-3.5 shadow-[var(--shadow-lg)] lg:right-auto lg:left-4 lg:w-[460px]"
+          style={
+            isDesktop && desktopAnchor
+              ? { left: `${desktopAnchor.left}px`, width: `${desktopAnchor.width}px` }
+              : undefined
+          }
+          className={cn(
+            'glass-popover popover-enter absolute top-full z-40 mt-1.5 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-line p-3.5 shadow-[var(--shadow-lg)]',
+            isDesktop ? 'right-auto' : 'inset-x-2.5',
+          )}
         >
           {openPopover === 'cuisine' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">食物種類（可多選）</span>
+                <span className="text-xs font-semibold text-ink">食物種類</span>
                 {selectedCuisineCount > 0 && (
                   <button
                     type="button"
@@ -563,7 +646,7 @@ export function SearchControlBar({
                   {selectedParentsWithSubs.map((parent) => (
                     <div key={parent.id} className="flex flex-col gap-1.5">
                       <span className="text-[11px] font-medium text-ink-muted">
-                        {parent.label}細分類（可選，不選即查全部{parent.label}）
+                        {parent.label}細項
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {parent.availableSubcategories.map((sub) => {
@@ -603,7 +686,7 @@ export function SearchControlBar({
 
           {openPopover === 'budget' && (
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-ink">預算上限（依店內一餐實價）</span>
+              <span className="text-xs font-semibold text-ink">預算上限</span>
               <BudgetSliderControl
                 value={searchState.maxBudget}
                 onChange={handleBudgetChange}
@@ -616,7 +699,7 @@ export function SearchControlBar({
           {openPopover === 'free_refill' && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">免費續（可多選，同時符合）</span>
+                <span className="text-xs font-semibold text-ink">免費續</span>
                 {selectedFreeRefillCount > 0 && (
                   <button
                     type="button"
@@ -664,7 +747,7 @@ export function SearchControlBar({
           {openPopover === 'other_features' && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">其他特色（可多選，同時符合）</span>
+                <span className="text-xs font-semibold text-ink">其他特色</span>
                 {selectedOtherFeaturesCount > 0 && (
                   <button
                     type="button"
@@ -718,7 +801,7 @@ export function SearchControlBar({
               }}
               className="cursor-pointer text-xs font-medium text-brand hover:underline"
             >
-              開啟全部篩選與排序
+              全部篩選與排序
             </button>
             <button
               type="button"

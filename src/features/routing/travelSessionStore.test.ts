@@ -11,6 +11,7 @@ import {
   dismissOutOfAreaPrompt,
   getMatchingTravelEstimates,
   getTravelSessionSnapshot,
+  requestInitialGpsLocationIfNeeded,
   requestUserGpsLocation,
   resetTravelSessionStore,
   retryRoadGraph,
@@ -138,7 +139,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     expect(snap.gpsStatus).toBe('denied');
     expect(snap.origin.kind).toBe('landmark');
     expect(snap.origin.label).toBe(library.name);
-    expect(snap.gpsMessage).toContain('未授權位置權限');
+    expect(snap.gpsMessage).toContain('未授權定位權限');
   });
 
   it('flags out-of-service-area GPS without silently swapping origin back to CCU gate until user confirms', () => {
@@ -712,7 +713,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
       snap = getTravelSessionSnapshot();
       expect(snap.gpsStatus).toBe('active');
       expect(snap.gpsMessage).toBeNull();
-      expect(snap.origin.label).toBe('目前 GPS 位置');
+      expect(snap.origin.label).toBe('目前位置');
     });
 
     it('Slow 4G cold switch & road-graph retry: mid-load switches never leak stale numbers and retry upgrades cleanly to road_network', async () => {
@@ -805,6 +806,133 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
       expect(snap.isCalculating).toBe(false);
       expect(snap.origin.label).toBe(library.name);
       expect(snap.estimatesById[firstId]?.status).toBe('road_network');
+    });
+  });
+
+  describe('Task 004 Rev 4 — Auto-Prompt GPS on First Entry (Once per Session)', () => {
+    it('requests GPS once quietly on initial entry, stays quiet while locating, and does not re-trigger on repeat calls', () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+      syncRoutingTargets(dataset.restaurants);
+
+      let geoCalls = 0;
+      let pendingOk: PositionCallback | null = null;
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => {
+            geoCalls += 1;
+            pendingOk = ok;
+          },
+        },
+      });
+
+      requestInitialGpsLocationIfNeeded();
+      expect(geoCalls).toBe(1);
+      // Quiet locating on auto entry: no intrusive toast banner while locating
+      expect(getTravelSessionSnapshot().gpsStatus).toBe('locating');
+      expect(getTravelSessionSnapshot().gpsMessage).toBeNull();
+
+      // Calling again (e.g., returning from detail page) must NOT re-prompt
+      requestInitialGpsLocationIfNeeded();
+      expect(geoCalls).toBe(1);
+
+      pendingOk!({
+        coords: {
+          latitude: 23.5625,
+          longitude: 120.4748,
+          accuracy: 18,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading: null,
+          speed: null,
+          toJSON: () => ({}),
+        },
+        timestamp: Date.now(),
+        toJSON: () => ({}),
+      });
+
+      const snap = getTravelSessionSnapshot();
+      expect(snap.gpsStatus).toBe('active');
+      expect(snap.origin.kind).toBe('gps');
+      expect(snap.origin.label).toBe('目前位置');
+      // Privacy guarantee: GPS coordinates never persisted to localStorage
+      expect(localStorage.length).toBe(0);
+    });
+
+    it('falls back calmly to CCU Main Gate when auto-GPS is denied and respects manual override before auto-GPS settles', () => {
+      vi.spyOn(routingClient, 'computeBatch').mockImplementation(
+        async ({ origin, mode, scooterParkingId, targets }) => ({
+          estimates: computeFallbackTravelEstimates(origin, mode, scooterParkingId, targets),
+          graphStatus: 'ready',
+          usedFallback: false,
+        }),
+      );
+      syncRoutingTargets(dataset.restaurants);
+
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) => {
+            err({
+              code: 1,
+              message: 'User denied Geolocation',
+              PERMISSION_DENIED: 1,
+              POSITION_UNAVAILABLE: 2,
+              TIMEOUT: 3,
+            });
+          },
+        },
+      });
+
+      requestInitialGpsLocationIfNeeded();
+      const deniedSnap = getTravelSessionSnapshot();
+      expect(deniedSnap.gpsStatus).toBe('denied');
+      expect(deniedSnap.origin.kind).toBe('landmark');
+      if (deniedSnap.origin.kind === 'landmark') {
+        expect(deniedSnap.origin.landmarkId).toBe('landmark-ccu-gate');
+      }
+      expect(deniedSnap.gpsMessage).toContain('校門口');
+
+      // Reset and test manual landmark selection overriding in-flight auto-GPS
+      resetTravelSessionStore();
+      syncRoutingTargets(dataset.restaurants);
+      const library = landmarks.find((l) => l.id === 'landmark-ccu-library')!;
+      let pendingOk: PositionCallback | null = null;
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: PositionCallback) => {
+            pendingOk = ok;
+          },
+        },
+      });
+
+      requestInitialGpsLocationIfNeeded();
+      selectLandmarkOrigin(library);
+      pendingOk!({
+        coords: {
+          latitude: 23.5625,
+          longitude: 120.4748,
+          accuracy: 15,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading: null,
+          speed: null,
+          toJSON: () => ({}),
+        },
+        timestamp: Date.now(),
+        toJSON: () => ({}),
+      });
+
+      const finalSnap = getTravelSessionSnapshot();
+      expect(finalSnap.origin.kind).toBe('landmark');
+      expect(finalSnap.origin.label).toBe(library.name);
     });
   });
 });
