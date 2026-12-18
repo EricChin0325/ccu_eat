@@ -169,7 +169,7 @@ ccu_eat/
 │   │   │   ├── components/       # 清單（含 5 類誠實空結果診斷）、快速預覽與詳情頁模組（detail/* 含 Lightbox）
 │   │   │   ├── data/             # Zod 正式 Schema、cuisineTaxonomy、tagDictionary、單例快取 Repository
 │   │   │   └── domain/           # 純函式引擎（searchEngine、pricePolicy、zoneClassification、openingHours、freshness）
-│   │   └── preferences/          # 本機偏好、收藏與同意紀錄（Week 5）
+│   │   └── preferences/          # 本機偏好、收藏、「不知道吃什麼？」推薦引擎（Task 005，首版不含行為紀錄）
 │   ├── shared/
 │   │   ├── components/ui/        # shadcn/ui 基礎元件
 │   │   ├── hooks/                # 系統主題、MediaQuery 等共用語意 Hooks

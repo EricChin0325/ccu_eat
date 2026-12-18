@@ -33,6 +33,7 @@ export interface RestaurantGeoJsonFeature {
     priceMax: number | null;
     priceLabel: string;
     isSelected: boolean;
+    isFavorite: boolean;
   };
 }
 
@@ -241,7 +242,13 @@ export function getRestaurantSearchableNames(
 export function toRestaurantsGeoJson(
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null = null,
+  favoriteIds?: ReadonlySet<string> | readonly string[],
 ): RestaurantFeatureCollection {
+  const favSet = favoriteIds
+    ? favoriteIds instanceof Set
+      ? favoriteIds
+      : new Set(favoriteIds)
+    : null;
   return {
     type: 'FeatureCollection',
     features: restaurants.map((restaurant) => {
@@ -268,6 +275,7 @@ export function toRestaurantsGeoJson(
           // Strictly omit second line when verified in-store price is unavailable (never show delivery or AI prices)
           priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '') : '',
           isSelected: restaurant.id === selectedRestaurantId,
+          isFavorite: favSet ? favSet.has(restaurant.id) : false,
         },
       };
     }),

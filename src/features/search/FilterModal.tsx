@@ -8,7 +8,7 @@ import {
   type RefObject,
   type TransitionEvent,
 } from 'react';
-import { Check, Clock, RotateCcw, X } from 'lucide-react';
+import { Check, Clock, Heart, RotateCcw, X } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { cn } from '@/shared/lib/cn';
 import type { Restaurant } from '@/features/restaurants/data/schema';
@@ -52,16 +52,17 @@ interface FilterModalProps {
   travelEstimatesById?: Record<string, TravelEstimate>;
   travelMode?: TravelMode;
   originLabel?: string;
+  favoriteIds?: readonly string[];
+  preferenceScoreById?: Record<string, number>;
   onApply: (nextState: RestaurantSearchState) => void;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
 /**
- * Fullscreen Mobile Filter Overlay + Desktop Centered Filter Dialog (Task 003 Revision).
+ * Fullscreen Mobile Filter Overlay + Desktop Centered Filter Dialog.
  * - Independent draft state: live preview count updates immediately without mutating map/list until Apply.
- * - Uses shared horizontal 10-TWD BudgetSliderControl and consistent 免費續 (4) + 其他特色 (6) sections.
- * - Smooth 340ms GPU-composited enter/exit animation with Frame-0 commit & mid-flight interruption handling.
+ * - Supports sorting (default, personal_preference, price, distance, travel_time), budget, open now, favorites, cuisine & features.
  */
 export function FilterModal({
   isOpen,
@@ -72,6 +73,8 @@ export function FilterModal({
   travelEstimatesById,
   travelMode = 'walking',
   originLabel,
+  favoriteIds = [],
+  preferenceScoreById,
   onApply,
   onClose,
   returnFocusRef,
@@ -181,8 +184,12 @@ export function FilterModal({
   }, [isOpen, onClose]);
 
   const draftPreviewCount = useMemo(
-    () => filterAndSortRestaurants(allRestaurants, draftState, now, travelEstimatesById).length,
-    [allRestaurants, draftState, now, travelEstimatesById],
+    () =>
+      filterAndSortRestaurants(allRestaurants, draftState, now, travelEstimatesById, {
+        favoriteIds,
+        preferenceScoreById,
+      }).length,
+    [allRestaurants, draftState, favoriteIds, now, preferenceScoreById, travelEstimatesById],
   );
 
   const availableCuisines = useMemo(
@@ -419,8 +426,8 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 3. 營業狀態 */}
-            <section data-testid="filter-section-open-now" className="flex flex-col gap-2">
+            {/* 3. 營業狀態與收藏 */}
+            <section data-testid="filter-section-open-now" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">營業狀態</h3>
@@ -443,6 +450,37 @@ export function FilterModal({
                 >
                   <Clock className="h-3.5 w-3.5" />
                   <span>營業中</span>
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">個人收藏</h3>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                    {favoriteIds.length > 0
+                      ? `已收藏 ${favoriteIds.length} 家`
+                      : '尚未收藏任何餐廳'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draftState.favoritesOnly}
+                  onClick={() =>
+                    setDraftState((prev) => ({ ...prev, favoritesOnly: !prev.favoritesOnly }))
+                  }
+                  data-testid="filter-favorites-only-toggle"
+                  className={cn(
+                    'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+                    draftState.favoritesOnly
+                      ? 'border-brand bg-brand text-brand-fg shadow-[var(--shadow-xs)]'
+                      : 'border-line-subtle bg-elevated text-ink hover:bg-subtle',
+                  )}
+                >
+                  <Heart
+                    className={cn('h-3.5 w-3.5', draftState.favoritesOnly && 'fill-current')}
+                  />
+                  <span>只看收藏</span>
                 </button>
               </div>
             </section>

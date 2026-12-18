@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Footprints,
   Globe,
+  Heart,
   MapPin,
   Navigation,
   Phone,
@@ -22,6 +23,8 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
+import { cn } from '@/shared/lib/cn';
+import { toggleFavoriteRestaurant, usePreferences } from '@/features/preferences/preferencesStore';
 import {
   formatDistanceLabel,
   formatDurationLabel,
@@ -29,6 +32,7 @@ import {
 } from '@/features/routing/formatters';
 import { routingClient } from '@/features/routing/routingClient';
 import {
+  applyInitialPreferenceDefaults,
   retryRoadGraph,
   syncRoutingTargets,
   useTravelSession,
@@ -97,7 +101,17 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
     () => restaurantOverride ?? getRestaurantBySlug(dataset.restaurants, slug),
     [dataset.restaurants, restaurantOverride, slug],
   );
+  const preferences = usePreferences();
   const travelSession = useTravelSession();
+
+  useEffect(() => {
+    applyInitialPreferenceDefaults({
+      preferredTravelMode: preferences.preferredTravelMode,
+      preferredScooterParkingId: preferences.preferredScooterParkingId,
+      preferredDefaultLandmarkId: preferences.preferredDefaultLandmarkId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on cold detail mount
+  }, []);
 
   useEffect(() => {
     if (!restaurant) return undefined;
@@ -143,6 +157,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
     );
   }
 
+  const isFavorited = preferences.favorites.includes(restaurant.id);
   const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
   const cuisineLabels = getRestaurantCuisineLabels(restaurant);
   const flavorLabels = (restaurant.tags?.flavors ?? []).map(getFlavorLabel);
@@ -213,7 +228,25 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
             <span>返回探索</span>
           </Link>
 
-          {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
+          <div className="flex items-center gap-2">
+            {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
+            <button
+              type="button"
+              onClick={() => toggleFavoriteRestaurant(restaurant.id)}
+              aria-pressed={isFavorited}
+              aria-label={isFavorited ? `取消收藏 ${restaurant.name}` : `收藏 ${restaurant.name}`}
+              data-testid="detail-favorite-btn"
+              className={cn(
+                'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
+                isFavorited
+                  ? 'border-brand/40 bg-brand-soft text-brand'
+                  : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
+              )}
+            >
+              <Heart className={cn('h-3.5 w-3.5', isFavorited && 'fill-current')} />
+              <span>{isFavorited ? '已收藏' : '收藏'}</span>
+            </button>
+          </div>
         </div>
       </header>
 

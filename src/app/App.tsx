@@ -1,10 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { useSystemTheme } from '@/shared/hooks/useSystemTheme';
+import { usePreferences } from '@/features/preferences/preferencesStore';
 import { HomePage } from '@/pages/HomePage';
 import { RestaurantDetailPage } from '@/pages/RestaurantDetailPage';
 
 export function App() {
-  const theme = useSystemTheme();
+  const preferences = usePreferences();
+  const theme = useSystemTheme(preferences.themeOverride);
 
   return (
     <div data-app-theme={theme} className="min-h-dvh bg-canvas text-ink">

@@ -595,6 +595,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
         selectedCuisineParents: ['rice', 'noodles'],
         selectedCuisineSubcategories: ['rice.fried_rice'],
         openNowOnly: false,
+        favoritesOnly: false,
         maxBudget: 150,
         selectedCoreTags: ['feature:free_rice_refill'],
         sortBy: 'price_asc',

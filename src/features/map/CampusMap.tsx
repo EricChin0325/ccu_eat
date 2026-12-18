@@ -86,6 +86,8 @@ interface CampusMapProps {
   onConfirmSwitchToGateOrigin: () => void;
   onDismissOutOfArea: () => void;
   onDismissGpsMessage: () => void;
+  // Task 005 props
+  favoriteIds?: readonly string[];
 }
 
 const LANDMARKS_SOURCE_ID = 'ccu-landmarks-source';
@@ -106,6 +108,15 @@ const INTERACTIVE_RESTAURANT_LAYERS = [
   RESTAURANTS_DETAILED_LABEL_LAYER_ID,
   RESTAURANTS_COMPACT_LABEL_LAYER_ID,
 ] as const;
+
+function buildRestaurantGeoJsonKey(
+  restaurants: readonly Restaurant[],
+  selectedRestaurantId: string | null,
+  favoriteIds: readonly string[],
+): string {
+  const favKey = favoriteIds.length > 0 ? [...favoriteIds].sort().join(',') : '';
+  return `${selectedRestaurantId ?? ''}::${favKey}::${restaurants.map((r) => r.id).join(',')}`;
+}
 
 function toOriginGeoJson(origin: OriginState) {
   const accuracyMeters = origin.kind === 'gps' ? origin.accuracyMeters : 0;
@@ -158,6 +169,7 @@ function attachIndependentOverlayLayers(
   diningZones: readonly DiningZone[],
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null,
+  favoriteIds: readonly string[],
   origin: OriginState,
   theme: ResolvedTheme,
 ): void {
@@ -165,7 +177,7 @@ function attachIndependentOverlayLayers(
 
   const landmarkGeoJson = toLandmarksGeoJson(landmarks);
   const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
-  const restaurantGeoJson = toRestaurantsGeoJson(restaurants, selectedRestaurantId);
+  const restaurantGeoJson = toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds);
   const originGeoJson = toOriginGeoJson(origin);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
@@ -263,6 +275,22 @@ function attachIndependentOverlayLayers(
         'text-color': isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.76)',
         'text-halo-color': isDark ? 'rgba(17, 22, 31, 0.92)' : 'rgba(248, 250, 252, 0.94)',
         'text-halo-width': 2.2,
+      },
+    });
+  }
+
+  // 3.0. Subtle Favorite Halo Ring (renders purely in WebGL beneath favorited restaurant pins)
+  if (!map.getLayer('ccu-restaurants-favorite-ring')) {
+    map.addLayer({
+      id: 'ccu-restaurants-favorite-ring',
+      type: 'circle',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['==', ['get', 'isFavorite'], true],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 6, 15.6, 8],
+        'circle-color': isDark ? 'rgba(255, 107, 94, 0.24)' : 'rgba(223, 71, 61, 0.2)',
+        'circle-stroke-width': 1.5,
+        'circle-stroke-color': isDark ? '#FF8B7E' : '#DF473D',
       },
     });
   }
@@ -524,6 +552,7 @@ export function CampusMap({
   onConfirmSwitchToGateOrigin,
   onDismissOutOfArea,
   onDismissGpsMessage,
+  favoriteIds = [],
 }: CampusMapProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -543,6 +572,7 @@ export function CampusMap({
   const landmarksRef = useRef(landmarks);
   const diningZonesRef = useRef(diningZones);
   const selectedIdRef = useRef(selectedRestaurantId);
+  const favoriteIdsRef = useRef(favoriteIds);
   const originRef = useRef(origin);
   const isPickingMapOriginRef = useRef(isPickingMapOrigin);
   const onPickMapOriginRef = useRef(onPickMapOriginCoordinates);
@@ -568,6 +598,7 @@ export function CampusMap({
   landmarksRef.current = landmarks;
   diningZonesRef.current = diningZones;
   selectedIdRef.current = selectedRestaurantId;
+  favoriteIdsRef.current = favoriteIds;
   originRef.current = origin;
   isPickingMapOriginRef.current = isPickingMapOrigin;
   onPickMapOriginRef.current = onPickMapOriginCoordinates;
@@ -716,10 +747,15 @@ export function CampusMap({
           diningZonesRef.current,
           restaurantsRef.current,
           selectedIdRef.current,
+          favoriteIdsRef.current,
           originRef.current,
           themeRef.current,
         );
-        lastGeoJsonKeyRef.current = `${selectedIdRef.current ?? ''}::${restaurantsRef.current.map((r) => r.id).join(',')}`;
+        lastGeoJsonKeyRef.current = buildRestaurantGeoJsonKey(
+          restaurantsRef.current,
+          selectedIdRef.current,
+          favoriteIdsRef.current,
+        );
       } catch {
         lastGeoJsonKeyRef.current = null;
         // Ignore transient style transition errors; next style.load will re-attach
@@ -1074,22 +1110,22 @@ export function CampusMap({
     return () => window.cancelAnimationFrame(rafId);
   }, [isVisible]);
 
-  // 1. Update native GeoJSON source ONLY when matched restaurant IDs or selection actually change
+  // 1. Update native GeoJSON source ONLY when matched restaurant IDs, selection, or favorites actually change
   // (eliminates redundant WebGL worker traffic during rapid budget slider drags when matched set is unchanged)
   const lastGeoJsonKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const nextKey = `${selectedRestaurantId ?? ''}::${restaurants.map((r) => r.id).join(',')}`;
+    const nextKey = buildRestaurantGeoJsonKey(restaurants, selectedRestaurantId, favoriteIds);
     if (lastGeoJsonKeyRef.current === nextKey) return;
 
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
       lastGeoJsonKeyRef.current = nextKey;
-      source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId));
+      source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds));
     }
-  }, [restaurants, selectedRestaurantId]);
+  }, [favoriteIds, restaurants, selectedRestaurantId]);
 
   // 2. Ease camera ONLY when user actively selects a restaurant from the list — never re-pan during search/filter/sort!
   const lastEasedSelectionKeyRef = useRef<string | null>(null);

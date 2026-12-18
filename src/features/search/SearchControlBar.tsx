@@ -10,6 +10,7 @@ import {
 import {
   ChevronDown,
   Clock,
+  Heart,
   List,
   Map as MapIcon,
   RotateCcw,
@@ -58,6 +59,10 @@ interface SearchControlBarProps {
   isFilterModalOpen: boolean;
   onOpenFilterModal: () => void;
   filterButtonRef: RefObject<HTMLButtonElement | null>;
+  onOpenPreferences?: () => void;
+  preferencesButtonRef?: RefObject<HTMLButtonElement | null>;
+  favoriteCount?: number;
+  hasSavedPreferences?: boolean;
 }
 
 /**
@@ -77,6 +82,10 @@ export function SearchControlBar({
   isFilterModalOpen,
   onOpenFilterModal,
   filterButtonRef,
+  onOpenPreferences,
+  preferencesButtonRef,
+  favoriteCount = 0,
+  hasSavedPreferences = false,
 }: SearchControlBarProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const quickBarRef = useRef<HTMLDivElement | null>(null);
@@ -524,6 +533,37 @@ export function SearchControlBar({
     [availableCuisines, searchState.selectedCuisineParents],
   );
 
+  const preferencesButtonNode = onOpenPreferences ? (
+    <button
+      ref={preferencesButtonRef}
+      type="button"
+      onClick={() => {
+        setOpenPopover(null);
+        onOpenPreferences();
+      }}
+      aria-haspopup="dialog"
+      aria-label="個人偏好與收藏"
+      data-testid="open-preferences-btn"
+      className={cn(
+        'relative inline-flex h-[34px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-colors lg:h-9 lg:px-3',
+        favoriteCount > 0 || hasSavedPreferences
+          ? 'border-brand/40 bg-brand/10 text-brand hover:bg-brand/15'
+          : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
+      )}
+    >
+      <Heart className={cn('h-3.5 w-3.5', favoriteCount > 0 && 'fill-current')} />
+      {isDesktop && <span>偏好</span>}
+      {favoriteCount > 0 && (
+        <span
+          data-testid="favorites-count-badge"
+          className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-fg tabular-nums"
+        >
+          {favoriteCount}
+        </span>
+      )}
+    </button>
+  ) : null;
+
   return (
     <div
       ref={containerRef}
@@ -537,6 +577,7 @@ export function SearchControlBar({
           {searchInputNode}
           {quickFilterPillsNode}
           {fullFilterButtonNode}
+          {preferencesButtonNode}
           <div className="flex shrink-0 items-center gap-1.5" data-testid="desktop-view-controls">
             {viewMode === 'list' ? (
               <button
@@ -566,6 +607,7 @@ export function SearchControlBar({
           <div className="flex items-center gap-1.5">
             {searchInputNode}
             {fullFilterButtonNode}
+            {preferencesButtonNode}
           </div>
           {quickFilterPillsNode}
         </div>

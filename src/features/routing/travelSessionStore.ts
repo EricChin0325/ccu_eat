@@ -111,6 +111,7 @@ let sessionState: TravelSessionState = createInitialState();
 let calcSeq = 0;
 let originRequestSeq = 0;
 let hasAttemptedInitialGps = false;
+let hasAppliedInitialPreferenceDefaults = false;
 let lastTargetsKey = '';
 let cachedTargets: Array<{ id: string; coordinates: Coordinates }> = [];
 const listeners = new Set<() => void>();
@@ -535,6 +536,100 @@ export function requestUserGpsLocation(trigger: 'manual' | 'auto' = 'manual'): v
   );
 }
 
+export interface TravelPreferenceDefaults {
+  preferredTravelMode: TravelMode | null;
+  preferredScooterParkingId: ScooterParkingId | null;
+  preferredDefaultLandmarkId: string | null;
+}
+
+function resolveLandmarkById(landmarkId: string | null): OriginState | null {
+  if (!landmarkId) return null;
+  const landmarks = loadCampusLandmarks();
+  const matched = landmarks.find((l) => l.id === landmarkId);
+  if (!matched) return null;
+  return {
+    kind: 'landmark',
+    landmarkId: matched.id,
+    label: matched.name,
+    coordinates: { ...matched.coordinates },
+  };
+}
+
+/**
+ * Applies explicitly saved user defaults ONCE on cold session startup BEFORE live GPS resolves.
+ * - NEVER overrides an active GPS or manual map-picked origin.
+ * - NEVER persists coordinates; only resolves verified campus landmark IDs.
+ */
+export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefaults): void {
+  if (hasAppliedInitialPreferenceDefaults) return;
+  hasAppliedInitialPreferenceDefaults = true;
+
+  const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
+  const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
+  const preferredOrigin =
+    sessionState.origin.kind === 'landmark'
+      ? (resolveLandmarkById(defaults.preferredDefaultLandmarkId) ?? sessionState.origin)
+      : sessionState.origin;
+
+  const nextConditionKey = buildTravelConditionKey(preferredOrigin, nextMode, nextParking);
+  if (nextConditionKey === sessionState.conditionKey) return;
+
+  setState((prev) => ({
+    ...prev,
+    origin: preferredOrigin,
+    travelMode: nextMode,
+    scooterParkingId: nextParking,
+    conditionKey: nextConditionKey,
+    isOutOfServiceArea: false,
+    outOfAreaDismissed: false,
+    isCalculating: cachedTargets.length > 0,
+    estimatesConditionKey: null,
+    estimatesById: EMPTY_ESTIMATES,
+  }));
+
+  if (cachedTargets.length > 0) {
+    void triggerRecompute();
+  }
+}
+
+/**
+ * Applies newly saved preference defaults when the user explicitly clicks Save in Preferences.
+ * Strictly preserves live GPS or manual map-picked origins (Decision #5).
+ */
+export function applySavedPreferenceDefaults(defaults: TravelPreferenceDefaults): void {
+  hasAppliedInitialPreferenceDefaults = true;
+  const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
+  const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
+  let nextOrigin = sessionState.origin;
+
+  // Only update fallback landmark if user is NOT currently using live GPS or manual map pin
+  if (sessionState.origin.kind === 'landmark') {
+    nextOrigin = defaults.preferredDefaultLandmarkId
+      ? (resolveLandmarkById(defaults.preferredDefaultLandmarkId) ?? getDefaultLandmarkOrigin())
+      : getDefaultLandmarkOrigin();
+  }
+
+  const nextConditionKey = buildTravelConditionKey(nextOrigin, nextMode, nextParking);
+  if (nextConditionKey === sessionState.conditionKey) return;
+
+  setState((prev) => ({
+    ...prev,
+    origin: nextOrigin,
+    travelMode: nextMode,
+    scooterParkingId: nextParking,
+    conditionKey: nextConditionKey,
+    isOutOfServiceArea: false,
+    outOfAreaDismissed: false,
+    isCalculating: cachedTargets.length > 0,
+    estimatesConditionKey: null,
+    estimatesById: EMPTY_ESTIMATES,
+  }));
+
+  if (cachedTargets.length > 0) {
+    void triggerRecompute();
+  }
+}
+
 export function requestInitialGpsLocationIfNeeded(): void {
   requestUserGpsLocation('auto');
 }
@@ -543,6 +638,7 @@ export function resetTravelSessionStore(): void {
   calcSeq += 1;
   originRequestSeq += 1;
   hasAttemptedInitialGps = false;
+  hasAppliedInitialPreferenceDefaults = false;
   lastTargetsKey = '';
   cachedTargets = [];
   routingClient.resetForRetry();

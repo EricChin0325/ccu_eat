@@ -1,6 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, RefreshCw, RotateCcw, Route, SearchX } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Heart,
+  MapPin,
+  RefreshCw,
+  RotateCcw,
+  Route,
+  SearchX,
+} from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
@@ -36,6 +45,10 @@ interface RestaurantListProps {
   emptyDiagnostic?: EmptySearchDiagnostic | null;
   onClearAllFilters?: () => void;
   onApplyRelaxPatch?: (patch: Partial<RestaurantSearchState>) => void;
+  favoriteIds?: readonly string[];
+  onToggleFavorite?: (id: string) => void;
+  /** Optional compact slot rendered cleanly above cards (e.g. collapsed "不知道吃什麼？" trigger). */
+  topSlot?: ReactNode;
 }
 
 export function RestaurantList({
@@ -55,8 +68,12 @@ export function RestaurantList({
   emptyDiagnostic = null,
   onClearAllFilters,
   onApplyRelaxPatch,
+  favoriteIds = [],
+  onToggleFavorite,
+  topSlot,
 }: RestaurantListProps) {
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const favoriteSet = favoriteIds.length > 0 ? new Set(favoriteIds) : null;
 
   useEffect(() => {
     if (!selectedRestaurantId || !isVisible) return;
@@ -101,43 +118,48 @@ export function RestaurantList({
       Boolean(onClearAllFilters || (emptyDiagnostic?.relaxPatch && onApplyRelaxPatch));
 
     return (
-      <div
-        data-testid="restaurant-list-empty"
-        data-empty-reason={emptyDiagnostic?.kind ?? 'dataset_empty'}
-        className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-elevated px-6 py-8 text-center"
-      >
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-ink-muted">
-          <SearchX className="h-5 w-5" />
-        </div>
-        <p className="text-sm font-semibold text-ink">{title}</p>
-        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-secondary">{description}</p>
-        {showFilterActions && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {emptyDiagnostic?.relaxActionLabel &&
-              emptyDiagnostic.relaxPatch &&
-              onApplyRelaxPatch && (
+      <div className="flex flex-col gap-3">
+        {topSlot}
+        <div
+          data-testid="restaurant-list-empty"
+          data-empty-reason={emptyDiagnostic?.kind ?? 'dataset_empty'}
+          className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-elevated px-6 py-8 text-center"
+        >
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-ink-muted">
+            <SearchX className="h-5 w-5" />
+          </div>
+          <p className="text-sm font-semibold text-ink">{title}</p>
+          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-secondary">
+            {description}
+          </p>
+          {showFilterActions && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {emptyDiagnostic?.relaxActionLabel &&
+                emptyDiagnostic.relaxPatch &&
+                onApplyRelaxPatch && (
+                  <button
+                    type="button"
+                    onClick={() => onApplyRelaxPatch(emptyDiagnostic.relaxPatch!)}
+                    data-testid="empty-relax-action-btn"
+                    className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-4 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95"
+                  >
+                    {emptyDiagnostic.relaxActionLabel}
+                  </button>
+                )}
+              {onClearAllFilters && (
                 <button
                   type="button"
-                  onClick={() => onApplyRelaxPatch(emptyDiagnostic.relaxPatch!)}
-                  data-testid="empty-relax-action-btn"
-                  className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-4 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95"
+                  onClick={onClearAllFilters}
+                  data-testid="empty-reset-all-btn"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
                 >
-                  {emptyDiagnostic.relaxActionLabel}
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>重設全部條件</span>
                 </button>
               )}
-            {onClearAllFilters && (
-              <button
-                type="button"
-                onClick={onClearAllFilters}
-                data-testid="empty-reset-all-btn"
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>重設全部條件</span>
-              </button>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -195,6 +217,8 @@ export function RestaurantList({
         </div>
       )}
 
+      {topSlot}
+
       <div
         className={cn(
           layout === 'grid'
@@ -204,6 +228,8 @@ export function RestaurantList({
       >
         {restaurants.map((restaurant) => {
           const isSelected = restaurant.id === selectedRestaurantId;
+          const isFavorite = favoriteSet?.has(restaurant.id) ?? false;
+          const displayName = getRestaurantDisplayName(restaurant);
           const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
           const mealRange = getEffectiveMealRange(restaurant);
           const priceLabel = formatRestaurantPrice(restaurant);
@@ -255,7 +281,7 @@ export function RestaurantList({
                       {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
                     </div>
                     <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
-                      {getRestaurantDisplayName(restaurant)}
+                      {displayName}
                     </h3>
                   </div>
                   <span
@@ -316,14 +342,33 @@ export function RestaurantList({
                     </span>
                   ))}
                 </div>
-                <Link
-                  to={`/restaurant/${restaurant.slug}`}
-                  data-testid={`restaurant-card-detail-${restaurant.id}`}
-                  className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-brand hover:underline"
-                >
-                  <span>詳情</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
+                <div className="flex shrink-0 items-center gap-2">
+                  {onToggleFavorite && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleFavorite(restaurant.id)}
+                      aria-label={isFavorite ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
+                      aria-pressed={isFavorite}
+                      data-testid={`favorite-toggle-${restaurant.id}`}
+                      className={cn(
+                        'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors',
+                        isFavorite
+                          ? 'bg-brand-soft text-brand'
+                          : 'text-ink-muted hover:bg-subtle hover:text-ink',
+                      )}
+                    >
+                      <Heart className={cn('h-3.5 w-3.5', isFavorite && 'fill-current')} />
+                    </button>
+                  )}
+                  <Link
+                    to={`/restaurant/${restaurant.slug}`}
+                    data-testid={`restaurant-card-detail-${restaurant.id}`}
+                    className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-brand hover:underline"
+                  >
+                    <span>詳情</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
               </div>
             </article>
           );

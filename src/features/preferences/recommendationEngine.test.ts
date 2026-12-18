@@ -1,0 +1,262 @@
+import { describe, expect, it } from 'vitest';
+import { loadProductionRestaurants } from '@/features/restaurants/data/restaurantRepository';
+import type { Restaurant } from '@/features/restaurants/data/schema';
+import {
+  classifyEmptySearchReason,
+  createDefaultSearchState,
+  filterAndSortRestaurants,
+} from '@/features/restaurants/domain/searchEngine';
+import type { TravelEstimate } from '@/features/routing/types';
+import { createDefaultUserPreferences } from './preferencesStorage';
+import { computeRecommendations, scoreRestaurantForPersonalization } from './recommendationEngine';
+
+function makeRoadEstimate(
+  restaurantId: string,
+  durationMinutes: number,
+  distanceMeters = durationMinutes * 75,
+): TravelEstimate {
+  return {
+    restaurantId,
+    mode: 'walking',
+    status: 'road_network',
+    distanceMeters,
+    exactDistanceMeters: distanceMeters,
+    durationMinutes,
+    durationSeconds: durationMinutes * 60,
+    straightLineMeters: Math.max(10, distanceMeters - 20),
+    basisLabel: '依道路路網計算',
+  };
+}
+
+describe('Task 005 — Transparent Recommendation & Personal Preference Engine', () => {
+  const { restaurants } = loadProductionRestaurants();
+
+  it('strictly excludes closed stores from now-eating recommendations, prioritizes confirmed open over unverified fallback, and never pads past eligible count (Decisions #2 & #3)', () => {
+    // Monday 01:15 Asia/Taipei: 財哥鹹酥雞 (18:00-02:00) is open_estimated; morning/daytime verified stores are closed_estimated;
+    // unverified/conflict stores (e.g. 麥香堡, 豪緯) may only appear as explicitly marked secondary fallbacks when !openNowOnly.
+    const lateNightNow = new Date('2026-11-30T01:15:00+08:00');
+    const prefs = createDefaultUserPreferences();
+
+    const result = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: createDefaultSearchState(),
+      preferences: prefs,
+      now: lateNightNow,
+    });
+
+    expect(result.items.length).toBeGreaterThanOrEqual(1);
+    expect(result.items.length).toBeLessThanOrEqual(3);
+    // First recommendation MUST be confirmed open (財哥鹹酥雞)
+    expect(result.items[0]!.restaurant.id).toBe('ccu-xiaochi-caige');
+    expect(result.items[0]!.isSecondaryHoursFallback).toBe(false);
+
+    // ZERO closed stores ever included in recommendations
+    for (const item of result.items) {
+      expect(['open_estimated', 'closing_soon', 'unknown', 'conflict']).toContain(
+        item.openingState,
+      );
+      if (item.openingState === 'unknown' || item.openingState === 'conflict') {
+        expect(item.isSecondaryHoursFallback).toBe(true);
+        expect(item.reasons.some((r) => r.kind === 'hours_unverified_fallback')).toBe(true);
+      }
+    }
+
+    // With hard `openNowOnly: true`, ONLY confirmed open stores qualify (no secondary fallback, never pads to 3!)
+    const strictOpenOnly = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: { ...createDefaultSearchState(), openNowOnly: true },
+      preferences: prefs,
+      now: lateNightNow,
+    });
+    expect(strictOpenOnly.items.length).toBe(1);
+    expect(strictOpenOnly.items[0]!.restaurant.id).toBe('ccu-xiaochi-caige');
+    expect(strictOpenOnly.items[0]!.isSecondaryHoursFallback).toBe(false);
+  });
+
+  it('never passes unknown price or unverified tags as hard constraints, and never fabricates budget/tag/rough-estimate reasons (Decisions #2 & #6)', () => {
+    const lunchNow = new Date('2026-12-01T12:00:00+08:00');
+    const prefs = {
+      ...createDefaultUserPreferences(),
+      preferredMaxBudget: 150,
+      preferredCoreTags: ['feature:free_rice_refill'],
+    };
+
+    // 1. Hard budget filter on dataset with all-unknown in-store prices -> 0 recommendations (never pads!)
+    const hardBudgetResult = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: { ...createDefaultSearchState(), maxBudget: 150 },
+      preferences: prefs,
+      now: lunchNow,
+    });
+    expect(hardBudgetResult.items).toHaveLength(0);
+    expect(hardBudgetResult.emptyReason?.kind).toBe('hard_filter_empty');
+
+    // 2. Soft preference with unknown prices & rough fallback estimates -> NEVER claims budget_match, feature_match, or verified road time
+    const roughEstimates: Record<string, TravelEstimate> = {};
+    for (const r of restaurants) {
+      roughEstimates[r.id] = {
+        restaurantId: r.id,
+        mode: 'walking',
+        status: 'rough_estimate',
+        distanceMeters: 400,
+        exactDistanceMeters: 400,
+        durationMinutes: 5,
+        durationSeconds: 300,
+        straightLineMeters: 320,
+        basisLabel: '依直線粗略估算',
+      };
+    }
+
+    const softResult = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: createDefaultSearchState(),
+      preferences: prefs,
+      travelEstimatesById: roughEstimates,
+      now: lunchNow,
+    });
+    expect(softResult.items.length).toBeGreaterThan(0);
+    for (const item of softResult.items) {
+      expect(item.reasons.some((r) => r.kind === 'budget_match')).toBe(false);
+      expect(item.reasons.some((r) => r.kind === 'feature_match')).toBe(false);
+      expect(item.reasons.some((r) => r.kind === 'travel_fast')).toBe(false);
+    }
+
+    // 3. When verified in-store price DOES exist on a store, budget_match IS honestly emitted
+    const abao = restaurants.find((r) => r.id === 'ccu-zhongchi-abao')!;
+    const verifiedPriceClone: Restaurant = {
+      ...abao,
+      pricing: {
+        currency: 'TWD',
+        minItemPrice: 40,
+        typicalMealRange: {
+          min: 70,
+          max: 110,
+          isEstimated: false,
+          priceSource: 'field_menu_photo',
+          basis: '實地拍攝門市菜單',
+          updatedAt: '2026-12-02',
+          verificationStatus: 'field_verified',
+        },
+      },
+    };
+    const scored = scoreRestaurantForPersonalization(
+      verifiedPriceClone,
+      prefs,
+      makeRoadEstimate(abao.id, 4),
+      lunchNow,
+    );
+    expect(scored.reasons.some((r) => r.kind === 'budget_match')).toBe(true);
+    expect(scored.reasons.some((r) => r.kind === 'travel_fast')).toBe(true);
+  });
+
+  it('ranks favorites, preferred cuisines, and fast verified travel higher in both recommendations and personal_preference full-list sort', () => {
+    const lunchNow = new Date('2026-12-01T12:00:00+08:00');
+    const louisa = restaurants.find((r) => r.id === 'ccu-campus-louisa')!;
+    const prefs = {
+      ...createDefaultUserPreferences(),
+      favorites: [louisa.id],
+      preferredCuisines: ['cafe_dessert' as const],
+      preferredMaxTravelMinutes: 10 as const,
+    };
+
+    const estimates: Record<string, TravelEstimate> = {};
+    for (const r of restaurants) {
+      estimates[r.id] = makeRoadEstimate(r.id, r.id === louisa.id ? 4 : 12);
+    }
+
+    const rec = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: createDefaultSearchState(),
+      preferences: prefs,
+      travelEstimatesById: estimates,
+      now: lunchNow,
+    });
+    expect(rec.items[0]!.restaurant.id).toBe(louisa.id);
+    expect(rec.items[0]!.reasons.some((r) => r.kind === 'favorite')).toBe(true);
+
+    // Full-list personal_preference sort still shows ALL 15 stores (including closed ones) with Louisa ranked #1
+    const scoreById: Record<string, number> = {};
+    for (const r of restaurants) {
+      scoreById[r.id] = scoreRestaurantForPersonalization(
+        r,
+        prefs,
+        estimates[r.id],
+        lunchNow,
+      ).score;
+    }
+    const sorted = filterAndSortRestaurants(
+      restaurants,
+      { ...createDefaultSearchState(), sortBy: 'personal_preference' },
+      lunchNow,
+      estimates,
+      { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
+    );
+    expect(sorted).toHaveLength(15);
+    expect(sorted[0]!.id).toBe(louisa.id);
+
+    // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
+    const favOnly = filterAndSortRestaurants(
+      restaurants,
+      { ...createDefaultSearchState(), favoritesOnly: true },
+      lunchNow,
+      estimates,
+      { favoriteIds: prefs.favorites },
+    );
+    expect(favOnly.map((r) => r.id)).toEqual([louisa.id]);
+
+    const emptyFavDiag = classifyEmptySearchReason(
+      restaurants,
+      { ...createDefaultSearchState(), favoritesOnly: true },
+      lunchNow,
+      [],
+    );
+    expect(emptyFavDiag.kind).toBe('favorites_empty');
+    expect(emptyFavDiag.relaxPatch).toEqual({ favoritesOnly: false });
+  });
+
+  it('excludes unreachable/prohibited travel estimates from recommendations and supports deterministic batch rotation', () => {
+    const lunchNow = new Date('2026-12-01T12:00:00+08:00');
+    const prefs = createDefaultUserPreferences();
+    const estimates: Record<string, TravelEstimate> = {};
+    for (const r of restaurants) {
+      estimates[r.id] = makeRoadEstimate(r.id, 6);
+    }
+    // Block one store as unreachable
+    estimates['ccu-campus-louisa'] = {
+      restaurantId: 'ccu-campus-louisa',
+      mode: 'scooter',
+      status: 'unreachable',
+      distanceMeters: null,
+      exactDistanceMeters: null,
+      durationMinutes: null,
+      durationSeconds: null,
+      straightLineMeters: 400,
+      basisLabel: '無合法路線',
+    };
+
+    const batch0 = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: createDefaultSearchState(),
+      preferences: prefs,
+      travelEstimatesById: estimates,
+      now: lunchNow,
+      batchOffset: 0,
+    });
+    const batch1 = computeRecommendations({
+      allRestaurants: restaurants,
+      searchState: createDefaultSearchState(),
+      preferences: prefs,
+      travelEstimatesById: estimates,
+      now: lunchNow,
+      batchOffset: 1,
+    });
+
+    expect(batch0.items.some((i) => i.restaurant.id === 'ccu-campus-louisa')).toBe(false);
+    expect(batch1.items.some((i) => i.restaurant.id === 'ccu-campus-louisa')).toBe(false);
+    if (batch0.hasMoreBatches) {
+      expect(batch0.items.map((i) => i.restaurant.id)).not.toEqual(
+        batch1.items.map((i) => i.restaurant.id),
+      );
+    }
+  });
+});

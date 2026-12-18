@@ -46,9 +46,22 @@ import {
 } from '@/features/restaurants/domain/searchEngine';
 import { QuickPreviewCard } from '@/features/restaurants/components/QuickPreviewCard';
 import { RestaurantList } from '@/features/restaurants/components/RestaurantList';
+import { PreferencesModal } from '@/features/preferences/PreferencesModal';
+import { WhatToEatPanel } from '@/features/preferences/WhatToEatPanel';
+import { hasAnySavedPreferenceSettings } from '@/features/preferences/preferencesStorage';
+import {
+  clearAllUserPreferences,
+  toggleFavoriteRestaurant,
+  updateUserPreferences,
+  usePreferences,
+} from '@/features/preferences/preferencesStore';
+import { scoreRestaurantForPersonalization } from '@/features/preferences/recommendationEngine';
+import type { EditableUserPreferences } from '@/features/preferences/types';
 import { FilterModal } from '@/features/search/FilterModal';
 import { SearchControlBar } from '@/features/search/SearchControlBar';
 import {
+  applyInitialPreferenceDefaults,
+  applySavedPreferenceDefaults,
   clearGpsNotice,
   dismissOutOfAreaPrompt,
   getMatchingTravelEstimates,
@@ -80,6 +93,7 @@ export function HomePage({ theme }: HomePageProps) {
   const diningZones = useMemo(() => loadDiningZones(), []);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const prefersReducedMotion = usePrefersReducedMotion();
+  const preferences = usePreferences();
   const travelSession = useTravelSession();
   const validEstimatesById = useMemo(
     () => getMatchingTravelEstimates(travelSession),
@@ -88,6 +102,15 @@ export function HomePage({ theme }: HomePageProps) {
   const isTravelUpdating =
     travelSession.isCalculating ||
     travelSession.estimatesConditionKey !== travelSession.conditionKey;
+
+  useEffect(() => {
+    applyInitialPreferenceDefaults({
+      preferredTravelMode: preferences.preferredTravelMode,
+      preferredScooterParkingId: preferences.preferredScooterParkingId,
+      preferredDefaultLandmarkId: preferences.preferredDefaultLandmarkId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on initial mount before GPS/routing
+  }, []);
 
   useEffect(() => {
     syncRoutingTargets(dataset.restaurants);
@@ -104,6 +127,10 @@ export function HomePage({ theme }: HomePageProps) {
     cloneSearchState(initialSnapshot.searchState),
   );
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState(false);
+  const [preferencesInitialTab, setPreferencesInitialTab] = useState<'settings' | 'favorites'>(
+    'settings',
+  );
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
@@ -118,6 +145,7 @@ export function HomePage({ theme }: HomePageProps) {
   const desktopListScrollRef = useRef<HTMLDivElement | null>(null);
   const mobilePreviewRef = useRef<HTMLDivElement | null>(null);
   const filterButtonRef = useRef<HTMLButtonElement | null>(null);
+  const preferencesButtonRef = useRef<HTMLButtonElement | null>(null);
   const [mobilePreviewHeight, setMobilePreviewHeight] = useState<number>(188);
 
   const mainRef = useRef<HTMLElement | null>(null);
@@ -268,6 +296,20 @@ export function HomePage({ theme }: HomePageProps) {
   // Decouple heavy downstream filtering & map/list renders from urgent slider drag frames
   const deferredSearchState = useDeferredValue(searchState);
 
+  // Transparent deterministic personal-preference scores (used ONLY when sortBy === 'personal_preference')
+  const preferenceScoreById = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const restaurant of dataset.restaurants) {
+      map[restaurant.id] = scoreRestaurantForPersonalization(
+        restaurant,
+        preferences,
+        validEstimatesById[restaurant.id],
+        nowTick,
+      ).score;
+    }
+    return map;
+  }, [dataset.restaurants, nowTick, preferences, validEstimatesById]);
+
   // Single Source of Truth shared across CampusMap, MobileBottomSheet, Desktop List, and counters
   const filteredRestaurants = useMemo(
     () =>
@@ -276,8 +318,19 @@ export function HomePage({ theme }: HomePageProps) {
         deferredSearchState,
         nowTick,
         validEstimatesById,
+        {
+          favoriteIds: preferences.favorites,
+          preferenceScoreById,
+        },
       ),
-    [dataset.restaurants, deferredSearchState, nowTick, validEstimatesById],
+    [
+      dataset.restaurants,
+      deferredSearchState,
+      nowTick,
+      preferenceScoreById,
+      preferences.favorites,
+      validEstimatesById,
+    ],
   );
 
   const availableCuisines = useMemo(
@@ -294,10 +347,44 @@ export function HomePage({ theme }: HomePageProps) {
   const emptyDiagnostic = useMemo(
     () =>
       filteredRestaurants.length === 0
-        ? classifyEmptySearchReason(dataset.restaurants, deferredSearchState, nowTick)
+        ? classifyEmptySearchReason(
+            dataset.restaurants,
+            deferredSearchState,
+            nowTick,
+            preferences.favorites,
+          )
         : null,
-    [dataset.restaurants, deferredSearchState, filteredRestaurants.length, nowTick],
+    [
+      dataset.restaurants,
+      deferredSearchState,
+      filteredRestaurants.length,
+      nowTick,
+      preferences.favorites,
+    ],
   );
+
+  const hasSavedPreferences = useMemo(
+    () => hasAnySavedPreferenceSettings(preferences),
+    [preferences],
+  );
+
+  const handleOpenPreferences = useCallback((tab: 'settings' | 'favorites' = 'settings') => {
+    setPreferencesInitialTab(tab);
+    setIsPreferencesModalOpen(true);
+  }, []);
+
+  const handleSavePreferences = useCallback((next: EditableUserPreferences) => {
+    updateUserPreferences(next);
+    applySavedPreferenceDefaults({
+      preferredTravelMode: next.preferredTravelMode,
+      preferredScooterParkingId: next.preferredScooterParkingId,
+      preferredDefaultLandmarkId: next.preferredDefaultLandmarkId,
+    });
+  }, []);
+
+  const handleShowFavoritesOnly = useCallback(() => {
+    handleApplyRelaxPatch({ favoritesOnly: true });
+  }, [handleApplyRelaxPatch]);
 
   // If currently selected restaurant is filtered out, safely clear selection & close QuickPreview
   useEffect(() => {
@@ -381,6 +468,18 @@ export function HomePage({ theme }: HomePageProps) {
     [handleSelectRestaurant],
   );
 
+  const handleSelectFromFavorites = useCallback(
+    (id: string) => {
+      // Ensure restaurant is visible if current filters would hide it
+      const visibleNow = filteredRestaurants.some((r) => r.id === id);
+      if (!visibleNow) {
+        handleResetAllFilters();
+      }
+      handleSelectRestaurant(id, 'list');
+    },
+    [filteredRestaurants, handleResetAllFilters, handleSelectRestaurant],
+  );
+
   const handleClosePreview = useCallback(() => {
     setSelectedId(null);
     setSelectionOrigin(null);
@@ -447,6 +546,21 @@ export function HomePage({ theme }: HomePageProps) {
     [isDesktop, isSheetTemporarilyHidden, mainHeight, mobilePreviewHeight, viewMode],
   );
 
+  const whatToEatSlot = (
+    <WhatToEatPanel
+      allRestaurants={dataset.restaurants}
+      searchState={deferredSearchState}
+      preferences={preferences}
+      estimatesById={validEstimatesById}
+      travelMode={travelSession.travelMode}
+      isCalculating={isTravelUpdating}
+      now={nowTick}
+      onSelectRestaurant={handleListSelect}
+      onToggleFavorite={toggleFavoriteRestaurant}
+      onOpenPreferences={() => handleOpenPreferences('settings')}
+    />
+  );
+
   return (
     <div
       className="flex h-dvh w-full flex-col overflow-clip bg-canvas text-ink"
@@ -470,6 +584,10 @@ export function HomePage({ theme }: HomePageProps) {
         isFilterModalOpen={isFilterModalOpen}
         onOpenFilterModal={() => setIsFilterModalOpen(true)}
         filterButtonRef={filterButtonRef}
+        onOpenPreferences={() => handleOpenPreferences('settings')}
+        preferencesButtonRef={preferencesButtonRef}
+        favoriteCount={preferences.favorites.length}
+        hasSavedPreferences={hasSavedPreferences}
       />
 
       {/* Main Content Area: Mobile = Full-bleed Map + Draggable Bottom Sheet; Desktop = Collapsible Split Drawer */}
@@ -533,6 +651,7 @@ export function HomePage({ theme }: HomePageProps) {
               onConfirmSwitchToGateOrigin={selectDefaultGateOrigin}
               onDismissOutOfArea={dismissOutOfAreaPrompt}
               onDismissGpsMessage={clearGpsNotice}
+              favoriteIds={preferences.favorites}
             />
           </Suspense>
 
@@ -562,6 +681,8 @@ export function HomePage({ theme }: HomePageProps) {
                   estimate={validEstimatesById[selectedRestaurant.id]}
                   originLabel={travelSession.origin.label}
                   isCalculating={isTravelUpdating}
+                  isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
+                  onToggleFavorite={toggleFavoriteRestaurant}
                   onClose={handleClosePreview}
                 />
               </div>
@@ -602,6 +723,9 @@ export function HomePage({ theme }: HomePageProps) {
               emptyDiagnostic={emptyDiagnostic}
               onClearAllFilters={handleResetAllFilters}
               onApplyRelaxPatch={handleApplyRelaxPatch}
+              favoriteIds={preferences.favorites}
+              onToggleFavorite={toggleFavoriteRestaurant}
+              topSlot={whatToEatSlot}
             />
           </MobileBottomSheet>
         )}
@@ -632,6 +756,8 @@ export function HomePage({ theme }: HomePageProps) {
                 estimate={validEstimatesById[mobileRenderedRestaurant.id]}
                 originLabel={travelSession.origin.label}
                 isCalculating={isTravelUpdating}
+                isFavorite={preferences.favorites.includes(mobileRenderedRestaurant.id)}
+                onToggleFavorite={toggleFavoriteRestaurant}
                 onClose={handleClosePreview}
               />
             </div>
@@ -702,6 +828,9 @@ export function HomePage({ theme }: HomePageProps) {
                 emptyDiagnostic={emptyDiagnostic}
                 onClearAllFilters={handleResetAllFilters}
                 onApplyRelaxPatch={handleApplyRelaxPatch}
+                favoriteIds={preferences.favorites}
+                onToggleFavorite={toggleFavoriteRestaurant}
+                topSlot={whatToEatSlot}
               />
             </div>
 
@@ -713,6 +842,8 @@ export function HomePage({ theme }: HomePageProps) {
                     estimate={validEstimatesById[selectedRestaurant.id]}
                     originLabel={travelSession.origin.label}
                     isCalculating={isTravelUpdating}
+                    isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
+                    onToggleFavorite={toggleFavoriteRestaurant}
                     onClose={handleClosePreview}
                   />
                 </div>
@@ -732,9 +863,30 @@ export function HomePage({ theme }: HomePageProps) {
         travelEstimatesById={validEstimatesById}
         travelMode={travelSession.travelMode}
         originLabel={travelSession.origin.label}
+        favoriteIds={preferences.favorites}
+        preferenceScoreById={preferenceScoreById}
         onApply={handleSearchStateChange}
         onClose={() => setIsFilterModalOpen(false)}
         returnFocusRef={filterButtonRef}
+      />
+
+      {/* Local Preferences & Favorites Management Modal */}
+      <PreferencesModal
+        isOpen={isPreferencesModalOpen}
+        isDesktop={isDesktop}
+        initialTab={preferencesInitialTab}
+        preferences={preferences}
+        allRestaurants={dataset.restaurants}
+        landmarks={landmarks}
+        estimatesById={validEstimatesById}
+        now={nowTick}
+        onSavePreferences={handleSavePreferences}
+        onToggleFavorite={toggleFavoriteRestaurant}
+        onClearAll={clearAllUserPreferences}
+        onSelectRestaurantFromFavorites={handleSelectFromFavorites}
+        onShowFavoritesOnly={handleShowFavoritesOnly}
+        onClose={() => setIsPreferencesModalOpen(false)}
+        returnFocusRef={preferencesButtonRef}
       />
     </div>
   );

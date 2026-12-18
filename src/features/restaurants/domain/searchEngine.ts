@@ -51,7 +51,8 @@ export function formatBudgetDisplayLabel(maxBudget: BudgetLimitOption): string {
   return normalized === null ? '不限預算' : `$${normalized} 元以內`;
 }
 
-export type RestaurantSortOption = 'default' | 'price_asc' | 'distance_asc' | 'travel_time_asc';
+export type RestaurantSortOption =
+  'default' | 'personal_preference' | 'price_asc' | 'distance_asc' | 'travel_time_asc';
 
 export const RESTAURANT_SORT_OPTIONS: readonly {
   value: RestaurantSortOption;
@@ -59,6 +60,7 @@ export const RESTAURANT_SORT_OPTIONS: readonly {
   shortLabel: string;
 }[] = [
   { value: 'default', label: '預設排序', shortLabel: '預設排序' },
+  { value: 'personal_preference', label: '個人偏好', shortLabel: '個人偏好' },
   { value: 'price_asc', label: '價格由低到高', shortLabel: '價格低→高' },
   { value: 'distance_asc', label: '距離最近', shortLabel: '距離最近' },
   { value: 'travel_time_asc', label: '時間最短', shortLabel: '時間最短' },
@@ -69,6 +71,7 @@ export interface RestaurantSearchState {
   selectedCuisineParents: CuisineParentId[];
   selectedCuisineSubcategories: CuisineSubcategoryId[];
   openNowOnly: boolean;
+  favoritesOnly: boolean;
   maxBudget: BudgetLimitOption;
   /** Canonical `"category:tagId"` keys from the 10 `CORE_NON_CUISINE_TAGS`. */
   selectedCoreTags: string[];
@@ -81,6 +84,7 @@ export function createDefaultSearchState(): RestaurantSearchState {
     selectedCuisineParents: [],
     selectedCuisineSubcategories: [],
     openNowOnly: false,
+    favoritesOnly: false,
     maxBudget: null,
     selectedCoreTags: [],
     sortBy: 'default',
@@ -93,6 +97,7 @@ export function cloneSearchState(state: RestaurantSearchState): RestaurantSearch
     selectedCuisineParents: [...state.selectedCuisineParents],
     selectedCuisineSubcategories: [...state.selectedCuisineSubcategories],
     openNowOnly: state.openNowOnly,
+    favoritesOnly: Boolean(state.favoritesOnly),
     maxBudget: normalizeBudgetLimit(state.maxBudget),
     selectedCoreTags: [...state.selectedCoreTags],
     sortBy: state.sortBy,
@@ -102,7 +107,7 @@ export function cloneSearchState(state: RestaurantSearchState): RestaurantSearch
 /**
  * Counts active non-query filter conditions (for the compact search bar filter badge).
  * Counts: each selected cuisine parent (or standalone subcategory branch), openNowOnly,
- * finite maxBudget, each selected core feature tag, and non-default sort.
+ * favoritesOnly, finite maxBudget, each selected core feature tag, and non-default sort.
  */
 export function countActiveFilterConditions(state: RestaurantSearchState): number {
   let count = 0;
@@ -112,6 +117,7 @@ export function countActiveFilterConditions(state: RestaurantSearchState): numbe
   }
   count += countedParents.size;
   if (state.openNowOnly) count += 1;
+  if (state.favoritesOnly) count += 1;
   if (state.maxBudget !== null) count += 1;
   count += state.selectedCoreTags.length;
   if (state.sortBy !== 'default') count += 1;
@@ -419,6 +425,18 @@ export function compareRestaurantsByTravelTime(
   return compareRestaurantsByDistance(a, b, estimatesById);
 }
 
+export interface PersonalizationSearchContext {
+  favoriteIds?: ReadonlySet<string> | readonly string[];
+  preferenceScoreById?: Readonly<Record<string, number>>;
+}
+
+function toFavoriteSet(
+  favoriteIds: ReadonlySet<string> | readonly string[] | undefined,
+): ReadonlySet<string> | null {
+  if (!favoriteIds) return null;
+  return favoriteIds instanceof Set ? favoriteIds : new Set(favoriteIds);
+}
+
 /**
  * Pure combined filter & sort pipeline — Single Source of Truth shared by Map, Bottom Sheet,
  * Desktop List, count badges, and Filter Modal live preview.
@@ -428,7 +446,10 @@ export function filterAndSortRestaurants(
   state: RestaurantSearchState,
   now: Date = new Date(),
   travelEstimatesById?: Readonly<Record<string, TravelEstimate>>,
+  personalization?: PersonalizationSearchContext,
 ): Restaurant[] {
+  const favoriteSet = state.favoritesOnly ? toFavoriteSet(personalization?.favoriteIds) : null;
+
   const filtered = restaurants.filter((restaurant) => {
     if (!matchesRestaurantTextQuery(restaurant, state.query, now)) return false;
 
@@ -446,6 +467,10 @@ export function filterAndSortRestaurants(
       return false;
     }
 
+    if (state.favoritesOnly) {
+      if (!favoriteSet || !favoriteSet.has(restaurant.id)) return false;
+    }
+
     if (!matchesRestaurantBudget(restaurant, state.maxBudget)) {
       return false;
     }
@@ -458,6 +483,26 @@ export function filterAndSortRestaurants(
 
     return true;
   });
+
+  if (state.sortBy === 'personal_preference') {
+    const scoreById = personalization?.preferenceScoreById;
+    return filtered
+      .map((restaurant, idx) => ({
+        restaurant,
+        idx,
+        score: scoreById?.[restaurant.id] ?? 0,
+      }))
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        const cmpTime = compareRestaurantsByTravelTime(
+          a.restaurant,
+          b.restaurant,
+          travelEstimatesById,
+        );
+        return cmpTime !== 0 ? cmpTime : a.idx - b.idx;
+      })
+      .map((entry) => entry.restaurant);
+  }
 
   if (state.sortBy === 'price_asc') {
     // Decorate with original index for 100% deterministic stable tie-breaking
@@ -545,6 +590,7 @@ export function computeAvailableCuisineTaxonomy(
 }
 
 export type EmptySearchReasonKind =
+  | 'favorites_empty'
   | 'price_data_insufficient'
   | 'feature_data_pending'
   | 'opening_hours_unverified'
@@ -578,6 +624,7 @@ export function classifyEmptySearchReason(
   allRestaurants: readonly Restaurant[],
   state: RestaurantSearchState,
   now: Date = new Date(),
+  favoriteIds?: ReadonlySet<string> | readonly string[],
 ): EmptySearchDiagnostic {
   if (allRestaurants.length === 0) {
     return {
@@ -585,6 +632,21 @@ export function classifyEmptySearchReason(
       title: '目前沒有可顯示的餐廳資料',
       description: '請確認資料來源或稍後再試。',
     };
+  }
+
+  // 0. Favorites filter active with 0 saved favorites (or none matching current dataset)
+  if (state.favoritesOnly) {
+    const favSet = toFavoriteSet(favoriteIds);
+    const savedInDataset = favSet ? allRestaurants.filter((r) => favSet.has(r.id)).length : 0;
+    if (savedInDataset === 0) {
+      return {
+        kind: 'favorites_empty',
+        title: '目前尚未收藏任何餐廳',
+        description: '點擊餐廳卡片或詳情頁的愛心圖示即可收藏，資料僅保存在此瀏覽器本機。',
+        relaxActionLabel: '查看全部餐廳',
+        relaxPatch: { favoritesOnly: false },
+      };
+    }
   }
 
   // 1. Price data insufficient across public dataset (e.g. all 15 stores currently awaiting in-store menu photos)

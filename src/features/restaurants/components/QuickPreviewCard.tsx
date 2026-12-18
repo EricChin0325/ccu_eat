@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
-import { ArrowRight, Clock, MapPin, Phone, Route, Tag, X } from 'lucide-react';
+import { ArrowRight, Clock, Heart, MapPin, Phone, Route, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
 import type { TravelEstimate } from '@/features/routing/types';
 import {
@@ -17,6 +18,8 @@ interface QuickPreviewCardProps {
   estimate?: TravelEstimate;
   originLabel?: string;
   isCalculating?: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -25,6 +28,8 @@ export function QuickPreviewCard({
   estimate,
   originLabel,
   isCalculating = false,
+  isFavorite = false,
+  onToggleFavorite,
   onClose,
 }: QuickPreviewCardProps) {
   const displayName = getRestaurantDisplayName(restaurant);
@@ -46,7 +51,7 @@ export function QuickPreviewCard({
       data-testid="quick-preview-card"
       className="w-full rounded-[var(--radius-xl)] border border-line bg-elevated p-4 shadow-[var(--shadow-lg)]"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
@@ -61,16 +66,35 @@ export function QuickPreviewCard({
           </h2>
         </div>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          aria-label="關閉快速預覽"
-          data-testid="quick-preview-close"
-          className="h-8 w-8 shrink-0"
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          {onToggleFavorite && (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(restaurant.id)}
+              aria-label={isFavorite ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
+              aria-pressed={isFavorite}
+              data-testid="quick-preview-favorite-btn"
+              className={cn(
+                'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors',
+                isFavorite
+                  ? 'bg-brand-soft text-brand'
+                  : 'text-ink-muted hover:bg-subtle hover:text-ink',
+              )}
+            >
+              <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
+            </button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="關閉快速預覽"
+            data-testid="quick-preview-close"
+            className="h-8 w-8 shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {travelSummary && (
