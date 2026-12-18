@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type RefObject,
+  type TransitionEvent,
+} from 'react';
 import { Link } from 'react-router';
 import {
   ArrowRight,
@@ -17,6 +26,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { cn } from '@/shared/lib/cn';
 import {
   OFFICIAL_CUISINE_PARENTS,
@@ -41,6 +51,12 @@ import {
   OTHER_FEATURE_TAGS,
   getCoreTagDisplayLabel,
 } from '@/features/search/featureGroups';
+import {
+  createInitialFilterModalState,
+  FILTER_MODAL_TRANSITION_FALLBACK_MS,
+  getFilterModalMotionStyle,
+  reduceFilterModalState,
+} from '@/features/search/filterModalTransition';
 import { createDefaultUserPreferences } from './preferencesStorage';
 import {
   MAX_TRAVEL_MINUTES_OPTIONS,
@@ -100,31 +116,105 @@ export function PreferencesModal({
   onClose,
   returnFocusRef,
 }: PreferencesModalProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const [transitionState, dispatchTransition] = useReducer(
+    reduceFilterModalState,
+    undefined,
+    createInitialFilterModalState,
+  );
   const [activeTab, setActiveTab] = useState<PreferencesTab>(initialTab);
   const [draft, setDraft] = useState<EditableUserPreferences>(() => toEditableDraft(preferences));
   const [confirmClear, setConfirmClear] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
+  const shouldRestoreFocusRef = useRef(false);
 
   const overlay = useMemo(() => loadCampusRoutingOverlay(), []);
 
+  // Drive identical 4-phase GPU open/close transition as FilterModal
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isOpen;
-    if (isOpen && !wasOpen) {
-      setActiveTab(initialTab);
-      setDraft(toEditableDraft(preferences));
-      setConfirmClear(false);
-      closeBtnRef.current?.focus({ preventScroll: true });
-    } else if (!isOpen && wasOpen) {
-      returnFocusRef?.current?.focus({ preventScroll: true });
+
+    if (isOpen) {
+      if (!wasOpen) {
+        shouldRestoreFocusRef.current = true;
+        setActiveTab(initialTab);
+        setDraft(toEditableDraft(preferences));
+        setConfirmClear(false);
+      }
+      dispatchTransition({ type: 'OPEN', reducedMotion: prefersReducedMotion });
+    } else if (wasOpen) {
+      dispatchTransition({ type: 'CLOSE', reducedMotion: prefersReducedMotion });
     }
-  }, [initialTab, isOpen, preferences, returnFocusRef]);
+  }, [initialTab, isOpen, preferences, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      dispatchTransition({ type: 'REDUCED_MOTION_CHANGED', reducedMotion: true });
+    }
+  }, [prefersReducedMotion]);
+
+  // Commit Frame 0 off-screen position, then glide in smoothly on next paint frame
+  useEffect(() => {
+    if (prefersReducedMotion || transitionState.phase !== 'opening' || transitionState.isEntered) {
+      return undefined;
+    }
+
+    if (panelRef.current) {
+      void panelRef.current.offsetHeight;
+    }
+
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      dispatchTransition({ type: 'ENTER_FRAME_READY' });
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      dispatchTransition({ type: 'ENTER_FRAME_READY' });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [prefersReducedMotion, transitionState.isEntered, transitionState.phase]);
+
+  // Safety backup ONLY if `transitionend` is dropped (e.g. tab backgrounded mid-transition)
+  useEffect(() => {
+    if (
+      prefersReducedMotion ||
+      (transitionState.phase !== 'opening' && transitionState.phase !== 'closing')
+    ) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      dispatchTransition({
+        type: transitionState.phase === 'opening' ? 'OPEN_COMPLETE' : 'CLOSE_COMPLETE',
+      });
+    }, FILTER_MODAL_TRANSITION_FALLBACK_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [prefersReducedMotion, transitionState.phase]);
+
+  // Move focus into dialog on open & restore cleanly to trigger button after close settles
+  useEffect(() => {
+    if (isOpen && transitionState.phase !== 'closed') {
+      closeBtnRef.current?.focus({ preventScroll: true });
+    } else if (
+      !isOpen &&
+      transitionState.phase === 'closed' &&
+      shouldRestoreFocusRef.current &&
+      returnFocusRef?.current
+    ) {
+      shouldRestoreFocusRef.current = false;
+      returnFocusRef.current.focus({ preventScroll: true });
+    }
+  }, [isOpen, returnFocusRef, transitionState.phase]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         event.stopPropagation();
         onClose();
       }
@@ -138,7 +228,30 @@ export function PreferencesModal({
     return allRestaurants.filter((r) => favSet.has(r.id));
   }, [allRestaurants, preferences.favorites]);
 
-  if (!isOpen) return null;
+  const motionStyle = useMemo(
+    () =>
+      getFilterModalMotionStyle({
+        phase: transitionState.phase,
+        isEntered: transitionState.isEntered,
+        isDesktop,
+        reducedMotion: prefersReducedMotion,
+      }),
+    [isDesktop, prefersReducedMotion, transitionState.isEntered, transitionState.phase],
+  );
+
+  const handlePanelTransitionEnd = useCallback(
+    (event: TransitionEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+      if (transitionState.phase === 'opening' && transitionState.isEntered) {
+        dispatchTransition({ type: 'OPEN_COMPLETE' });
+      } else if (transitionState.phase === 'closing') {
+        dispatchTransition({ type: 'CLOSE_COMPLETE' });
+      }
+    },
+    [transitionState.isEntered, transitionState.phase],
+  );
+
+  if (transitionState.phase === 'closed') return null;
 
   const toggleDraftCuisine = (parentId: CuisineParentId) => {
     setDraft((prev) => ({
@@ -169,33 +282,51 @@ export function PreferencesModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="個人偏好與收藏"
-      data-testid="preferences-modal"
+      data-testid="preferences-modal-root"
+      data-modal-phase={transitionState.phase}
+      data-modal-entered={transitionState.isEntered ? 'true' : 'false'}
       className={cn(
         'fixed inset-0 z-50 flex',
         isDesktop ? 'items-center justify-center p-6' : 'items-stretch justify-stretch',
+        motionStyle.isInteractive ? 'pointer-events-auto' : 'pointer-events-none',
       )}
     >
-      {/* Backdrop */}
+      {/* Dimmed Backdrop */}
       <div
         aria-hidden="true"
+        data-testid="preferences-modal-backdrop"
         onClick={onClose}
-        className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+        style={{
+          opacity: motionStyle.backdropOpacity,
+          transition: motionStyle.backdropTransition,
+        }}
+        className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
       />
 
-      {/* Panel */}
+      {/* Fullscreen Mobile Panel / Centered Desktop Dialog */}
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="個人偏好與收藏"
+        data-testid="preferences-modal"
+        data-modal-phase={transitionState.phase}
+        data-modal-entered={transitionState.isEntered ? 'true' : 'false'}
+        onTransitionEnd={handlePanelTransitionEnd}
+        style={{
+          transform: motionStyle.panelTransform,
+          opacity: motionStyle.panelOpacity,
+          transition: motionStyle.panelTransition,
+        }}
         className={cn(
-          'popover-enter relative z-10 flex w-full flex-col overflow-hidden bg-elevated text-ink shadow-[var(--shadow-lg)]',
+          'relative z-10 flex w-full flex-col overflow-hidden bg-canvas text-ink will-change-transform',
           isDesktop
-            ? 'max-h-[84dvh] max-w-[580px] rounded-[24px] border border-line'
-            : 'pt-safe pb-safe h-dvh',
+            ? 'max-h-[86dvh] max-w-[600px] rounded-[24px] border border-line shadow-[var(--shadow-lg)]'
+            : 'h-dvh',
         )}
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle px-4 py-3">
+        {/* Sticky Header */}
+        <header className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/95 px-4 py-3">
           <div className="flex items-center gap-1 rounded-full bg-subtle p-1">
             <button
               type="button"
@@ -237,7 +368,7 @@ export function PreferencesModal({
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
         {/* Scrollable Body */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
@@ -275,7 +406,7 @@ export function PreferencesModal({
                           'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors',
                           selected
                             ? 'border-brand bg-brand/10 text-brand'
-                            : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle hover:text-ink',
+                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
                         )}
                       >
                         {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -354,7 +485,7 @@ export function PreferencesModal({
                       'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors',
                       draft.preferredDefaultLandmarkId === null
                         ? 'border-brand bg-brand text-brand-fg'
-                        : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle',
+                        : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                     )}
                   >
                     <MapPin className="h-3 w-3" />
@@ -379,7 +510,7 @@ export function PreferencesModal({
                             'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors',
                             selected
                               ? 'border-brand bg-brand text-brand-fg'
-                              : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle',
+                              : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                           )}
                         >
                           {lm.name.replace(/（.*?）/g, '')}
@@ -413,7 +544,7 @@ export function PreferencesModal({
                           'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors',
                           selected
                             ? 'border-brand bg-brand text-brand-fg'
-                            : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle hover:text-ink',
+                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
                         )}
                       >
                         {selected && <Check className="h-3 w-3" />}
@@ -445,7 +576,7 @@ export function PreferencesModal({
                           'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors',
                           selected
                             ? 'border-brand bg-brand text-brand-fg'
-                            : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle hover:text-ink',
+                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
                         )}
                       >
                         {selected && <Check className="h-3 w-3" />}
@@ -492,7 +623,7 @@ export function PreferencesModal({
                             'inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium tabular-nums transition-colors',
                             selected
                               ? 'border-brand bg-brand text-brand-fg'
-                              : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle',
+                              : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                           )}
                         >
                           {mins === null ? '不限' : `${mins} 分內`}
@@ -528,7 +659,7 @@ export function PreferencesModal({
                           'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-medium transition-colors',
                           selected
                             ? 'border-brand bg-brand/10 text-brand'
-                            : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle hover:text-ink',
+                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
                         )}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -694,14 +825,14 @@ export function PreferencesModal({
           )}
         </div>
 
-        {/* Footer (Settings Tab only) */}
+        {/* Sticky Footer (Settings Tab only) */}
         {activeTab === 'settings' && (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line-subtle bg-elevated px-4 py-3">
+          <footer className="pb-safe flex shrink-0 items-center justify-between gap-3 border-t border-line-subtle bg-elevated/95 px-4 py-3">
             <button
               type="button"
               onClick={handleResetDraft}
               data-testid="prefs-reset-draft-btn"
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>恢復預設</span>
@@ -710,11 +841,11 @@ export function PreferencesModal({
               type="button"
               onClick={handleSave}
               data-testid="prefs-save-btn"
-              className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-5 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-colors hover:bg-brand-hover"
+              className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-brand-fg shadow-[var(--shadow-sm)] transition-opacity hover:opacity-95 sm:flex-initial sm:px-6"
             >
               儲存偏好
             </button>
-          </div>
+          </footer>
         )}
       </div>
     </div>

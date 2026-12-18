@@ -546,21 +546,6 @@ export function HomePage({ theme }: HomePageProps) {
     [isDesktop, isSheetTemporarilyHidden, mainHeight, mobilePreviewHeight, viewMode],
   );
 
-  const whatToEatSlot = (
-    <WhatToEatPanel
-      allRestaurants={dataset.restaurants}
-      searchState={deferredSearchState}
-      preferences={preferences}
-      estimatesById={validEstimatesById}
-      travelMode={travelSession.travelMode}
-      isCalculating={isTravelUpdating}
-      now={nowTick}
-      onSelectRestaurant={handleListSelect}
-      onToggleFavorite={toggleFavoriteRestaurant}
-      onOpenPreferences={() => handleOpenPreferences('settings')}
-    />
-  );
-
   return (
     <div
       className="flex h-dvh w-full flex-col overflow-clip bg-canvas text-ink"
@@ -589,6 +574,23 @@ export function HomePage({ theme }: HomePageProps) {
         favoriteCount={preferences.favorites.length}
         hasSavedPreferences={hasSavedPreferences}
       />
+
+      {/* Mobile: Slim Default-Collapsed Smart Meal Picker directly beneath Search & Quick Filter Bar */}
+      {!isDesktop && (
+        <WhatToEatPanel
+          allRestaurants={dataset.restaurants}
+          searchState={deferredSearchState}
+          preferences={preferences}
+          estimatesById={validEstimatesById}
+          travelMode={travelSession.travelMode}
+          isCalculating={isTravelUpdating}
+          now={nowTick}
+          forceClose={isFilterModalOpen || isPreferencesModalOpen}
+          onSelectRestaurant={handleListSelect}
+          onToggleFavorite={toggleFavoriteRestaurant}
+          onOpenPreferences={() => handleOpenPreferences('settings')}
+        />
+      )}
 
       {/* Main Content Area: Mobile = Full-bleed Map + Draggable Bottom Sheet; Desktop = Collapsible Split Drawer */}
       <main
@@ -725,7 +727,6 @@ export function HomePage({ theme }: HomePageProps) {
               onApplyRelaxPatch={handleApplyRelaxPatch}
               favoriteIds={preferences.favorites}
               onToggleFavorite={toggleFavoriteRestaurant}
-              topSlot={whatToEatSlot}
             />
           </MobileBottomSheet>
         )}
@@ -776,6 +777,21 @@ export function HomePage({ theme }: HomePageProps) {
               viewMode === 'list' && 'h-full w-full flex-1',
             )}
           >
+            {/* Desktop: Slim Smart Meal Picker directly beneath top-left Search & Filter bar */}
+            <WhatToEatPanel
+              allRestaurants={dataset.restaurants}
+              searchState={deferredSearchState}
+              preferences={preferences}
+              estimatesById={validEstimatesById}
+              travelMode={travelSession.travelMode}
+              isCalculating={isTravelUpdating}
+              now={nowTick}
+              forceClose={isFilterModalOpen || isPreferencesModalOpen}
+              onSelectRestaurant={handleListSelect}
+              onToggleFavorite={toggleFavoriteRestaurant}
+              onOpenPreferences={() => handleOpenPreferences('settings')}
+            />
+
             <div
               data-testid="list-pane-header"
               className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-elevated/70 px-4 py-2.5"
@@ -830,7 +846,6 @@ export function HomePage({ theme }: HomePageProps) {
                 onApplyRelaxPatch={handleApplyRelaxPatch}
                 favoriteIds={preferences.favorites}
                 onToggleFavorite={toggleFavoriteRestaurant}
-                topSlot={whatToEatSlot}
               />
             </div>
 

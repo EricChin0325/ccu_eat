@@ -79,25 +79,68 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
     expect(searchBarBox).not.toBeNull();
     expect(searchBarBox!.height).toBeLessThanOrEqual(84);
 
-    // 3. WhatToEat entry is default-collapsed and low footprint (<= 44px)
+    // 3. WhatToEat entry sits directly beneath SearchControlBar, default-collapsed, ultra-slim (<= 38px)
     const whatToEatSection = page.getByTestId('what-to-eat-section');
     await expect(whatToEatSection).toBeVisible();
     await expect(whatToEatSection).toHaveAttribute('data-expanded', 'false');
     await expect(page.getByTestId('what-to-eat-panel')).toHaveCount(0);
 
-    const collapsedBox = await page.getByTestId('what-to-eat-toggle').boundingBox();
-    expect(collapsedBox).not.toBeNull();
-    expect(collapsedBox!.height).toBeLessThanOrEqual(44);
+    const sectionBox = await whatToEatSection.boundingBox();
+    expect(sectionBox).not.toBeNull();
+    expect(sectionBox!.y).toBeGreaterThanOrEqual(searchBarBox!.y + searchBarBox!.height - 2);
+    expect(sectionBox!.height).toBeLessThanOrEqual(38);
+
+    // 3b. Task 005.1: Unified CampusZoneNavigator (zero divider, matches TravelModeSelector) & low-profile attribution (no visible circular (i) button)
+    await expect(page.locator('.maplibregl-ctrl-attrib-button')).toBeHidden();
+    await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
+    const zoneTriggerBox = await page.getByTestId('zone-dropdown-trigger').boundingBox();
+    const travelTriggerBox = await page.getByTestId('travel-mode-trigger').boundingBox();
+    expect(zoneTriggerBox).not.toBeNull();
+    expect(travelTriggerBox).not.toBeNull();
+    expect(Math.abs(zoneTriggerBox!.y - travelTriggerBox!.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(zoneTriggerBox!.height - travelTriggerBox!.height)).toBeLessThanOrEqual(2);
+
+    // 3c. Task 005.1: High-efficiency compact restaurant list cards (<= 112px each, >= 2 visible in split sheet)
+    const firstArticleBox = await page
+      .locator('[data-testid="mobile-bottom-sheet"] article')
+      .first()
+      .boundingBox();
+    expect(firstArticleBox).not.toBeNull();
+    expect(firstArticleBox!.height).toBeLessThanOrEqual(112);
+
+    const visibleInSplit = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+      if (!sheet) return { cardHeight: 0, visibleCards: 0 };
+      const sheetRect = sheet.getBoundingClientRect();
+      const articles = Array.from(sheet.querySelectorAll('article'));
+      const firstH = articles[0] ? Math.round(articles[0].getBoundingClientRect().height) : 0;
+      const visible = articles.filter((a) => {
+        const r = a.getBoundingClientRect();
+        return r.top < sheetRect.bottom - 12 && r.bottom > sheetRect.top;
+      }).length;
+      return { cardHeight: firstH, visibleCards: visible };
+    });
+    expect(visibleInSplit.visibleCards).toBeGreaterThanOrEqual(2);
+
+    const sheetBeforeExpand = await page.getByTestId('mobile-bottom-sheet').boundingBox();
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task005_mobile_375_collapsed.png');
+      await maybeSaveScreenshot(page, 'task005_1_mobile_375_after.png');
     }
 
-    // 4. Tap to expand: shows <= 3 eligible cards, never closed stores
+    // 4. Tap to expand: floats smoothly over <main> WITHOUT shifting bottom sheet, shows <= 3 grounded cards
     await page.getByTestId('what-to-eat-toggle').click();
     await expect(whatToEatSection).toHaveAttribute('data-expanded', 'true');
     await expect(page.getByTestId('what-to-eat-panel')).toBeVisible();
+    await expect
+      .poll(async () => page.getByTestId('what-to-eat-panel').getAttribute('data-drawer-phase'))
+      .toBe('open');
     await assertNoHorizontalOverflow(page);
+
+    const sheetAfterExpand = await page.getByTestId('mobile-bottom-sheet').boundingBox();
+    expect(sheetBeforeExpand).not.toBeNull();
+    expect(sheetAfterExpand).not.toBeNull();
+    expect(Math.abs(sheetAfterExpand!.y - sheetBeforeExpand!.y)).toBeLessThanOrEqual(2);
 
     const cards = page.locator('[data-testid^="what-to-eat-card-"]');
     const cardCount = await cards.count();
@@ -111,7 +154,7 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
     expect(panelText).not.toContain('已歇業');
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task005_mobile_375_what_to_eat_expanded.png');
+      await maybeSaveScreenshot(page, 'task005_1_mobile_375_what_to_eat_open.png');
     }
 
     // 5. Shuffle works if more than 3 eligible candidates exist
@@ -132,6 +175,21 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
       'true',
     );
     await expect(page.getByTestId('open-preferences-btn')).toContainText('1');
+
+    // Close WhatToEat floating drawer smoothly
+    await page.getByTestId('what-to-eat-toggle').click();
+    await expect(page.getByTestId('what-to-eat-panel')).toHaveCount(0);
+
+    // 7. Task 005.1: PreferencesModal smooth mobile sheet open & close animation
+    await page.getByTestId('open-preferences-btn').click();
+    const prefsModal = page.getByTestId('preferences-modal');
+    await expect(prefsModal).toBeVisible();
+    await expect.poll(async () => prefsModal.getAttribute('data-modal-phase')).toBe('open');
+    if (browserName === 'chromium') {
+      await maybeSaveScreenshot(page, 'task005_1_mobile_375_prefs_modal.png');
+    }
+    await page.getByTestId('prefs-close-btn').click();
+    await expect(prefsModal).toHaveCount(0);
 
     // Verify localStorage only stores preference schema without any coordinate fields
     const savedRaw = await page.evaluate(
@@ -199,18 +257,17 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
       'true',
     );
 
-    // 4. Open PreferencesModal, configure preferences + dark theme override, capture screenshot
+    // 4. Open PreferencesModal, verify open transition settles, configure preferences + dark theme override
     await page.getByTestId('open-preferences-btn').click();
     await expect(page.getByTestId('preferences-modal')).toBeVisible();
+    await expect
+      .poll(async () => page.getByTestId('preferences-modal').getAttribute('data-modal-phase'))
+      .toBe('open');
     await page.getByTestId('prefs-mode-ebike').click();
     await page.getByTestId('prefs-cuisine-noodles').click();
     await page.getByTestId('prefs-travel-min-10').click();
     await page.getByTestId('prefs-theme-dark').click();
     await expect(page.getByTestId('prefs-theme-dark')).toHaveAttribute('aria-pressed', 'true');
-
-    if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task005_desktop_1280_preferences.png');
-    }
 
     await page.getByTestId('prefs-save-btn').click();
     await expect(page.getByTestId('preferences-modal')).toHaveCount(0);
@@ -234,7 +291,7 @@ test.describe('CCU Eats Task 005 — Local Favorites, Preferences & What-to-Eat 
     await expect(page.getByTestId(`restaurant-card-${targetRestaurantId}`)).toBeVisible();
 
     if (browserName === 'chromium') {
-      await maybeSaveScreenshot(page, 'task005_desktop_1280_favorites_dark.png');
+      await maybeSaveScreenshot(page, 'task005_1_desktop_1280_after.png');
     }
 
     // 6. Reload with mocked live GPS: saved preferences persist, but live GPS wins over saved default landmark

@@ -139,7 +139,7 @@ export function TravelModeSelector({
           onWheel={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
           style={{ maxHeight: `${Math.max(160, maxMenuHeightPx)}px` }}
-          className="glass-popover mt-1.5 w-[272px] max-w-[calc(100vw-24px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
+          className="glass-popover popover-enter mt-1.5 w-[272px] max-w-[calc(100vw-24px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
         >
           <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">交通方式</div>
 

@@ -363,7 +363,7 @@ export function FilterModal({
             onClick={onClose}
             aria-label="關閉篩選視窗並取消變更"
             data-testid="filter-modal-close-btn"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-line-subtle bg-subtle/60 text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>

@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { ArrowRight, Clock, Heart, MapPin, Phone, Route, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
 import type { TravelEstimate } from '@/features/routing/types';
@@ -49,7 +48,7 @@ export function QuickPreviewCard({
     <aside
       aria-label={`快速預覽 ${displayName}`}
       data-testid="quick-preview-card"
-      className="w-full rounded-[var(--radius-xl)] border border-line bg-elevated p-4 shadow-[var(--shadow-lg)]"
+      className="w-full rounded-[var(--radius-xl)] border border-line bg-elevated p-3.5 shadow-[var(--shadow-lg)] sm:p-4"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -61,7 +60,7 @@ export function QuickPreviewCard({
             </Badge>
             <Badge variant="outline">{priceLabel}</Badge>
           </div>
-          <h2 className="mt-1.5 truncate text-base font-semibold tracking-tight text-ink">
+          <h2 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink sm:text-base">
             {displayName}
           </h2>
         </div>
@@ -84,16 +83,15 @@ export function QuickPreviewCard({
               <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
             </button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
             onClick={onClose}
             aria-label="關閉快速預覽"
             data-testid="quick-preview-close"
-            className="h-8 w-8 shrink-0"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
           >
             <X className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
       </div>
 

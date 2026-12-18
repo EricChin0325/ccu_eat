@@ -81,8 +81,8 @@ export function OriginControlButton({
         isDesktop
           ? { bottom: '34px', right: '10px' }
           : {
-              bottom: 'calc(var(--map-bottom-inset, 0px) + 44px)',
-              right: '8px',
+              bottom: 'calc(var(--map-bottom-inset, 0px) + 26px)',
+              right: '10px',
             }
       }
       className={cn(
@@ -103,9 +103,9 @@ export function OriginControlButton({
           style={{
             maxHeight: `${Math.max(180, maxMenuHeightPx)}px`,
             right: '48px',
-            bottom: isDesktop ? '0px' : '-36px',
+            bottom: isDesktop ? '0px' : '-18px',
           }}
-          className="glass-popover absolute w-[276px] max-w-[calc(100vw-68px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
+          className="glass-popover popover-enter absolute w-[276px] max-w-[calc(100vw-68px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
             <span className="text-[11px] font-semibold text-ink-muted">出發位置</span>

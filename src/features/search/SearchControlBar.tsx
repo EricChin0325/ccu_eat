@@ -330,7 +330,7 @@ export function SearchControlBar({
         spellCheck={false}
         enterKeyHint="search"
         data-testid="search-input"
-        className="h-[34px] w-full rounded-full border border-line-subtle bg-elevated/95 pr-8 pl-8 text-[16px] text-ink shadow-[var(--shadow-xs)] transition-colors placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:h-9 lg:pl-9 lg:text-[13px]"
+        className="h-[34px] w-full rounded-full border border-line-subtle bg-elevated/95 pr-8 pl-8 text-[16px] text-ink shadow-[var(--shadow-xs)] transition-colors placeholder:text-[14px] placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:h-9 lg:pl-9 lg:text-[13px] lg:placeholder:text-[13px]"
       />
       {localQuery.length > 0 && (
         <button

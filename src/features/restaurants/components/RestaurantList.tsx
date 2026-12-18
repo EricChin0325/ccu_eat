@@ -1,15 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import {
-  ArrowRight,
-  Clock,
-  Heart,
-  MapPin,
-  RefreshCw,
-  RotateCcw,
-  Route,
-  SearchX,
-} from 'lucide-react';
+import { ArrowRight, Heart, RefreshCw, RotateCcw, Route, SearchX } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
@@ -222,8 +213,8 @@ export function RestaurantList({
       <div
         className={cn(
           layout === 'grid'
-            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
-            : 'flex flex-col gap-2.5',
+            ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3'
+            : 'flex flex-col gap-2',
         )}
       >
         {restaurants.map((restaurant) => {
@@ -256,57 +247,83 @@ export function RestaurantList({
                 }
               }}
               className={cn(
-                'group flex w-full flex-col rounded-[var(--radius-lg)] border bg-elevated transition-all duration-150',
+                'group flex w-full items-stretch gap-2 rounded-[14px] border bg-elevated px-3 py-2.5 transition-all duration-150',
                 isSelected
-                  ? 'border-brand ring-2 ring-brand/25 shadow-[var(--shadow-sm)]'
+                  ? 'border-brand ring-2 ring-brand/20 shadow-[var(--shadow-sm)]'
                   : 'border-line-subtle hover:border-line hover:shadow-[var(--shadow-xs)]',
               )}
             >
+              {/* Primary Tappable Info Area (3 scannable lines: Name+Price / Status+Zone+Cuisine / Travel) */}
               <button
                 type="button"
                 onClick={() => onSelectRestaurant(restaurant.id)}
                 data-testid={`restaurant-card-${restaurant.id}`}
                 data-selected={isSelected ? 'true' : 'false'}
                 aria-pressed={isSelected}
-                className="flex w-full cursor-pointer flex-col gap-2 p-3.5 pb-2.5 text-left"
+                className="flex min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 text-left"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
-                      <Badge variant="neutral">{zoneLabel}</Badge>
-                      <Badge variant={getOpeningBadgeVariant(openingEval.state)}>
-                        {openingEval.badgeLabel}
-                      </Badge>
-                      {restaurant.servesLateNight && <Badge variant="brand">宵夜</Badge>}
-                    </div>
-                    <h3 className="mt-1.5 truncate text-[15px] font-semibold tracking-tight text-ink">
-                      {displayName}
-                    </h3>
-                  </div>
+                {/* Line 1: Store Name + Price */}
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="min-w-0 flex-1 truncate text-[15px] leading-snug font-semibold tracking-tight text-ink">
+                    {displayName}
+                  </h3>
                   <span
                     className={cn(
-                      'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums',
-                      mealRange ? 'bg-subtle text-ink' : 'bg-subtle text-ink-muted',
+                      'shrink-0 rounded-full px-2 py-0.5 text-[11px] tabular-nums',
+                      mealRange
+                        ? 'bg-subtle font-semibold text-ink'
+                        : 'bg-subtle/75 font-medium text-ink-muted',
                     )}
                   >
                     {priceLabel}
                   </span>
                 </div>
 
+                {/* Line 2: Opening Status + Zone + Essential Cuisines */}
+                <div className="flex min-w-0 items-center gap-1.5 text-[11.5px] leading-tight text-ink-secondary">
+                  {restaurant.isMockData && (
+                    <Badge variant="warning" className="shrink-0 px-1.5 py-0 text-[10px]">
+                      測試資料
+                    </Badge>
+                  )}
+                  <Badge
+                    variant={getOpeningBadgeVariant(openingEval.state)}
+                    className="shrink-0 px-1.5 py-0 text-[10.5px]"
+                  >
+                    {openingEval.badgeLabel}
+                  </Badge>
+                  {restaurant.servesLateNight && (
+                    <Badge variant="brand" className="shrink-0 px-1.5 py-0 text-[10.5px]">
+                      宵夜
+                    </Badge>
+                  )}
+                  <span className="shrink-0 font-medium text-ink-muted">{zoneLabel}</span>
+                  {cuisineLabels.length > 0 && (
+                    <>
+                      <span aria-hidden="true" className="shrink-0 text-ink-muted/60">
+                        ·
+                      </span>
+                      <span className="min-w-0 truncate text-ink-secondary">
+                        {cuisineLabels.slice(0, 2).join('、')}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {/* Line 3: Travel Distance & Estimated Time */}
                 {travelSummary && (
                   <div
                     data-testid={`restaurant-card-travel-${restaurant.id}`}
-                    className="flex flex-wrap items-center gap-1.5 text-xs text-ink-secondary"
+                    className="flex min-w-0 items-center gap-1.5 pt-0.5 text-xs text-ink-secondary"
                   >
                     <Route className="h-3.5 w-3.5 shrink-0 text-brand" />
-                    <span className="font-semibold text-ink tabular-nums">
+                    <span className="truncate font-semibold text-ink tabular-nums">
                       {travelSummary.primaryText}
                     </span>
                     {travelSummary.badgeText && (
                       <span
                         className={cn(
-                          'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                          'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
                           travelSummary.isEstimatedOrFallback
                             ? 'bg-warning-bg text-warning'
                             : 'bg-subtle text-ink-secondary',
@@ -317,58 +334,38 @@ export function RestaurantList({
                     )}
                   </div>
                 )}
-
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-                  <span className="inline-flex min-w-0 items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                    <span className="truncate">{restaurant.hoursSummary ?? '營業時間待查證'}</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 text-xs text-ink-muted">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{restaurant.address ?? '地址待查證'}</span>
-                </div>
               </button>
 
-              <div className="flex items-center justify-between gap-2 border-t border-line-subtle/70 px-3.5 py-2">
-                <div className="flex min-w-0 flex-wrap gap-1">
-                  {cuisineLabels.slice(0, 2).map((label) => (
-                    <span
-                      key={label}
-                      className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {onToggleFavorite && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleFavorite(restaurant.id)}
-                      aria-label={isFavorite ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
-                      aria-pressed={isFavorite}
-                      data-testid={`favorite-toggle-${restaurant.id}`}
-                      className={cn(
-                        'flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors',
-                        isFavorite
-                          ? 'bg-brand-soft text-brand'
-                          : 'text-ink-muted hover:bg-subtle hover:text-ink',
-                      )}
-                    >
-                      <Heart className={cn('h-3.5 w-3.5', isFavorite && 'fill-current')} />
-                    </button>
-                  )}
-                  <Link
-                    to={`/restaurant/${restaurant.slug}`}
-                    data-testid={`restaurant-card-detail-${restaurant.id}`}
-                    className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-brand hover:underline"
+              {/* Compact Right Action Rail: Favorite Toggle (top) + Detail Link (bottom) */}
+              <div className="flex shrink-0 flex-col items-end justify-between self-stretch">
+                {onToggleFavorite ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(restaurant.id)}
+                    aria-label={isFavorite ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
+                    aria-pressed={isFavorite}
+                    data-testid={`favorite-toggle-${restaurant.id}`}
+                    className={cn(
+                      '-mt-1 -mr-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      isFavorite
+                        ? 'bg-brand-soft text-brand'
+                        : 'text-ink-muted hover:bg-subtle hover:text-ink',
+                    )}
                   >
-                    <span>詳情</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
+                    <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
+                  </button>
+                ) : (
+                  <span className="h-6" />
+                )}
+
+                <Link
+                  to={`/restaurant/${restaurant.slug}`}
+                  data-testid={`restaurant-card-detail-${restaurant.id}`}
+                  className="-mr-1 -mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium text-brand transition-colors hover:bg-brand-soft"
+                >
+                  <span>詳情</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
               </div>
             </article>
           );

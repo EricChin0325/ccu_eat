@@ -189,7 +189,9 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       .poll(async () => mapShell.getAttribute('data-marker-tier'), { timeout: 6_000 })
       .toBe('icon');
 
-    // Recenter CCU clears active zone
+    // Recenter CCU via unified zone dropdown clears active zone
+    await page.getByTestId('zone-dropdown-trigger').click();
+    await expect(page.getByTestId('zone-dropdown-menu')).toBeVisible();
     await page.getByTestId('map-recenter-btn').click();
     await expect(page.getByTestId('campus-zone-navigator')).toHaveAttribute('data-active-zone', '');
 
@@ -485,16 +487,16 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       );
       await expect(page.getByTestId('zone-dropdown-menu')).toBeHidden();
 
-      // 2. Compact AttributionControl starts collapsed & opens cleanly above sheet
+      // 2. Low-profile AttributionControl shows required legal credits cleanly without visible circular (i) button
       const attrib = page.locator('.maplibregl-ctrl-attrib');
       await expect(attrib).toBeVisible();
-      const collapsedBox = await attrib.boundingBox();
-      expect(collapsedBox?.width ?? 999).toBeLessThanOrEqual(42);
-      await page.locator('.maplibregl-ctrl-attrib-button').tap();
+      await expect(page.locator('.maplibregl-ctrl-attrib-button')).toBeHidden();
+      const attribBox = await attrib.boundingBox();
+      expect(attribBox).not.toBeNull();
+      expect(attribBox!.height).toBeLessThanOrEqual(28);
       await expect(attrib).toContainText('OpenFreeMap');
       await expect(attrib).toContainText('OpenMapTiles');
       await expect(attrib).toContainText('OpenStreetMap');
-      await page.locator('.maplibregl-ctrl-attrib-button').tap();
 
       // Task 002.2.1-A: Split mode -> select restaurant -> sheet smoothly hides off-screen -> close -> restores split!
       const sheetLoc = page.getByTestId('mobile-bottom-sheet');

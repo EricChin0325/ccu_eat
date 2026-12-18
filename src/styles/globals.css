@@ -374,6 +374,14 @@
   }
 }
 
+:root[data-theme-override='dark'] .maplibregl-ctrl-icon {
+  filter: invert(0.92);
+}
+
+:root[data-theme-override='light'] .maplibregl-ctrl-icon {
+  filter: none;
+}
+
 .maplibregl-ctrl-bottom-right {
   display: flex !important;
   flex-direction: column !important;
@@ -402,44 +410,35 @@
   }
 }
 
+/* Whisper-quiet, low-intrusion attribution strip (preserves required OSM/OpenMapTiles/OpenFreeMap links without a loud (i) circle) */
 .maplibregl-ctrl-attrib {
-  background-color: var(--surface-glass) !important;
-  color: var(--text-secondary) !important;
-  font-size: 11px !important;
-  border-radius: 8px 0 0 0 !important;
-  padding: 2px 6px !important;
+  background-color: color-mix(in srgb, var(--surface-canvas) 72%, transparent) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--text-muted) !important;
+  font-size: 9px !important;
+  line-height: 1.25 !important;
+  border-radius: 6px 0 0 0 !important;
+  padding: 1.5px 6px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  max-width: calc(100vw - 8px);
 }
 
-.maplibregl-ctrl-attrib.maplibregl-compact {
-  border-radius: 9999px !important;
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-xs);
-  margin: 0 8px 8px 0 !important;
-  min-height: 28px !important;
-  min-width: 28px !important;
-  padding: 0 !important;
-}
-
-.maplibregl-ctrl-attrib.maplibregl-compact[open],
-.maplibregl-ctrl-attrib.maplibregl-compact-show {
-  border-radius: 14px !important;
-  padding: 4px 30px 4px 10px !important;
-  max-width: calc(100vw - 24px);
-}
-
-.maplibregl-ctrl-attrib-button {
-  width: 28px !important;
-  height: 28px !important;
-  background-color: transparent !important;
-}
-
-@media (prefers-color-scheme: dark) {
-  .maplibregl-ctrl-attrib-button {
-    filter: invert(0.92);
+@media (min-width: 1024px) {
+  .maplibregl-ctrl-attrib {
+    font-size: 10.5px !important;
+    padding: 2px 7px !important;
   }
 }
 
 .maplibregl-ctrl-attrib a {
+  color: var(--text-secondary) !important;
+  text-decoration: none;
+}
+
+.maplibregl-ctrl-attrib a:hover {
   color: var(--text-primary) !important;
   text-decoration: underline;
   text-underline-offset: 2px;

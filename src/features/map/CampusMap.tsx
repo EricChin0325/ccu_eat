@@ -507,17 +507,6 @@ function attachIndependentOverlayLayers(
   }
 }
 
-function collapseCompactAttribution(container: HTMLElement | null): void {
-  if (!container) return;
-  const details = container.querySelector<HTMLDetailsElement>(
-    'details.maplibregl-ctrl-attrib.maplibregl-compact',
-  );
-  if (details) {
-    details.removeAttribute('open');
-    details.classList.remove('maplibregl-compact-show');
-  }
-}
-
 export function CampusMap({
   restaurants,
   landmarks,
@@ -710,14 +699,11 @@ export function CampusMap({
     }
 
     const attribControl = new maplibregl.AttributionControl({
-      compact: isCompactAttribRef.current,
+      compact: false,
       customAttribution: DEFAULT_TILE_SOURCE.attribution,
     });
     attribControlRef.current = attribControl;
     map.addControl(attribControl, 'bottom-right');
-    if (isCompactAttribRef.current) {
-      collapseCompactAttribution(container);
-    }
 
     if (showZoomControlsRef.current) {
       const navControl = new maplibregl.NavigationControl({ showCompass: false });
@@ -1049,27 +1035,6 @@ export function CampusMap({
       duration: 240,
     });
   }, [bottomInsetPx]);
-
-  // Swap attribution compact mode cleanly when crossing mobile/desktop breakpoint
-  const appliedCompactAttribRef = useRef<boolean>(isCompactAttribution);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || appliedCompactAttribRef.current === isCompactAttribution) return;
-    appliedCompactAttribRef.current = isCompactAttribution;
-
-    if (attribControlRef.current) {
-      map.removeControl(attribControlRef.current);
-    }
-    const nextControl = new maplibregl.AttributionControl({
-      compact: isCompactAttribution,
-      customAttribution: DEFAULT_TILE_SOURCE.attribution,
-    });
-    attribControlRef.current = nextControl;
-    map.addControl(nextControl, 'bottom-right');
-    if (isCompactAttribution) {
-      collapseCompactAttribution(containerRef.current);
-    }
-  }, [isCompactAttribution]);
 
   // Switch light / dark minimalist style while preserving camera & selected state
   const appliedThemeRef = useRef<ResolvedTheme>(theme);
