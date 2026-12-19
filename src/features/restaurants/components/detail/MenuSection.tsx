@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BookOpen, Sparkles, ZoomIn } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
@@ -23,6 +24,7 @@ function formatMenuItemOption(opt: MenuItem['options'][number]): string {
 
 export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionProps) {
   const items = menu?.items ?? [];
+  const [filter, setFilter] = useState('');
   const menuPhotos = menu?.menuPhotos ?? [];
 
   const highlightedItems = items.filter((item) => item.isSignature || item.isRecommended);
@@ -31,7 +33,15 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
 
   // Group structured items by category while preserving insertion order
   const categorized = new Map<string, MenuItem[]>();
+  const query = filter.trim().toLowerCase();
   for (const item of items) {
+    if (
+      query &&
+      ![item.category, item.name, item.description, ...item.options.map((o) => o.name)].some(
+        (text) => text?.toLowerCase().includes(query),
+      )
+    )
+      continue;
     const group = categorized.get(item.category) ?? [];
     group.push(item);
     categorized.set(item.category, group);
@@ -131,47 +141,64 @@ export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionP
 
         {items.length > 0 ? (
           <div className="mt-4 flex flex-col gap-4">
-            {Array.from(categorized.entries()).map(([category, categoryItems]) => (
-              <div key={category}>
-                <h3 className="text-xs font-semibold tracking-wide text-ink-muted">{category}</h3>
-                <ul className="mt-2 divide-y divide-line-subtle rounded-[var(--radius-md)] border border-line-subtle bg-canvas/50">
-                  {categoryItems.map((item) => {
-                    const showPrice = isPublicMenuItemPrice(item);
-                    return (
-                      <li
-                        key={item.id}
-                        className="flex items-start justify-between gap-3 px-3.5 py-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-medium text-ink">{item.name}</span>
-                            {item.isSignature && <Badge variant="brand">招牌</Badge>}
+            {hasAnyPublicItemPrice && (
+              <p className="text-xs text-ink-secondary">店內參考價 · {menu?.sourceNote}</p>
+            )}
+            {items.length > 20 && (
+              <input
+                aria-label="搜尋菜單"
+                className="w-full rounded-lg border border-line-subtle px-3 py-2 text-base"
+                placeholder="搜尋餐點或分類"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            )}
+            {!categorized.size && <p role="status">找不到符合的餐點，請試試其他關鍵字。</p>}
+            {Array.from(categorized.entries()).map(([category, categoryItems]) => {
+              return (
+                <div key={category}>
+                  <h3 className="text-xs font-semibold tracking-wide text-ink-muted">{category}</h3>
+                  <ul className="mt-2 divide-y divide-line-subtle rounded-[var(--radius-md)] border border-line-subtle bg-canvas/50">
+                    {categoryItems.map((item) => {
+                      const showPrice = isPublicMenuItemPrice(item);
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-start justify-between gap-3 px-3.5 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-medium text-ink">{item.name}</span>
+                              {item.isSignature && <Badge variant="brand">招牌</Badge>}
+                            </div>
+                            {item.description && (
+                              <p className="mt-0.5 text-xs text-ink-secondary">
+                                {item.description}
+                              </p>
+                            )}
+                            {item.options.length > 0 && showPrice && (
+                              <p className="mt-1 text-[11px] text-ink-muted">
+                                規格／加選：{item.options.map(formatMenuItemOption).join('、')}
+                              </p>
+                            )}
+                            {item.comboNote && (
+                              <p className="mt-0.5 text-[11px] text-ink-muted">
+                                套餐：{item.comboNote}
+                              </p>
+                            )}
                           </div>
-                          {item.description && (
-                            <p className="mt-0.5 text-xs text-ink-secondary">{item.description}</p>
+                          {showPrice && (
+                            <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                              ${item.price}
+                            </span>
                           )}
-                          {item.options.length > 0 && showPrice && (
-                            <p className="mt-1 text-[11px] text-ink-muted">
-                              規格／加選：{item.options.map(formatMenuItemOption).join('、')}
-                            </p>
-                          )}
-                          {item.comboNote && (
-                            <p className="mt-0.5 text-[11px] text-ink-muted">
-                              套餐：{item.comboNote}
-                            </p>
-                          )}
-                        </div>
-                        {showPrice && (
-                          <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
-                            ${item.price}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         ) : menuPhotos.length === 0 ? (
           <p className="mt-2.5 text-xs text-ink-muted" data-testid="detail-menu-empty">

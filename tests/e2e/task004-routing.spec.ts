@@ -735,7 +735,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('parking-option-auto').click();
     await expect(page.getByTestId('travel-mode-menu')).toHaveCount(0);
 
-    // UX-01: Light mode search -> single clear button, no-result empty state, clear restores all 15
+    // UX-01: Light mode search -> single clear button, no-result empty state, clear restores all 17
     const searchInput = page.getByTestId('search-input');
     await searchInput.fill('食凡');
     await expect(page.getByTestId('search-clear-btn')).toHaveCount(1);
@@ -748,7 +748,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await searchInput.fill('不存在的測試餐廳XYZ');
     await expect(page.getByTestId('restaurant-list-empty')).toBeVisible();
     await page.getByTestId('search-clear-btn').click();
-    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '17');
 
     // VIS-01: Light & Dark 「其他特色」 quick filter popover uses opaque .glass-popover
     await page.getByTestId('quick-filter-other-features').click();
@@ -816,7 +816,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       'data-sheet-mode',
       'list',
     );
-    await expect(page.getByTestId('list-pane-header')).toContainText('15');
+    await expect(page.getByTestId('list-pane-header')).toContainText('17');
 
     await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('detail-travel-estimate')).toContainText('機車');

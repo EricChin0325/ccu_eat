@@ -303,7 +303,8 @@
     "tags": {
       "cuisines": ["taiwanese_snacks", "noodles"],
       "flavors": [],
-      "occasions": ["lunch", "dinner", "quick_bite"]
+      "occasions": ["lunch", "dinner", "quick_bite"],
+      "cuisineSubcategories": ["taiwanese_snacks.potsticker_dumpling"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -1278,11 +1279,30 @@
     "featureTags": [],
     "tags": {
       "cuisines": ["breakfast"],
-      "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "flavors": ["vegetarian_friendly"],
+      "occasions": ["breakfast", "lunch"],
+      "tagMeta": {
+        "flavor:vegetarian_friendly": {
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "note": "有蔬食選項，蛋奶及共用廚具請詢問店家"
+        }
+      }
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 90,
+        "max": 110,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "特色套餐至主廚拼盤，不含另購飲品",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "特色套餐至主廚拼盤，不含另購飲品"
+    },
     "hoursSummary": "參考時段約 07:00–14:00（週六休；週五營業情形待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -1337,99 +1357,1884 @@
     "menu": {
       "items": [
         {
-          "id": "luchu-item-01",
-          "name": "燻雞千層燒",
-          "category": "輕食主餐",
-          "description": null,
-          "price": null,
+          "id": "luchu-brunch-m1",
+          "category": "主廚拼盤",
+          "name": "光榮維也納〔雙醬牛肉或照燒雞腿〕",
+          "price": 110,
+          "priceSource": "recent_public_in_store_ref",
           "options": [],
-          "comboNote": null,
-          "photo": null,
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
           "isSignature": false,
-          "isRecommended": false,
-          "recommendationReason": null,
-          "source": "Uber Eats 公開外送菜單（僅品項線索，待實地核對店內價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "isRecommended": false
         },
         {
-          "id": "luchu-item-02",
-          "name": "培根墨西哥捲餅",
-          "category": "輕食主餐",
-          "description": null,
-          "price": null,
+          "id": "luchu-brunch-m2",
+          "category": "主廚拼盤",
+          "name": "佛卡夏戀曲",
+          "price": 110,
+          "priceSource": "recent_public_in_store_ref",
           "options": [],
-          "comboNote": null,
-          "photo": null,
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
           "isSignature": false,
-          "isRecommended": false,
-          "recommendationReason": null,
-          "source": "Uber Eats 公開外送菜單（僅品項線索，待實地核對店內價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "isRecommended": false
         },
         {
-          "id": "luchu-item-03",
+          "id": "luchu-brunch-m3",
+          "category": "主廚拼盤",
+          "name": "法式香榭牛",
+          "price": 160,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m4",
+          "category": "特色套餐",
+          "name": "水果優格三明治",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m5",
+          "category": "特色套餐",
+          "name": "焗烤乳酪蛋波紋",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m6",
+          "category": "特色套餐",
+          "name": "全麥特餐〔燻雞/鮪魚/煎魚/豬排〕",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m7",
+          "category": "特色套餐",
+          "name": "戀夏冰淇淋鬆餅〔巧克力/煉乳/蜂蜜/優格〕",
+          "price": 100,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m8",
+          "category": "漢堡",
+          "name": "煎蛋",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m9",
+          "category": "漢堡",
+          "name": "香雞",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m10",
+          "category": "漢堡",
+          "name": "豬肉",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m11",
+          "category": "漢堡",
+          "name": "素香雞",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m12",
+          "category": "漢堡",
+          "name": "鮪魚",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m13",
+          "category": "漢堡",
+          "name": "豬排",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m14",
+          "category": "漢堡",
+          "name": "牛肉",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m15",
+          "category": "漢堡",
+          "name": "雙層牛肉蛋",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m16",
+          "category": "漢堡",
+          "name": "花生培根牛肉起士蛋",
+          "price": 85,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m17",
+          "category": "漢堡",
+          "name": "卡拉雞腿原味或辣",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m18",
+          "category": "漢堡",
+          "name": "照燒雞腿",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m19",
+          "category": "漢堡",
+          "name": "藍帶豬排",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m20",
+          "category": "吐司",
+          "name": "煎蛋",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m21",
+          "category": "吐司",
+          "name": "起司",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m22",
+          "category": "吐司",
+          "name": "火腿",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m23",
+          "category": "吐司",
+          "name": "香雞",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m24",
+          "category": "吐司",
+          "name": "豬肉",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m25",
+          "category": "吐司",
+          "name": "培根",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m26",
+          "category": "吐司",
+          "name": "薯餅",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m27",
+          "category": "吐司",
+          "name": "素香雞",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m28",
+          "category": "吐司",
+          "name": "鮪魚",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m29",
+          "category": "吐司",
+          "name": "豬排",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m30",
+          "category": "吐司",
+          "name": "地瓜總匯",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m31",
+          "category": "吐司",
+          "name": "總匯",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m32",
+          "category": "吐司",
+          "name": "藍帶豬排",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m33",
+          "category": "吐司",
+          "name": "牛肉",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m34",
+          "category": "吐司",
+          "name": "雙層牛肉蛋",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m35",
+          "category": "吐司",
+          "name": "卡拉雞腿原味或辣",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m36",
+          "category": "吐司",
+          "name": "照燒雞腿",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            },
+            {
+              "name": "起士",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "洋蔥",
+              "optionType": "addon",
+              "priceDelta": 3
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m37",
+          "category": "蛋餅",
+          "name": "玉米",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m38",
+          "category": "蛋餅",
+          "name": "熱狗",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m39",
+          "category": "蛋餅",
+          "name": "起司",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m40",
+          "category": "蛋餅",
+          "name": "蔬菜",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m41",
+          "category": "蛋餅",
+          "name": "火腿",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m42",
+          "category": "蛋餅",
+          "name": "培根",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m43",
+          "category": "蛋餅",
+          "name": "香雞",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m44",
+          "category": "蛋餅",
+          "name": "豬肉",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m45",
+          "category": "蛋餅",
+          "name": "鮪魚",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m46",
+          "category": "蛋餅",
+          "name": "豬排",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m47",
+          "category": "蛋餅",
+          "name": "薯餅",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m48",
+          "category": "蛋餅",
+          "name": "燻雞",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m49",
+          "category": "蛋餅",
+          "name": "豬柳",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m50",
+          "category": "蛋餅",
+          "name": "卡拉（辣）",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m51",
+          "category": "千層燒",
+          "name": "燻雞",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m52",
+          "category": "千層燒",
+          "name": "豬柳",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m53",
+          "category": "高鈣乳酪餅",
+          "name": "鮪魚",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m54",
+          "category": "高鈣乳酪餅",
+          "name": "火腿",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m55",
+          "category": "高鈣乳酪餅",
+          "name": "培根",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m56",
+          "category": "高鈣乳酪餅",
+          "name": "素肉鬆",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m57",
+          "category": "墨西哥捲餅",
+          "name": "火腿",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m58",
+          "category": "墨西哥捲餅",
+          "name": "培根",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m59",
+          "category": "墨西哥捲餅",
+          "name": "素食加蛋",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m60",
+          "category": "墨西哥捲餅",
+          "name": "素食",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m61",
+          "category": "現烤",
+          "name": "草莓",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "吐司",
+              "optionType": "spec",
+              "absolutePrice": 20
+            },
+            {
+              "name": "厚片",
+              "optionType": "spec",
+              "absolutePrice": 25
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m62",
+          "category": "現烤",
+          "name": "花生",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "吐司",
+              "optionType": "spec",
+              "absolutePrice": 20
+            },
+            {
+              "name": "厚片",
+              "optionType": "spec",
+              "absolutePrice": 25
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m63",
+          "category": "現烤",
+          "name": "巧克力",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "吐司",
+              "optionType": "spec",
+              "absolutePrice": 20
+            },
+            {
+              "name": "厚片",
+              "optionType": "spec",
+              "absolutePrice": 25
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m64",
+          "category": "現烤",
+          "name": "奶酥",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "吐司",
+              "optionType": "spec",
+              "absolutePrice": 20
+            },
+            {
+              "name": "厚片",
+              "optionType": "spec",
+              "absolutePrice": 25
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m65",
+          "category": "現烤",
+          "name": "香蒜",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "吐司",
+              "optionType": "spec",
+              "absolutePrice": 20
+            },
+            {
+              "name": "厚片",
+              "optionType": "spec",
+              "absolutePrice": 25
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m66",
+          "category": "特色餐點",
+          "name": "鮪魚焗烤",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m67",
+          "category": "特色餐點",
+          "name": "法式先生",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m68",
+          "category": "特色餐點",
+          "name": "托斯卡尼",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m69",
+          "category": "特色餐點",
+          "name": "蔥辣起司厚片",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m70",
+          "category": "特色餐點",
+          "name": "巧克力核桃厚片",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m71",
+          "category": "特色餐點",
+          "name": "楓糖核桃乳酪",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m72",
+          "category": "特色餐點",
+          "name": "水果優格三明治",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m73",
+          "category": "飲料冰溫",
+          "name": "非基因豆漿",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m74",
+          "category": "飲料冰溫",
+          "name": "無糖豆漿",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m75",
+          "category": "飲料冰溫",
+          "name": "紅茶豆漿",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m76",
+          "category": "飲料冰溫",
+          "name": "可可亞",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m77",
+          "category": "飲料冰溫",
+          "name": "冬瓜茶",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m78",
+          "category": "飲料冰溫",
+          "name": "紅茶",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m79",
+          "category": "飲料冰溫",
+          "name": "無糖綠茶",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m80",
+          "category": "飲料冰溫",
+          "name": "鮮奶茶",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m81",
+          "category": "飲料冰溫",
+          "name": "美式",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m82",
+          "category": "飲料冰溫",
+          "name": "拿鐵",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m83",
+          "category": "單點",
+          "name": "熱狗",
+          "price": 20,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m84",
+          "category": "單點",
+          "name": "薯餅",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m85",
+          "category": "單點",
+          "name": "鍋貼",
+          "price": 25,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m86",
+          "category": "單點",
+          "name": "薯條",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m87",
+          "category": "單點",
+          "name": "雞塊",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m88",
+          "category": "單點",
+          "name": "玉米蛋",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m89",
+          "category": "單點",
+          "name": "熱狗蛋",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m90",
+          "category": "單點",
+          "name": "兒童餐",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m91",
+          "category": "單點",
+          "name": "蘿蔔糕",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m92",
+          "category": "單點",
+          "name": "三星蔥餅",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m93",
+          "category": "單點",
+          "name": "地瓜餅",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m94",
+          "category": "單點",
+          "name": "荷包蛋",
+          "price": 15,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m95",
+          "category": "單點",
+          "name": "蔥抓餅",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m96",
+          "category": "單點",
+          "name": "鮪魚蔥抓餅",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m97",
+          "category": "單點",
+          "name": "培根蔥抓餅",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m98",
+          "category": "麵類",
           "name": "鹽水意麵",
-          "category": "麵食",
-          "description": null,
-          "price": null,
-          "options": [],
-          "comboNote": null,
-          "photo": null,
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
           "isSignature": false,
-          "isRecommended": false,
-          "recommendationReason": null,
-          "source": "Uber Eats 公開外送菜單（僅品項線索，待實地核對店內價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "isRecommended": false
         },
         {
-          "id": "luchu-item-04",
-          "name": "全麥特餐",
-          "category": "早午餐拼盤",
-          "description": null,
-          "price": null,
-          "options": [],
-          "comboNote": null,
-          "photo": null,
+          "id": "luchu-brunch-m99",
+          "category": "麵類",
+          "name": "蘑菇鐵板麵",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
           "isSignature": false,
-          "isRecommended": false,
-          "recommendationReason": null,
-          "source": "Uber Eats 公開外送菜單（僅品項線索，待實地核對店內價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "isRecommended": false
         },
         {
-          "id": "luchu-item-05",
-          "name": "光榮維也納主廚拼盤",
-          "category": "早午餐拼盤",
-          "description": null,
-          "price": null,
-          "options": [],
-          "comboNote": null,
-          "photo": null,
+          "id": "luchu-brunch-m100",
+          "category": "麵類",
+          "name": "黑胡椒鐵板麵",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
           "isSignature": false,
-          "isRecommended": false,
-          "recommendationReason": null,
-          "source": "Uber Eats 公開外送菜單（僅品項線索，待實地核對店內價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m101",
+          "category": "麵類",
+          "name": "炒泡麵",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "luchu-brunch-m102",
+          "category": "麵類",
+          "name": "鍋燒意麵",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
         }
       ],
       "menuPhotos": [],
-      "lastVerifiedAt": "2026-12-01",
-      "sourceNote": "下列品項名稱來自公開資料線索，僅供餐點類型參考；依店內實價政策不顯示外送平台或過期價格，實際店內品項與售價待實地拍攝菜單核對。"
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "主廚拼盤飲料折10元，特色套餐折5元。"
     },
     "groupDiningSuitable": null,
     "groupDining": {
@@ -1444,7 +3249,7 @@
     "provenance": {
       "sourceLabel": "OpenStreetMap + 公開商家資訊 + Uber Eats 公開頁面",
       "verificationStatus": "web_verified",
-      "lastVerifiedAt": "2026-12-01",
+      "lastVerifiedAt": "2026-12-19",
       "fetchedAt": "2026-12-01",
       "sources": [
         {
@@ -1470,14 +3275,19 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "交叉比對電話與地址事實"
+        },
+        {
+          "label": "鹿初早午餐店內菜單（2026-06，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
         "address": {
-          "verificationStatus": "conflict",
-          "lastVerifiedAt": "2026-12-01",
-          "sourceLabel": "公開目錄 19 號 vs Uber Eats 17 號",
-          "note": "門牌有神農一街19號與17號差異，待實地確認"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "鹿初店內菜單與稅籍 89044826，神農一街19號"
         },
         "openingHours": {
           "verificationStatus": "conflict",
@@ -1486,10 +3296,9 @@
           "note": "週五是否營業待實地確認"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": "2026-12-02",
-          "sourceLabel": "待實地核對店內菜單",
-          "note": "依店內實價政策不採用外送平台價格（原研究紀錄已隔離保存），待實地核對店內菜單。"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "鹿初早午餐店內菜單（2026-06，網路照片 B）"
         },
         "contact": {
           "verificationStatus": "web_verified",
@@ -1497,9 +3306,7 @@
           "sourceLabel": "公開商家資訊"
         }
       },
-      "conflictNotes": [
-        "門牌號於不同平台分別顯示神農一街19號與17號，且週五是否營業及店內實價待實地確認。"
-      ]
+      "conflictNotes": ["週五營業情形待確認。"]
     }
   },
   {
@@ -1538,7 +3345,8 @@
     "tags": {
       "cuisines": ["noodles"],
       "flavors": [],
-      "occasions": ["lunch", "dinner"]
+      "occasions": ["lunch", "dinner"],
+      "cuisineSubcategories": ["noodles.beef_noodle", "noodles.dry_soup_noodle"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -2558,12 +4366,13 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": ["breakfast", "taiwanese_snacks"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": ["breakfast", "taiwanese_snacks"],
       "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "occasions": ["breakfast", "lunch"],
+      "cuisineSubcategories": ["taiwanese_snacks.soup_dumpling"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -2770,6 +4579,12 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "店內訂購單（版本日期有疑義，電話待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -2832,11 +4647,31 @@
     "featureTags": [],
     "tags": {
       "cuisines": ["cafe", "beverages"],
-      "flavors": [],
-      "occasions": ["breakfast", "lunch", "afternoon_tea", "off_peak"]
+      "flavors": ["vegetarian_friendly"],
+      "occasions": ["breakfast", "lunch", "afternoon_tea", "off_peak"],
+      "cuisineSubcategories": ["cafe"],
+      "tagMeta": {
+        "flavor:vegetarian_friendly": {
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "note": "有蔬食選項，蛋奶及共用廚具請詢問店家"
+        }
+      }
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 70,
+        "max": 95,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "單主食，植物肉排麥香三明治至雙層起司雞腿堡，不含飲品",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "單主食，植物肉排麥香三明治至雙層起司雞腿堡，不含飲品"
+    },
     "hoursSummary": "週一至週五 07:00–21:00｜週六、日 08:00–19:00",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -2893,7 +4728,866 @@
       "sourceNote": "路易莎官方門市查詢與你訂公開頁面"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "louisa-coffee-ccu-m1",
+          "category": "植物肉",
+          "name": "經典植物肉排風味吐司磚壓",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m2",
+          "category": "植物肉",
+          "name": "植物肉排麥香三明治",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m3",
+          "category": "植物肉",
+          "name": "植物肉排瑪芬堡",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m4",
+          "category": "植物肉",
+          "name": "植物肉排風味三明治",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m5",
+          "category": "植物肉",
+          "name": "植物肉排炊米堡",
+          "price": 80,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m6",
+          "category": "植物肉",
+          "name": "植物肉排貝果",
+          "price": 80,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m7",
+          "category": "三明治",
+          "name": "火腿",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 60
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 72
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 75
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m8",
+          "category": "三明治",
+          "name": "蔬菜",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 60
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 72
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 75
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m9",
+          "category": "三明治",
+          "name": "鮪魚",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 60
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 72
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 75
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m10",
+          "category": "三明治",
+          "name": "燻雞",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 70
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 82
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 85
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m11",
+          "category": "三明治",
+          "name": "義式里肌豬",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 70
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 82
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 85
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m12",
+          "category": "三明治",
+          "name": "烤雞排",
+          "price": 74,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麥香",
+              "optionType": "spec",
+              "absolutePrice": 74
+            },
+            {
+              "name": "法式",
+              "optionType": "spec",
+              "absolutePrice": 86
+            },
+            {
+              "name": "貝果",
+              "optionType": "spec",
+              "absolutePrice": 89
+            },
+            {
+              "name": "起司",
+              "optionType": "addon",
+              "priceDelta": 10
+            },
+            {
+              "name": "蛋",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m13",
+          "category": "口袋歐姆蛋",
+          "name": "起司",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m14",
+          "category": "口袋歐姆蛋",
+          "name": "培根",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m15",
+          "category": "口袋歐姆蛋",
+          "name": "鮪魚",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m16",
+          "category": "口袋歐姆蛋",
+          "name": "蔬菜",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m17",
+          "category": "花生蛋堡",
+          "name": "起司",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m18",
+          "category": "花生蛋堡",
+          "name": "火腿起司",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m19",
+          "category": "花生蛋堡",
+          "name": "培根起司",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m20",
+          "category": "早晨活力磚壓",
+          "name": "火腿起司",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m21",
+          "category": "早晨活力磚壓",
+          "name": "青醬蔬菜",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m22",
+          "category": "早晨活力磚壓",
+          "name": "培根起司蛋",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m23",
+          "category": "早晨活力磚壓",
+          "name": "鮪魚玉米",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m24",
+          "category": "鬆餅堡",
+          "name": "寶寶蛋鬆餅",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m25",
+          "category": "鬆餅堡",
+          "name": "培根蛋鬆餅",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m26",
+          "category": "鬆餅堡",
+          "name": "豬肉蛋鬆餅",
+          "price": 85,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m27",
+          "category": "瑪芬堡",
+          "name": "豬肉起司",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m28",
+          "category": "瑪芬堡",
+          "name": "豬肉加蛋",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m29",
+          "category": "瑪芬堡",
+          "name": "雙層豬肉",
+          "price": 89,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m30",
+          "category": "瑪芬堡",
+          "name": "雙層豬肉加蛋",
+          "price": 99,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m31",
+          "category": "漢堡",
+          "name": "墨西哥辣椒豬肉",
+          "price": 85,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m32",
+          "category": "漢堡",
+          "name": "日式燒肉",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m33",
+          "category": "漢堡",
+          "name": "墨西哥辣椒牛肉",
+          "price": 95,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m34",
+          "category": "漢堡",
+          "name": "法式紅酒牛肉",
+          "price": 95,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m35",
+          "category": "漢堡",
+          "name": "雙層起司雞腿",
+          "price": 95,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m36",
+          "category": "義式磚壓三明治",
+          "name": "墨西哥辣椒豬肉",
+          "price": 80,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m37",
+          "category": "義式磚壓三明治",
+          "name": "薑汁燒肉",
+          "price": 85,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m38",
+          "category": "義式磚壓三明治",
+          "name": "墨西哥辣椒牛肉",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m39",
+          "category": "義式磚壓三明治",
+          "name": "法式紅酒牛肉",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m40",
+          "category": "炊米堡",
+          "name": "火腿起司",
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m41",
+          "category": "炊米堡",
+          "name": "培根起司",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m42",
+          "category": "炊米堡",
+          "name": "豬肉起司",
+          "price": 75,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m43",
+          "category": "炊米堡",
+          "name": "墨西哥辣椒豬肉",
+          "price": 90,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m44",
+          "category": "炊米堡",
+          "name": "薑汁燒肉",
+          "price": 95,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m45",
+          "category": "炊米堡",
+          "name": "墨西哥辣椒牛肉",
+          "price": 99,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m46",
+          "category": "炊米堡",
+          "name": "法式紅酒牛肉",
+          "price": 99,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m47",
+          "category": "甜醬",
+          "name": "貝果佐甜醬",
+          "price": 59,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麻糬",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "草莓/藍莓/蜂蜜/榛果可可/脆粒花生"
+        },
+        {
+          "id": "louisa-coffee-ccu-m48",
+          "category": "甜醬",
+          "name": "法式吐司",
+          "price": 59,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麻糬",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "草莓/藍莓/蜂蜜/榛果可可/脆粒花生"
+        },
+        {
+          "id": "louisa-coffee-ccu-m49",
+          "category": "甜醬",
+          "name": "甜磚壓",
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "麻糬",
+              "optionType": "addon",
+              "priceDelta": 15
+            }
+          ],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "草莓/藍莓/蜂蜜/榛果可可/脆粒花生"
+        },
+        {
+          "id": "louisa-coffee-ccu-m50",
+          "category": "加料",
+          "name": "麻糬",
+          "price": 15,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m51",
+          "category": "加料",
+          "name": "甜醬加一份",
+          "price": 5,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "louisa-coffee-ccu-m52",
+          "category": "加料",
+          "name": "脆粒花生加一份",
+          "price": 10,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "植物肉系列搭飲品折10元，手沖除外。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -2907,7 +5601,7 @@
     "provenance": {
       "sourceLabel": "路易莎官方門市查詢 + 中正大學校內餐廳公告 + 你訂 + OpenStreetMap",
       "verificationStatus": "web_verified",
-      "lastVerifiedAt": "2026-12-01",
+      "lastVerifiedAt": "2026-12-19",
       "fetchedAt": "2026-12-01",
       "sources": [
         {
@@ -2941,6 +5635,18 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "路易莎咖啡店內菜單（2026-08，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "路易莎輕食",
+          "url": "https://www.louisacoffee.co/products_list/13",
+          "type": "official",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -2955,9 +5661,9 @@
           "sourceLabel": "路易莎官網 + Nidin"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認常見單人消費區間"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "路易莎咖啡店內菜單（2026-08，網路照片 B）"
         },
         "contact": {
           "verificationStatus": "web_verified",
@@ -3004,7 +5710,8 @@
     "tags": {
       "cuisines": ["noodles"],
       "flavors": ["warm_soup"],
-      "occasions": ["lunch", "dinner", "group_dining"]
+      "occasions": ["lunch", "dinner", "group_dining"],
+      "cuisineSubcategories": ["noodles.beef_noodle"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -3228,6 +5935,1456 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "公開商家資訊"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-xiaochi-honest-pot",
+    "slug": "honest-pot-ccu",
+    "isMockData": false,
+    "name": "誠石火鍋（民雄中正大學店）",
+    "displayName": "誠石火鍋",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "xiaochi",
+    "zoneAssignment": {
+      "zoneId": "xiaochi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉大學路一段431號",
+    "coordinates": {
+      "lng": 120.4693133,
+      "lat": 23.5588177
+    },
+    "contact": {
+      "phone": "05-272-0000",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%AA%A0%E7%9F%B3%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5431%E8%99%9F",
+      "officialUrl": "https://www.facebook.com/Gr.052720000",
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%AA%A0%E7%9F%B3%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5431%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["hotpot"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["hotpot"],
+      "flavors": ["vegetarian_friendly"],
+      "occasions": [],
+      "features": ["free_rice_refill", "free_drink"],
+      "tagMeta": {
+        "feature:free_rice_refill": {
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "note": "限內用，點鍋含自助區"
+        },
+        "feature:free_drink": {
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "note": "限內用，點鍋含自助區"
+        },
+        "flavor:vegetarian_friendly": {
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "note": "有蔬食選項，蛋奶及共用廚具請詢問店家"
+        }
+      }
+    },
+    "typicalMealPrice": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 198,
+        "max": 277,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "昆布小肥豬至麻辣豬五花，含湯底加價",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "昆布小肥豬至麻辣豬五花，含湯底加價"
+    },
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "honest-pot-ccu-m1",
+          "category": "湯底加價",
+          "name": "招牌石頭（加價）",
+          "price": 19,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m2",
+          "category": "湯底加價",
+          "name": "天香麻辣（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m3",
+          "category": "湯底加價",
+          "name": "韓式泡菜（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m4",
+          "category": "湯底加價",
+          "name": "蒙古養生（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m5",
+          "category": "湯底加價",
+          "name": "香草牛奶（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m6",
+          "category": "湯底加價",
+          "name": "羅漢素食（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m7",
+          "category": "湯底加價",
+          "name": "壽喜燒（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m8",
+          "category": "湯底加價",
+          "name": "久燒豚骨（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m9",
+          "category": "湯底加價",
+          "name": "濃口胡椒（加價）",
+          "price": 39,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m10",
+          "category": "湯底加價",
+          "name": "起士牛奶（加價）",
+          "price": 49,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m11",
+          "category": "湯底加價",
+          "name": "麻奶麻奶（加價）",
+          "price": 49,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m12",
+          "category": "湯底加價",
+          "name": "蒜頭蛤蜊（加價）",
+          "price": 69,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m13",
+          "category": "湯底加價",
+          "name": "麻油燒酒（加價）",
+          "price": 69,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m14",
+          "category": "湯底加價",
+          "name": "絲瓜蛤蜊（加價）",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m15",
+          "category": "素食鍋含綜合菇盤",
+          "name": "羅漢",
+          "price": 228,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m16",
+          "category": "素食鍋含綜合菇盤",
+          "name": "昆布",
+          "price": 228,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m17",
+          "category": "好想吃海鮮",
+          "name": "雞腿排蛤蜊",
+          "price": 288,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m18",
+          "category": "好想吃海鮮",
+          "name": "花心寶貝蛤蜊",
+          "price": 288,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m19",
+          "category": "好想吃海鮮",
+          "name": "巴沙蛤蜊",
+          "price": 268,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m20",
+          "category": "好想吃海鮮",
+          "name": "台灣鯛蛤蜊",
+          "price": 298,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m21",
+          "category": "好想吃海鮮",
+          "name": "鱸魚蛤蜊",
+          "price": 298,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m22",
+          "category": "好想吃海鮮",
+          "name": "大滿貫海陸〔雞豬牛擇一〕",
+          "price": 398,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m23",
+          "category": "好想吃海鮮",
+          "name": "蝦兵蝦將22隻白蝦",
+          "price": 398,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m24",
+          "category": "肉肉特攻盤",
+          "name": "牛霸王",
+          "price": 458,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m25",
+          "category": "肉肉特攻盤",
+          "name": "國王皇后牛豬拼",
+          "price": 458,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m26",
+          "category": "肉肉特攻盤",
+          "name": "豬皇后",
+          "price": 368,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m27",
+          "category": "肉好多",
+          "name": "精選小肥豬",
+          "price": 198,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 98
+            },
+            {
+              "name": "加量100克",
+              "optionType": "addon",
+              "priceDelta": 58
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m28",
+          "category": "肉好多",
+          "name": "精選活力雞",
+          "price": 218,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 118
+            },
+            {
+              "name": "加量100克",
+              "optionType": "addon",
+              "priceDelta": 78
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m29",
+          "category": "肉好多",
+          "name": "嚴選豬五花",
+          "price": 238,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 128
+            },
+            {
+              "name": "加量100克",
+              "optionType": "addon",
+              "priceDelta": 78
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m30",
+          "category": "肉好多",
+          "name": "嚴選梅花豬",
+          "price": 238,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 128
+            },
+            {
+              "name": "加量100克",
+              "optionType": "addon",
+              "priceDelta": 78
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m31",
+          "category": "肉好多",
+          "name": "培根牛五花",
+          "price": 268,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 148
+            },
+            {
+              "name": "加量100克",
+              "optionType": "addon",
+              "priceDelta": 88
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m32",
+          "category": "自助",
+          "name": "自助菜霸吃到飽",
+          "price": 188,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m33",
+          "category": "肉好棒",
+          "name": "安格斯板腱牛",
+          "price": 288,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 168
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 98
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m34",
+          "category": "肉好棒",
+          "name": "紐西蘭小羔羊",
+          "price": 288,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 168
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 98
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m35",
+          "category": "肉好棒",
+          "name": "活力櫻桃鴨",
+          "price": 288,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 168
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 98
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m36",
+          "category": "肉好棒",
+          "name": "安格斯梅花牛",
+          "price": 298,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 168
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 98
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m37",
+          "category": "肉好嫩",
+          "name": "黃金松阪豬",
+          "price": 398,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 238
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 128
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m38",
+          "category": "肉好嫩",
+          "name": "頂級澳洲雪花和牛",
+          "price": 498,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [
+            {
+              "name": "單點150克",
+              "optionType": "spec",
+              "absolutePrice": 298
+            },
+            {
+              "name": "加量80克",
+              "optionType": "addon",
+              "priceDelta": 168
+            },
+            {
+              "name": "加五福小海鮮",
+              "optionType": "addon",
+              "priceDelta": 88
+            }
+          ],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false,
+          "description": "主餐"
+        },
+        {
+          "id": "honest-pot-ccu-m39",
+          "category": "單點",
+          "name": "韓式泡菜",
+          "price": 38,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m40",
+          "category": "單點",
+          "name": "奶油起司片",
+          "price": 38,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m41",
+          "category": "單點",
+          "name": "老油條",
+          "price": 38,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m42",
+          "category": "單點",
+          "name": "麻油炸蛋",
+          "price": 38,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m43",
+          "category": "單點",
+          "name": "嚴選蛤仔10顆",
+          "price": 58,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m44",
+          "category": "單點",
+          "name": "花枝漿",
+          "price": 68,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m45",
+          "category": "單點",
+          "name": "南美白蝦8隻",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m46",
+          "category": "單點",
+          "name": "美人扇貝5顆",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m47",
+          "category": "單點",
+          "name": "活力淡菜8顆",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m48",
+          "category": "單點",
+          "name": "海巴沙魚",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m49",
+          "category": "單點",
+          "name": "鮮美花枝8隻",
+          "price": 88,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m50",
+          "category": "單點",
+          "name": "天使紅蝦3隻",
+          "price": 98,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m51",
+          "category": "單點",
+          "name": "台灣鯛魚片",
+          "price": 98,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m52",
+          "category": "單點",
+          "name": "金目鱸魚",
+          "price": 108,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m53",
+          "category": "單點",
+          "name": "無骨溫體雞腿",
+          "price": 128,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "honest-pot-ccu-m54",
+          "category": "單點",
+          "name": "嚴選雞蛋",
+          "price": 15,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "昆布底不加價，火烤兩吃另加19元。白飯、飲料、冰品、蔬食及鍋料自助無限，限90分鐘。成人共鍋168元或單點滿198元，兒童及長者另計。禁止外食、打包及外帶。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap 與財政部稅籍登記（94353717，僅核對地址）",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9481587821",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "OpenStreetMap 與財政部稅籍登記（94353717，僅核對地址）",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "誠石火鍋店內菜單（2026-11，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 與財政部稅籍登記（94353717，僅核對地址）"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "店內菜單"
+        },
+        "pricing": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "誠石火鍋店內菜單（2026-11，網路照片 B）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-banyan",
+    "slug": "banyan-ccu",
+    "isMockData": false,
+    "name": "榕樹下古早味香菇肉羹麵",
+    "displayName": "榕樹下古早味香菇肉羹麵",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農一街15號",
+    "coordinates": {
+      "lng": 120.4725013,
+      "lat": 23.5568087
+    },
+    "contact": {
+      "phone": "0912-183-190",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A6%95%E6%A8%B9%E4%B8%8B%E5%8F%A4%E6%97%A9%E5%91%B3%E9%A6%99%E8%8F%87%E8%82%89%E7%BE%B9%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9715%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A6%95%E6%A8%B9%E4%B8%8B%E5%8F%A4%E6%97%A9%E5%91%B3%E9%A6%99%E8%8F%87%E8%82%89%E7%BE%B9%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9715%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["noodles", "rice"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["noodles", "rice"],
+      "flavors": [],
+      "occasions": [],
+      "cuisineSubcategories": ["noodles.dry_soup_noodle"],
+      "tagMeta": {}
+    },
+    "typicalMealPrice": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 60,
+        "max": 70,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "香菇肉羹麵至肉絲意麵",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "香菇肉羹麵至肉絲意麵"
+    },
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "banyan-ccu-m1",
+          "category": "主食",
+          "name": "香菇肉羹飯",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m2",
+          "category": "主食",
+          "name": "香菇肉羹麵",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m3",
+          "category": "主食",
+          "name": "香菇肉羹米粉",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m4",
+          "category": "主食",
+          "name": "肉燥麵湯",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m5",
+          "category": "主食",
+          "name": "肉燥麵乾",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m6",
+          "category": "主食",
+          "name": "肉燥米粉湯",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m7",
+          "category": "主食",
+          "name": "肉燥米粉乾",
+          "price": 60,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m8",
+          "category": "主食",
+          "name": "肉絲意麵湯",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m9",
+          "category": "主食",
+          "name": "肉絲意麵乾",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m10",
+          "category": "主食",
+          "name": "香辣肉絲意麵乾",
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m11",
+          "category": "主食",
+          "name": "魯肉飯大",
+          "price": 45,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m12",
+          "category": "主食",
+          "name": "魯肉飯小",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m13",
+          "category": "湯品",
+          "name": "香菇肉羹湯",
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m14",
+          "category": "湯品",
+          "name": "貢丸湯",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m15",
+          "category": "湯品",
+          "name": "虱目魚丸湯",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m16",
+          "category": "湯品",
+          "name": "綜合湯",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m17",
+          "category": "小菜",
+          "name": "滷蛋",
+          "price": 15,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m18",
+          "category": "小菜",
+          "name": "海帶",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m19",
+          "category": "小菜",
+          "name": "豆干",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m20",
+          "category": "小菜",
+          "name": "各式涼拌小菜",
+          "price": 30,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m21",
+          "category": "小菜",
+          "name": "豬耳朵",
+          "price": 40,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        },
+        {
+          "id": "banyan-ccu-m22",
+          "category": "小菜",
+          "name": "燙青菜",
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "options": [],
+          "source": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified",
+          "isSignature": false,
+          "isRecommended": false
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "先付款，涼拌小菜另計。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap 與財政部稅籍登記（81496641，僅核對地址）",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9789613229",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "OpenStreetMap 與財政部稅籍登記（81496641，僅核對地址）",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 與財政部稅籍登記（81496641，僅核對地址）"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "店內菜單"
+        },
+        "pricing": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）"
         }
       },
       "conflictNotes": []

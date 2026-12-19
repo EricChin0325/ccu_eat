@@ -1014,7 +1014,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(cand.reviewNotes).toBe('已實地核對神農路83號並拍菜單');
   });
 
-  it('23. covers ALL 33/33 candidates and ALL 15/15 restaurants lacking in-store price in 12_待實地調查', () => {
+  it('23. covers ALL 32/32 candidates and ALL 13/13 restaurants lacking in-store price in 12_待實地調查', () => {
     const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
       loadLiveFixtureData();
     const built = buildCcuEatsWorkbook({
@@ -1048,13 +1048,15 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
       if (t === '正式餐廳' && c.includes('店內價位')) priceSurveyIds.add(n);
     }
 
-    // ZERO missing candidates (all 33/33 covered!)
+    // ZERO missing candidates (all 32/32 covered!)
     expect(candidateNamesInSurvey.size).toBe(candidatesFile.candidates.length);
     for (const cand of candidatesFile.candidates) {
       expect(candidateNamesInSurvey.has(cand.name)).toBe(true);
     }
-    // ALL 15/15 published restaurants lacking in-store price have a dedicated price survey task!
-    expect(priceSurveyIds.size).toBe(restaurants.length);
+    // ALL 13/13 published restaurants lacking in-store price have a dedicated price survey task!
+    expect(priceSurveyIds).toEqual(
+      new Set(restaurants.filter((r) => !r.pricing?.typicalMealRange).map((r) => r.name)),
+    );
   });
 
   it('24. rejects incompatible legacy v1.0.0 workbooks with SCHEMA_VERSION_MISMATCH', () => {

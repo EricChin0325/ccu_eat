@@ -326,11 +326,12 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     </p>
                   )}
                   {mealRange.basis && <p className="text-xs text-ink-muted">{mealRange.basis}</p>}
-                  {restaurant.pricing?.priceNote && (
-                    <p className="rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary">
-                      {restaurant.pricing.priceNote}
-                    </p>
-                  )}
+                  {restaurant.pricing?.priceNote &&
+                    restaurant.pricing.priceNote !== mealRange.basis && (
+                      <p className="rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary">
+                        {restaurant.pricing.priceNote}
+                      </p>
+                    )}
                 </div>
               ) : (
                 <div className="mt-2.5" data-testid="detail-price-unknown">

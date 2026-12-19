@@ -717,6 +717,8 @@ export function classifyEmptySearchReason(
   // 5. Combined conditions yielded 0 matches
   return {
     kind: 'combined_filters_empty',
+    relaxActionLabel: '清除全部篩選',
+    relaxPatch: createDefaultSearchState(),
     title: '目前條件組合下沒有完全符合的餐廳',
     description:
       '您同時套用了多項篩選條件，或部分符合條件的店家尚有待實地確認的資訊，建議放寬部分條件再試試。',

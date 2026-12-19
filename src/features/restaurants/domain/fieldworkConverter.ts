@@ -792,14 +792,30 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         modifiedRestaurantIds.add(targetId);
       }
 
-      // Source & Survey Date -> append field_visit source record!
+      // A workbook can also record a web menu. Preserve the evidence channel.
+      const basisEdit = resolvedEdits.get('價格評估依據');
+      const priceBasis =
+        basisEdit?.kind === 'value' ? basisEdit.value : (baseline['價格評估依據'] ?? '');
+      const channel = zhPriceSourceToEnum(priceBasis).source;
+      const editingPrice =
+        basisEdit || resolvedEdits.has('一般一餐消費下限') || resolvedEdits.has('一般一餐消費上限');
+      const webMenu =
+        editingPrice &&
+        (channel === 'recent_public_in_store_ref' ||
+          channel === 'official_store_menu' ||
+          channel === 'official_pickup_verified');
       const srcEdit = resolvedEdits.get('資料來源或照片檔名');
       if (srcEdit?.kind === 'value' || surveyDateEdit?.kind === 'value') {
-        const label = srcEdit?.kind === 'value' ? srcEdit.value : '人工實地調查更新';
+        const label =
+          srcEdit?.kind === 'value' ? srcEdit.value : webMenu ? priceBasis : '人工實地調查更新';
         prod.provenance.sources.push({
           label,
           url: null,
-          type: 'field_visit',
+          type: webMenu
+            ? channel === 'recent_public_in_store_ref'
+              ? 'public_directory'
+              : 'official'
+            : 'field_visit',
           targetField: 'fieldwork_update',
           checkedAt: effectiveDate,
           usageNote: `由人工資料蒐集版（${(srcEdit ?? surveyDateEdit)!.workbookLabel}）匯入`,
@@ -820,7 +836,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       // STRICT IN-STORE PRICE POLICY on priceMin / priceMax / priceBasisSource
       const minEdit = resolvedEdits.get('一般一餐消費下限');
       const maxEdit = resolvedEdits.get('一般一餐消費上限');
-      const basisEdit = resolvedEdits.get('價格評估依據');
       if (minEdit || maxEdit || basisEdit) {
         const wbLabel = (minEdit ?? maxEdit ?? basisEdit)!.workbookLabel;
         const rowNum = (minEdit ?? maxEdit ?? basisEdit)!.rowNumber;
@@ -894,10 +909,9 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
               max: maxNum,
               isEstimated: false,
               priceSource: sourceCheck.source,
-              basis:
-                resolvedEdits.get('資料來源或照片檔名')?.value ?? `${basisStr}（人工實地補充）`,
+              basis: resolvedEdits.get('資料來源或照片檔名')?.value ?? basisStr,
               updatedAt: effectiveDate,
-              verificationStatus: 'field_verified' as const,
+              verificationStatus: webMenu ? ('web_verified' as const) : ('field_verified' as const),
             };
             diffs.push({
               category: 'price_change',
@@ -2294,6 +2308,29 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const dishPriceRaw = extractExcelCellText(row.cells['店內單品價格（選填）']);
       if (dishName && resolvedId && mergedById.has(resolvedId)) {
         const prod = mergedById.get(resolvedId)!;
+        // Web records need an explicit price source in the engineering workbook.
+        if (
+          licenseEnum !== 'self_captured' ||
+          !capturedAt ||
+          /轉載|網路|外送|平台/.test(photoSource)
+        ) {
+          warnings.push({
+            severity: 'warning',
+            code: 'DISH_SOURCE_REVIEW',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.MENU_PHOTOS,
+            row: row.rowNumber,
+            target: rName,
+            message: '未能確認具日期的團隊實拍。請將已核對的網路品項連同價格來源填入工程版。',
+          });
+          manualReviewItems.push({
+            kind: 'photo_review',
+            target: rName,
+            workbookLabel: wbItem.label,
+            summary: dishName + ' 待核對品項與價格來源',
+          });
+          continue;
+        }
         let dishPrice: number | null = null;
         if (dishPriceRaw) {
           const n = Number(dishPriceRaw);

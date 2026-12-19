@@ -482,18 +482,21 @@ describe('searchEngine — Task 003 pure domain rules', () => {
 
   describe('Honest 5-case empty search diagnostics', () => {
     it('distinguishes price_data_insufficient, feature_data_pending, opening_hours_unverified, no_text_match, and combined_filters_empty', () => {
-      // 1. Price data insufficient on production 15 stores
-      const priceDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
-        ...createDefaultSearchState(),
-        maxBudget: 150,
-      });
+      // 1. Only stores without price evidence
+      const priceDiag = classifyEmptySearchReason(
+        PRODUCTION_RESTAURANTS.filter((r) => !r.pricing),
+        {
+          ...createDefaultSearchState(),
+          maxBudget: 150,
+        },
+      );
       expect(priceDiag.kind).toBe('price_data_insufficient');
       expect(priceDiag.relaxPatch).toEqual({ maxBudget: null });
 
-      // 2. Feature data pending (e.g. free_rice_refill has 0 confirmed stores currently)
+      // 2. Feature data pending (e.g. free_noodle_refill has 0 confirmed stores currently)
       const featureDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
         ...createDefaultSearchState(),
-        selectedCoreTags: ['feature:free_rice_refill'],
+        selectedCoreTags: ['feature:free_noodle_refill'],
       });
       expect(featureDiag.kind).toBe('feature_data_pending');
       expect(featureDiag.relaxPatch).toEqual({ selectedCoreTags: [] });

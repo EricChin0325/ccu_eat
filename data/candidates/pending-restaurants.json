@@ -1,7 +1,7 @@
 {
   "metadata": {
     "purpose": "待實地查證、資料缺漏、來源衝突或位於生活圈邊界之候選餐廳清單（嚴格隔離，不發布至正式首頁地圖與清單）",
-    "updatedAt": "2026-12-01",
+    "updatedAt": "2026-12-19",
     "secondRoundNote": "第二輪公開資料蒐集（Task 002.1-D）擴充大吃神農路／巷弄、中吃裕農路與周邊真實候選至 33 家，並複查 5 家永久歇業店家。"
   },
   "candidates": [
@@ -52,8 +52,8 @@
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉神農一街20號（第二輪食記與咖啡廳名錄皆標示神農一街20號，但 OSM 舊點位於裕農路 [120.46974, 23.55755]）",
         "phone": "0915-156-830",
-        "hoursHint": "11:00–00:00（2023 食記參考，低消一杯飲料）",
-        "sourceHint": "yingoyingo 食記（2023-08-22）與 kakapengpeng 咖啡廳名錄"
+        "hoursHint": "官方每日 11:00–24:00，公休見粉專（2026-12-19）",
+        "sourceHint": "yingoyingo 食記（2023-08-22）與 kakapengpeng 咖啡廳名錄、https://inkhallweb.wixsite.com/ink-hall"
       },
       "reasonNotPublished": "位置來源與 OSM 座標仍有衝突（神農一街20號 vs. 裕農路），需實地確認精確位置與現行營業時間。"
     },
@@ -71,30 +71,17 @@
       "reasonNotPublished": "地址與營業狀態跨來源衝突，需實地確認目前實際攤位位置與營業狀態。"
     },
     {
-      "candidateId": "cand-xiaochi-0c55502b",
-      "name": "誠石火鍋（民雄中正大學店）",
-      "candidateZone": "xiaochi",
-      "status": "pending_field_check",
-      "knownInfo": {
-        "addressHint": "大學路一段南側（OSM 座標 [120.46932, 23.55882]，位於小吃藍線廊帶內）",
-        "phone": null,
-        "hoursHint": null,
-        "sourceHint": "OSM / Foodpanda（https://www.foodpanda.com.tw/restaurant/f3yu/cheng-shi-huo-guo）"
-      },
-      "reasonNotPublished": "尚缺確實門牌號碼、電話與營業時間，需實地補完。"
-    },
-    {
       "candidateId": "cand-xiaochi-bd3552ad",
       "name": "百田中西式早午餐",
       "candidateZone": "xiaochi",
       "status": "pending_field_check",
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉三興村大學路一段427號（OSM [120.46947, 23.55874]）",
-        "phone": null,
+        "phone": "05-272-4808",
         "hoursHint": null,
-        "sourceHint": "OSM"
+        "sourceHint": "OSM、門市菜單電話（2026-12-19 網路核對）"
       },
-      "reasonNotPublished": "尚缺近期營業狀態、電話與營業時間確認。"
+      "reasonNotPublished": "菜單與稅籍427號，OSM標421號，須核入口。"
     },
     {
       "candidateId": "cand-dachi-2ea381c6",
@@ -354,9 +341,9 @@
       "status": "pending_field_check",
       "knownInfo": {
         "addressHint": "嘉義縣民雄鄉三興村神農一街13號",
-        "phone": null,
+        "phone": "05-272-2522",
         "hoursHint": null,
-        "sourceHint": "FooTinder 公開名錄"
+        "sourceHint": "FooTinder 公開名錄、門市菜單電話（2026-12-19 網路核對）"
       },
       "reasonNotPublished": "尚缺電話、營業時間、座標與近期營業狀態確認。"
     },
@@ -411,7 +398,7 @@
         "hoursHint": "週一至週五 11:00–13:30、17:00–19:00；週末公休",
         "sourceHint": "Google 公開商家資訊與 1111 公司登記頁（佳人健身餐飲）"
       },
-      "reasonNotPublished": "第二輪新發掘之中吃裕農一街健康餐盒候選，待實地確認精確座標與菜單價格。"
+      "reasonNotPublished": "OSM 12037641521 有舊名、其他品牌與生活圈衝突，須確認現址與營運。"
     },
     {
       "candidateId": "cand-dachi-147a2fd0",

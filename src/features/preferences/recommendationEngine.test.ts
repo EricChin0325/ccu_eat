@@ -83,7 +83,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
 
     // 1. Hard budget filter on dataset with all-unknown in-store prices -> 0 recommendations (never pads!)
     const hardBudgetResult = computeRecommendations({
-      allRestaurants: restaurants,
+      allRestaurants: restaurants.filter((r) => !r.pricing),
       searchState: { ...createDefaultSearchState(), maxBudget: 150 },
       preferences: prefs,
       now: lunchNow,
@@ -108,7 +108,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     }
 
     const softResult = computeRecommendations({
-      allRestaurants: restaurants,
+      allRestaurants: restaurants.filter((r) => !r.pricing),
       searchState: createDefaultSearchState(),
       preferences: prefs,
       travelEstimatesById: roughEstimates,
@@ -174,7 +174,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     expect(rec.items[0]!.restaurant.id).toBe(louisa.id);
     expect(rec.items[0]!.reasons.some((r) => r.kind === 'favorite')).toBe(true);
 
-    // Full-list personal_preference sort still shows ALL 15 stores (including closed ones) with Louisa ranked #1
+    // Full-list personal_preference sort still shows ALL 17 stores (including closed ones) with Louisa ranked #1
     const scoreById: Record<string, number> = {};
     for (const r of restaurants) {
       scoreById[r.id] = scoreRestaurantForPersonalization(
@@ -191,7 +191,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(15);
+    expect(sorted).toHaveLength(17);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
@@ -259,4 +259,33 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       );
     }
   });
+});
+
+it('Task 006 filters real menus by meal ceiling and respects unknown opening hours', () => {
+  const { restaurants: allRestaurants } = loadProductionRestaurants();
+  const now = new Date('2026-12-21T12:00:00+08:00');
+  const preferences = createDefaultUserPreferences();
+  const searchState = createDefaultSearchState();
+  const sorted = filterAndSortRestaurants(
+    allRestaurants,
+    { ...searchState, sortBy: 'price_asc', maxBudget: 110 },
+    now,
+  );
+  expect(sorted.map((r) => r.displayName)).toEqual([
+    '榕樹下古早味香菇肉羹麵',
+    '路易莎咖啡',
+    '鹿初早午餐',
+  ]);
+  const rice = {
+    ...searchState,
+    selectedCoreTags: ['feature:free_rice_refill', 'feature:free_drink'],
+  };
+  const result = computeRecommendations({ allRestaurants, now, preferences, searchState: rice });
+  expect(result.items.map((x) => x.restaurant.displayName)).toEqual(['誠石火鍋']);
+  expect(result.items[0]?.isSecondaryHoursFallback).toBe(true);
+  expect(filterAndSortRestaurants(allRestaurants, { ...rice, openNowOnly: true }, now)).toEqual([]);
+  expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 270 }, now)).toEqual([]);
+  expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 280 }, now)).toHaveLength(
+    1,
+  );
 });

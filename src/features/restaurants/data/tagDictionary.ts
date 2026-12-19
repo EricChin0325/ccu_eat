@@ -589,7 +589,8 @@ const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: FEATURE_TAG_DICTIONARY.free_soup_refill,
     definition: '內用提供免費自助湯品或可免費續加清湯',
     synonyms: ['免費附湯', '自助湯品', '熱湯喝到飽'],
-    assignmentCriteria: '現場確認設有免費自助湯桶或店家明確提供免費續湯（與主餐熱湯區隔）',
+    assignmentCriteria:
+      '由近期門市菜單、店內告示、官方公告或現場確認設有免費自助湯桶或店家明確提供免費續湯（與主餐熱湯區隔）',
     assignmentMode: 'manual',
     status: 'active',
     publicFacet: 'student_need',
@@ -604,7 +605,8 @@ const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: FEATURE_TAG_DICTIONARY.free_drink,
     definition: '內用提供免費自助紅茶、麥茶、冬瓜茶或飲料機暢飲（僅白開水不計入）',
     synonyms: ['免費紅茶', '飲料喝到飽', '內用免費飲品'],
-    assignmentCriteria: '實地確認店內設有免費自助飲品區或隨餐免費附飲料（純白開水不計入）',
+    assignmentCriteria:
+      '由近期門市菜單、店內告示、官方公告或現場確認免費飲品與適用限制（純白開水不計入）',
     assignmentMode: 'manual',
     status: 'active',
     publicFacet: 'student_need',

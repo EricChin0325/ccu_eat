@@ -1179,7 +1179,8 @@ export function buildFieldworkWorkbook(
     const usageCount = input.restaurants.filter((r) =>
       restaurantHasOfficialTag(r, tag.category, tag.tagId),
     ).length;
-    const isNewlyApproved = tag.lifecycleStatus === 'active_approved_unassigned';
+    const isNewlyApproved =
+      usageCount === 0 && tag.lifecycleStatus === 'active_approved_unassigned';
     s3.addRow({
       label:
         tag.category === 'occasion' && tag.tagId === 'group_dining' ? '適合多人聚餐' : tag.label,

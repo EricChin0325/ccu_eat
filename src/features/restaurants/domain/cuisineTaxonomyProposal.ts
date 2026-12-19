@@ -490,7 +490,7 @@ export interface RestaurantCuisineSuggestion {
  * Stores lacking real menu clues are explicitly marked `insufficient_needs_field` with ZERO guessing!
  */
 export const RESTAURANT_CUISINE_SUGGESTIONS: readonly RestaurantCuisineSuggestion[] = [
-  // --- 15 Production Restaurants ---
+  // --- Task 005 production restaurants ---
   {
     targetId: 'ccu-dachi-chiviens',
     name: '食凡（起點店）',
@@ -644,7 +644,7 @@ export const RESTAURANT_CUISINE_SUGGESTIONS: readonly RestaurantCuisineSuggestio
     confidence: 'confirmed_clue',
   },
 
-  // --- 33 Candidate Restaurants ---
+  // --- Candidates and Task 006 additions ---
   {
     targetId: 'cand-dachi-d416f317',
     name: '七里香（中正神農店）',
@@ -698,13 +698,23 @@ export const RESTAURANT_CUISINE_SUGGESTIONS: readonly RestaurantCuisineSuggestio
     confidence: 'partial_clue',
   },
   {
-    targetId: 'cand-xiaochi-0c55502b',
+    targetId: 'ccu-dachi-banyan',
+    name: '榕樹下古早味香菇肉羹麵',
+    recordType: 'production',
+    suggestedParents: ['麵類', '飯類'],
+    suggestedSubcategories: ['乾麵／湯麵'],
+    evidence: '2026-10 店內菜單',
+    pendingQuestions: '確認公休日',
+    confidence: 'confirmed_clue',
+  },
+  {
+    targetId: 'ccu-xiaochi-honest-pot',
     name: '誠石火鍋（民雄中正大學店）',
-    recordType: 'candidate',
+    recordType: 'production',
     suggestedParents: ['鍋物'],
     suggestedSubcategories: [],
     evidence: '店名與 OSM / Foodpanda 頁面確認為火鍋店',
-    pendingQuestions: '實地補齊門牌、電話、營業時間、店內實價與是否提供免費白飯飲料',
+    pendingQuestions: '確認每週時段',
     confidence: 'confirmed_clue',
   },
   {
