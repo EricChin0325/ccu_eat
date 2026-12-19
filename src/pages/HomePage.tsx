@@ -1,3 +1,5 @@
+import { streetMatches } from '@/features/restaurants/domain/streetDirectory';
+import { StreetListings } from '@/features/restaurants/components/StreetListings';
 import {
   Suspense,
   lazy,
@@ -333,6 +335,10 @@ export function HomePage({ theme }: HomePageProps) {
     ],
   );
 
+  const streetResults = useMemo(() => streetMatches(deferredSearchState), [deferredSearchState]);
+  const streetSlot = streetResults.length ? (
+    <StreetListings shops={streetResults} query={deferredSearchState.query} />
+  ) : null;
   const availableCuisines = useMemo(
     () =>
       computeAvailableCuisineTaxonomy(
@@ -699,6 +705,7 @@ export function HomePage({ theme }: HomePageProps) {
             onModeChange={setViewMode}
             containerHeight={mainHeight}
             restaurantCount={filteredRestaurants.length}
+            streetCount={streetResults.length}
             totalCount={dataset.restaurants.length}
             isFiltered={isFiltered}
             hasSelection={Boolean(selectedRestaurant)}
@@ -709,6 +716,7 @@ export function HomePage({ theme }: HomePageProps) {
             onScrollTopChange={handleListScrollTopChange}
           >
             <RestaurantList
+              topSlot={streetSlot}
               restaurants={filteredRestaurants}
               selectedRestaurantId={selectedId}
               onSelectRestaurant={handleListSelect}
@@ -798,9 +806,11 @@ export function HomePage({ theme }: HomePageProps) {
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  {isFiltered
-                    ? `篩選結果（${filteredRestaurants.length} / ${dataset.restaurants.length}）`
-                    : `中正周邊清單（${filteredRestaurants.length}）`}
+                  {streetResults.length
+                    ? `地圖 ${filteredRestaurants.length} 間 · 未定位 ${streetResults.length} 間`
+                    : isFiltered
+                      ? `篩選結果（${filteredRestaurants.length} / ${dataset.restaurants.length}）`
+                      : `中正周邊清單（${filteredRestaurants.length}）`}
                 </span>
                 {dataset.isUsingMockDataset && (
                   <span className="text-[11px] text-warning">皆為模擬測試點位</span>
@@ -828,6 +838,7 @@ export function HomePage({ theme }: HomePageProps) {
               )}
             >
               <RestaurantList
+                topSlot={streetSlot}
                 restaurants={filteredRestaurants}
                 selectedRestaurantId={selectedId}
                 onSelectRestaurant={handleListSelect}

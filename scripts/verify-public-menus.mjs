@@ -2,7 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 const read = (name) => JSON.parse(readFileSync('data/' + name + '.json', 'utf8'));
 const allowed = new Set();
-for (const r of read('restaurants')) {
+const streets = read('street-listings');
+const published = new Set(streets.map((s) => s.name));
+assert.equal(streets.length, published.size);
+for (const shop of streets) {
+  assert.deepEqual(
+    Object.keys(shop).sort(),
+    'name alias road cuisine note hours meal dishes link photos source reviewed'.split(' ').sort(),
+  );
+  assert(!shop.link || shop.link.startsWith('https://shop.ichefpos.com/'));
+  assert(
+    !shop.meal || (shop.meal.length === 2 && shop.meal[0] > 0 && shop.meal[0] <= shop.meal[1]),
+  );
+}
+for (const r of [
+  ...read('restaurants'),
+  ...streets.map((s) => ({ menu: { menuPhotos: s.photos } })),
+]) {
   for (const p of r.menu?.menuPhotos ?? []) {
     if (!p.url.startsWith('/menus/')) continue;
     assert.match(p.url, /^\/menus\/[a-zA-Z0-9-]+\.webp$/);
@@ -29,7 +45,9 @@ const forbidden = [
   'stressTest',
   read('research/internal-price-research').policyVersion,
   ...read('fixtures/mock-restaurants').flatMap((r) => [r.name, r.slug, r.id]),
-  ...pending.candidates.flatMap((r) => [r.name, r.candidateId]),
+  ...pending.candidates.flatMap((r) =>
+    published.has(r.name) ? [r.candidateId] : [r.name, r.candidateId],
+  ),
   ...pending.excludedClosed.map((r) => r.name),
 ];
 const files = readdirSync('dist', { recursive: true }).filter((f) =>

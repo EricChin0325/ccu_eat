@@ -16,6 +16,7 @@ interface MobileBottomSheetProps {
   onModeChange: (nextMode: HomeViewMode) => void;
   containerHeight: number;
   restaurantCount: number;
+  streetCount?: number;
   totalCount?: number;
   isFiltered?: boolean;
   hasSelection: boolean;
@@ -48,6 +49,7 @@ export function MobileBottomSheet({
   onModeChange,
   containerHeight,
   restaurantCount,
+  streetCount = 0,
   totalCount,
   isFiltered = false,
   hasSelection,
@@ -348,9 +350,11 @@ export function MobileBottomSheet({
           <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
             <ChevronUp className="h-3.5 w-3.5 text-ink-muted" />
             <span>
-              {isFiltered
-                ? `找到 ${restaurantCount} 間符合條件的餐廳`
-                : `探索中正周邊 ${restaurantCount} 間餐廳`}
+              {streetCount
+                ? `地圖 ${restaurantCount} 間 · 另有 ${streetCount} 間未定位`
+                : isFiltered
+                  ? `找到 ${restaurantCount} 間符合條件的餐廳`
+                  : `探索中正周邊 ${restaurantCount} 間餐廳`}
             </span>
           </div>
         )}
@@ -361,9 +365,11 @@ export function MobileBottomSheet({
             className="mt-1.5 flex w-full items-center justify-between"
           >
             <span className="text-xs font-semibold text-ink">
-              {isFiltered && typeof totalCount === 'number'
-                ? `篩選結果（${restaurantCount} / ${totalCount}）`
-                : `中正周邊清單（${restaurantCount}）`}
+              {streetCount
+                ? `地圖 ${restaurantCount} 間 · 未定位 ${streetCount} 間`
+                : isFiltered && typeof totalCount === 'number'
+                  ? `篩選結果（${restaurantCount} / ${totalCount}）`
+                  : `中正周邊清單（${restaurantCount}）`}
             </span>
             <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-ink-muted">
               <ChevronDown className="h-3.5 w-3.5" />

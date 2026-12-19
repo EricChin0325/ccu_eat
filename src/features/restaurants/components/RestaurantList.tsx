@@ -101,6 +101,7 @@ export function RestaurantList({
     }
   }, [selectedRestaurantId, isVisible]);
 
+  if (restaurants.length === 0 && topSlot) return <>{topSlot}</>;
   if (restaurants.length === 0) {
     const title = emptyDiagnostic?.title ?? '目前沒有可顯示的餐廳資料';
     const description = emptyDiagnostic?.description ?? '請確認資料來源或稍後再試。';
