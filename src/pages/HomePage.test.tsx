@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetHomeViewSnapshot } from '@/features/map/homeViewState';
 import { HomePage } from './HomePage';
 import { RestaurantDetailPage } from './RestaurantDetailPage';
@@ -27,6 +27,10 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     );
 
     // Lazy CampusMap resolves and falls back cleanly in jsdom (no WebGL context)
+    // Wait for the real lazy chunk before checking the fallback DOM on a cold Vite cache.
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     expect(await screen.findByTestId('map-fallback-overlay')).toBeInTheDocument();
     const sheet = screen.getByTestId('mobile-bottom-sheet');
     expect(sheet).toHaveAttribute('data-sheet-mode', 'split');
