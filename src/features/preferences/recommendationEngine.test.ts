@@ -174,7 +174,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     expect(rec.items[0]!.restaurant.id).toBe(louisa.id);
     expect(rec.items[0]!.reasons.some((r) => r.kind === 'favorite')).toBe(true);
 
-    // Full-list personal_preference sort still shows ALL 17 stores (including closed ones) with Louisa ranked #1
+    // Full-list personal_preference sort still shows ALL 28 stores (including closed ones) with Louisa ranked #1
     const scoreById: Record<string, number> = {};
     for (const r of restaurants) {
       scoreById[r.id] = scoreRestaurantForPersonalization(
@@ -191,7 +191,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(17);
+    expect(sorted).toHaveLength(28);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
@@ -272,7 +272,9 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
     now,
   );
   expect(sorted.map((r) => r.displayName)).toEqual([
+    '百田中西式早午餐',
     '榕樹下古早味香菇肉羹麵',
+    '晨間廚房',
     '路易莎咖啡',
     '鹿初早午餐',
   ]);

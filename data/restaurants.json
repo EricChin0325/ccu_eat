@@ -39,60 +39,70 @@
     },
     "typicalMealPrice": null,
     "pricing": null,
-    "hoursSummary": "參考時段約 11:30–20:00（平日開店時間待核對）",
+    "hoursSummary": "平日 11:30–14:00、17:30–20:00，售完早收",
     "openingHours": {
       "timezone": "Asia/Taipei",
-      "status": "conflict",
+      "status": "verified",
       "regular": {
-        "0": [
-          {
-            "open": "11:30",
-            "close": "20:00"
-          }
-        ],
+        "0": [],
         "1": [
           {
             "open": "11:30",
+            "close": "14:00"
+          },
+          {
+            "open": "17:30",
             "close": "20:00"
           }
         ],
         "2": [
           {
             "open": "11:30",
+            "close": "14:00"
+          },
+          {
+            "open": "17:30",
             "close": "20:00"
           }
         ],
         "3": [
           {
             "open": "11:30",
+            "close": "14:00"
+          },
+          {
+            "open": "17:30",
             "close": "20:00"
           }
         ],
         "4": [
           {
             "open": "11:30",
+            "close": "14:00"
+          },
+          {
+            "open": "17:30",
             "close": "20:00"
           }
         ],
         "5": [
           {
             "open": "11:30",
+            "close": "14:00"
+          },
+          {
+            "open": "17:30",
             "close": "20:00"
           }
         ],
-        "6": [
-          {
-            "open": "11:30",
-            "close": "20:00"
-          }
-        ]
+        "6": []
       },
       "closedDaysLabel": null,
       "specialDates": [],
       "temporaryClosure": null,
       "seasonalNote": null,
-      "verifiedAt": "2026-12-01",
-      "sourceNote": "來源有差異：iCHEF 官方點餐頁標示週一至週四 11:40–20:00、週五 11:30–20:00；官方部落格另列平日分段時段，待實地確認。"
+      "verifiedAt": "2026-12-19",
+      "sourceNote": "食凡官網校外起點店，售完早收，線上接單另計"
     },
     "signatureDishes": [],
     "menu": {
@@ -236,6 +246,12 @@
           "type": "delivery_platform",
           "checkedAt": "2026-12-01",
           "usageNote": "僅查證品項名稱與營業資訊，不採用外送價格，店內實價待實地確認。"
+        },
+        {
+          "label": "校外起點店營業時間",
+          "url": "https://chiviens.blogspot.com/p/blog-page.html",
+          "type": "official",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -245,10 +261,9 @@
           "sourceLabel": "iCHEF + OSM 一致"
         },
         "openingHours": {
-          "verificationStatus": "conflict",
-          "lastVerifiedAt": "2026-12-01",
-          "sourceLabel": "iCHEF vs 官方部落格",
-          "note": "週一至週四開店時間有 11:30 與 11:40 差異，待實地確認"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "食凡官網校外起點店，售完早收，線上接單另計"
         },
         "pricing": {
           "verificationStatus": "unverified",
@@ -262,9 +277,7 @@
           "sourceLabel": "iCHEF 官方資訊頁"
         }
       },
-      "conflictNotes": [
-        "週一至週四開店時間於官方 iCHEF 頁為 11:40，其他公開資訊為 11:30，待實地確認。"
-      ]
+      "conflictNotes": []
     }
   },
   {
@@ -596,15 +609,27 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": ["breakfast", "noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": ["breakfast", "noodles"],
       "flavors": [],
-      "occasions": ["breakfast", "lunch"]
+      "occasions": ["breakfast", "lunch"],
+      "cuisineSubcategories": ["noodles.pot_noodle"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 60,
+        "max": 95,
+        "priceSource": "official_store_menu",
+        "basis": "嘉義區菜單與門市同名餐點，單堡、鍋燒或拼盤，依門市供應",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "嘉義區菜單與門市同名餐點，單堡、鍋燒或拼盤，依門市供應"
+    },
     "hoursSummary": "每日約 06:30–14:30（外送平台標示 07:00–14:00，開打烊待核對）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -665,43 +690,40 @@
           "id": "lamorning-riceburger",
           "name": "和風烤雞腿米香堡",
           "category": "米香堡類",
-          "price": null,
+          "price": 70,
           "options": [],
           "isSignature": false,
           "isRecommended": false,
-          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "source": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）",
+          "lastVerifiedAt": "2026-12-19",
+          "priceSource": "official_store_menu",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "lamorning-porkburger",
           "name": "里肌燒肉堡",
           "category": "陽光堡",
-          "price": null,
+          "price": 60,
           "options": [],
           "isSignature": false,
           "isRecommended": false,
-          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "source": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）",
+          "lastVerifiedAt": "2026-12-19",
+          "priceSource": "official_store_menu",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "lamorning-chickenplatter",
           "name": "鄉村雞柳拼盤",
           "category": "輕食拼盤",
-          "price": null,
+          "price": 95,
           "options": [],
           "isSignature": false,
           "isRecommended": false,
-          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "source": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）",
+          "lastVerifiedAt": "2026-12-19",
+          "priceSource": "official_store_menu",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "lamorning-stirnoodle",
@@ -721,15 +743,14 @@
           "id": "lamorning-potnoodle",
           "name": "鍋燒意麵",
           "category": "鍋燒麵類",
-          "price": null,
+          "price": 80,
           "options": [],
           "isSignature": false,
           "isRecommended": false,
-          "source": "Uber Eats 公開頁（僅品項線索，未採用外送價）",
-          "lastVerifiedAt": "2026-12-01",
-          "priceSource": null,
-          "verificationStatus": "unverified",
-          "reviewNote": "品項名稱來自公開平台線索；原參考價已移至內部研究區，待實地核對店內菜單與售價。"
+          "source": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）",
+          "lastVerifiedAt": "2026-12-19",
+          "priceSource": "official_store_menu",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "lamorning-pasta",
@@ -775,8 +796,8 @@
         }
       ],
       "menuPhotos": [],
-      "lastVerifiedAt": "2026-12-01",
-      "sourceNote": "下列品項名稱來自公開資料線索，僅供餐點類型參考；依店內實價政策不顯示外送平台或過期價格，實際店內品項與售價待實地拍攝菜單核對。"
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "晨間廚房雲彰嘉版，2026-11-24 起適用，依分店供應。未標價餐名供參考。"
     },
     "groupDiningSuitable": null,
     "groupDining": {
@@ -816,6 +837,12 @@
           "type": "delivery_platform",
           "checkedAt": "2026-12-01",
           "usageNote": "查證外送參考品項與價格（非店內實價）及營業時段。"
+        },
+        {
+          "label": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）",
+          "url": "https://www.mk2000.com.tw/load_page/get_menu_area_page/3",
+          "type": "official",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -831,10 +858,9 @@
           "note": "現場與外送時段差 30 分鐘，待實地確認。"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": "2026-12-02",
-          "sourceLabel": "待實地核對店內菜單",
-          "note": "依店內實價政策不採用外送平台價格（原研究紀錄已隔離保存），待實地核對店內菜單。"
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "晨間廚房官網雲彰嘉版（2026-11-24 起，依門市供應）"
         },
         "contact": {
           "verificationStatus": "web_verified",
@@ -842,9 +868,7 @@
           "sourceLabel": "公開目錄"
         }
       },
-      "conflictNotes": [
-        "Google 商家標示每日 06:30–14:30，Uber Eats 外送時段為 07:00–14:00（週六 07:30 起），且店內實價待實地確認。"
-      ]
+      "conflictNotes": ["店面及外送時段不同。"]
     }
   },
   {
@@ -941,7 +965,52 @@
       "sourceNote": "依 Google 公開商家資訊（早安山丘 中正大學店，神農路135號）。"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "morning-hill-ccu-dish1",
+          "name": "泰式打拋豬捲餅",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "早安山丘菜單（不明，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "morning-hill-ccu-dish2",
+          "name": "花醬培根牛肉起司堡",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "早安山丘菜單（不明，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "morning-hill-ccu-dish3",
+          "name": "日式豬排起司總匯",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "早安山丘菜單（不明，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "舊版餐名供參考，供應依現場。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -973,6 +1042,12 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "早安山丘菜單（不明，歷史品項，供應待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -3363,7 +3438,65 @@
       "sourceNote": "網路既有食記為早期資料，最新營業時間待實地確認"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "haowei-noodles-dish1",
+          "name": "石鍋牛肉麵",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "haowei-noodles-dish2",
+          "name": "麻辣雞絲涼麵",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "haowei-noodles-dish3",
+          "name": "蒜香拌麵",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "haowei-noodles-dish4",
+          "name": "石鍋豬肉拌麵",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "舊版餐名供參考，供應依現場。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -3395,6 +3528,12 @@
           "publishedAt": null,
           "checkedAt": "2026-12-01",
           "usageNote": "ODbL 開放地理資料，已保留 © OpenStreetMap contributors 署名"
+        },
+        {
+          "label": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -3941,12 +4080,13 @@
       "googleMapsVerifiedAt": "2026-12-01",
       "googleMapsVerificationStatus": "query_fallback"
     },
-    "cuisineTypes": ["exotic"],
+    "cuisineTypes": ["exotic", "noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["exotic"],
+      "cuisines": ["exotic", "noodles"],
       "flavors": [],
-      "occasions": ["lunch", "dinner", "afternoon_tea", "group_dining"]
+      "occasions": ["lunch", "dinner", "afternoon_tea", "group_dining"],
+      "cuisineSubcategories": ["noodles.pasta"]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -4372,7 +4512,10 @@
       "cuisines": ["breakfast", "taiwanese_snacks"],
       "flavors": [],
       "occasions": ["breakfast", "lunch"],
-      "cuisineSubcategories": ["taiwanese_snacks.soup_dumpling"]
+      "cuisineSubcategories": [
+        "taiwanese_snacks.soup_dumpling",
+        "taiwanese_snacks.potsticker_dumpling"
+      ]
     },
     "typicalMealPrice": null,
     "pricing": null,
@@ -4427,7 +4570,65 @@
       "sourceNote": "公開商家營業時間資訊"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "123-breakfast-ccu-dish1",
+          "name": "煎餃",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "123-breakfast-ccu-dish2",
+          "name": "小籠湯包",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "123-breakfast-ccu-dish3",
+          "name": "蔥抓餅",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "123-breakfast-ccu-dish4",
+          "name": "三杯雞刈包",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "舊版餐名供參考，供應依現場。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -4467,6 +4668,12 @@
           "publishedAt": "2023-07-24",
           "checkedAt": "2026-12-01",
           "usageNote": "佐證熱門品項（煎餃、炒麵）與週二至週日 06:30–14:30 營業時段。"
+        },
+        {
+          "label": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
         }
       ],
       "fieldSources": {
@@ -4547,7 +4754,52 @@
       "sourceNote": "營業時間與聯絡電話待實地確認"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "maixiangbao-ccu-dish1",
+          "name": "千層蛋燒套餐",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "麥香堡早午餐菜單（2026-03，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "maixiangbao-ccu-dish2",
+          "name": "美式鬆餅特餐",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "麥香堡早午餐菜單（2026-03，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "maixiangbao-ccu-dish3",
+          "name": "奶油培根義大利麵",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "麥香堡早午餐菜單（2026-03，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "舊版餐名供參考，供應依現場。"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -4582,6 +4834,12 @@
         },
         {
           "label": "店內訂購單（版本日期有疑義，電話待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "麥香堡早午餐菜單（2026-03，歷史品項，供應待核）",
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
@@ -7385,6 +7643,1522 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-19",
           "sourceLabel": "榕樹下古早味香菇肉羹麵店內菜單（2026-10，網路照片 B）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-xiaochi-baitian",
+    "slug": "baitian-ccu",
+    "isMockData": false,
+    "name": "百田中西式早午餐",
+    "displayName": "百田中西式早午餐",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "xiaochi",
+    "zoneAssignment": {
+      "zoneId": "xiaochi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉大學路一段427號",
+    "coordinates": {
+      "lng": 120.4694655,
+      "lat": 23.558739
+    },
+    "contact": {
+      "phone": "05-272-4808",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%99%BE%E7%94%B0%E4%B8%AD%E8%A5%BF%E5%BC%8F%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5427%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E7%99%BE%E7%94%B0%E4%B8%AD%E8%A5%BF%E5%BC%8F%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5427%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["breakfast", "rice", "noodles"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast", "rice", "noodles"],
+      "flavors": [],
+      "occasions": [],
+      "cuisineSubcategories": ["rice.fried_rice", "noodles.dry_soup_noodle"]
+    },
+    "typicalMealPrice": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 50,
+        "max": 70,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "炒飯、厚切豬排飯或烤腿堡單點，不含加蛋飲料",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "炒飯、厚切豬排飯或烤腿堡單點，不含加蛋飲料"
+    },
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "baitian-ccu-dish1",
+          "name": "香嫩烤腿漢堡",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 55,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "baitian-ccu-dish2",
+          "name": "雙層牛肉起司漢堡",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 65,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "baitian-ccu-dish3",
+          "name": "培根蛋炒飯",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 50,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "baitian-ccu-dish4",
+          "name": "日式厚切豬排飯",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 70,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "baitian-ccu-dish5",
+          "name": "鹽水肉燥意麵",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 35,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "炒飯、厚切豬排飯或烤腿堡單點，不含加蛋飲料"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 40934409",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/13581267202",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 40934409",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "2026-03 店內菜單與稅籍同為427號，採同名店點，地圖門牌421有異",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "百田中西式早午餐菜單（2026-03，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 40934409"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "2026-03 店內菜單與稅籍同為427號，採同名店點，地圖門牌421有異"
+        },
+        "pricing": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "百田中西式早午餐菜單（2026-03，網路照片 B）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-a-steak",
+    "slug": "a-steak-ccu",
+    "isMockData": false,
+    "name": "a咖美食平價牛排",
+    "displayName": "a咖美食平價牛排",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路商圈（近神農一街，門牌待確認）",
+    "coordinates": {
+      "lng": 120.4721138,
+      "lat": 23.5566982
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF%E5%95%86%E5%9C%88%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%8C%E9%96%80%E7%89%8C%E5%BE%85%E7%A2%BA%E8%AA%8D%EF%BC%89",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF%E5%95%86%E5%9C%88%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%8C%E9%96%80%E7%89%8C%E5%BE%85%E7%A2%BA%E8%AA%8D%EF%BC%89",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["exotic"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["exotic"],
+      "flavors": [],
+      "occasions": [],
+      "cuisineSubcategories": ["exotic.western_steak"]
+    },
+    "typicalMealPrice": null,
+    "pricing": {
+      "currency": "TWD",
+      "typicalMealRange": {
+        "min": 130,
+        "max": 140,
+        "priceSource": "recent_public_in_store_ref",
+        "basis": "內用單排配飯或麵，不含雙拼與加點",
+        "updatedAt": "2026-12-19",
+        "verificationStatus": "web_verified"
+      },
+      "priceNote": "內用單排配飯或麵，不含雙拼與加點"
+    },
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "a-steak-ccu-dish1",
+          "name": "黃金炸豬排",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 130,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "a咖美食平價牛排菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "a-steak-ccu-dish2",
+          "name": "黃金炸雞排",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 130,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "a咖美食平價牛排菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "a-steak-ccu-dish3",
+          "name": "香煎豬排",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 140,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "a咖美食平價牛排菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        },
+        {
+          "id": "a-steak-ccu-dish4",
+          "name": "黃金炸魚排",
+          "category": "餐點選例",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": 130,
+          "priceSource": "recent_public_in_store_ref",
+          "source": "a咖美食平價牛排菜單（2026-11，網路照片 B）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "web_verified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "內用單排配飯或麵，不含雙拼與加點"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2022-06-02）",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9789613235",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "2026-11 內用單與 11/17 在地報導，依同名店點導航",
+          "url": "https://tag.observe.tw/article/111048511/",
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "a咖美食平價牛排菜單（2026-11，網路照片 B）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2022-06-02）"
+        },
+        "pricing": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "a咖美食平價牛排菜單（2026-11，網路照片 B）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-mooncat",
+    "slug": "mooncat-ccu",
+    "isMockData": false,
+    "name": "月亮與貓｜貓貓甜點店",
+    "displayName": "月亮與貓｜貓貓甜點店",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農二街11號",
+    "coordinates": {
+      "lng": 120.4708794,
+      "lat": 23.5566365
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%9C%88%E4%BA%AE%E8%88%87%E8%B2%93%EF%BD%9C%E8%B2%93%E8%B2%93%E7%94%9C%E9%BB%9E%E5%BA%97%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%9711%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%9C%88%E4%BA%AE%E8%88%87%E8%B2%93%EF%BD%9C%E8%B2%93%E8%B2%93%E7%94%9C%E9%BB%9E%E5%BA%97%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%9711%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["dessert"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["dessert"],
+      "flavors": [],
+      "occasions": [],
+      "cuisineSubcategories": ["dessert"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-04-02）",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/13581142901",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "甜點工作室 IG、2026-07 公開店家資訊",
+          "url": "https://www.instagram.com/cindy._.handmade/",
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-04-02）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-sake",
+    "slug": "sake-ccu",
+    "isMockData": false,
+    "name": "薩克廚房",
+    "displayName": "薩克廚房",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路93號",
+    "coordinates": {
+      "lng": 120.4715209,
+      "lat": 23.5555039
+    },
+    "contact": {
+      "phone": "05-272-0886",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%96%A9%E5%85%8B%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": "https://shop.ichefpos.com/store/6GqrZskn/information",
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%96%A9%E5%85%8B%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["exotic"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["exotic"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2022-02-05）、財政部稅籍 81612705",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9480931153",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 81612705",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "iCHEF 門市資訊",
+          "url": "https://shop.ichefpos.com/store/6GqrZskn/information",
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2022-02-05）、財政部稅籍 81612705"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "iCHEF 門市資訊"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-korean",
+    "slug": "korean-ccu",
+    "isMockData": false,
+    "name": "ㄎㄎ韓食（ㅋㅋ한식）",
+    "displayName": "ㄎㄎ韓食",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路71號",
+    "coordinates": {
+      "lng": 120.4715452,
+      "lat": 23.5550632
+    },
+    "contact": {
+      "phone": null,
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%84%8E%E3%84%8E%E9%9F%93%E9%A3%9F%EF%BC%88%E3%85%8B%E3%85%8B%ED%95%9C%EC%8B%9D%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF71%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E3%84%8E%E3%84%8E%E9%9F%93%E9%A3%9F%EF%BC%88%E3%85%8B%E3%85%8B%ED%95%9C%EC%8B%9D%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF71%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["exotic"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["exotic"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2022-02-05）",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9480931152",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "公開商家資訊與 2026-02 校園討論",
+          "url": "https://www.dcard.tw/f/ccu/p/260913325",
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2022-02-05）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-shennong",
+    "slug": "shennong-ccu",
+    "isMockData": false,
+    "name": "神農美食坊",
+    "displayName": "神農美食坊",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路85號",
+    "coordinates": {
+      "lng": 120.4715212,
+      "lat": 23.555343
+    },
+    "contact": {
+      "phone": "05-272-0030",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": {
+      "items": [
+        {
+          "id": "shennong-ccu-dish1",
+          "name": "招牌豬肉漢堡",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "神農美食坊菜單（2025-12，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "shennong-ccu-dish2",
+          "name": "鱈魚漢堡",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "神農美食坊菜單（2025-12，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        },
+        {
+          "id": "shennong-ccu-dish3",
+          "name": "卡啦雞腿漢堡",
+          "category": "歷史菜單",
+          "isSignature": false,
+          "isRecommended": false,
+          "options": [],
+          "price": null,
+          "priceSource": null,
+          "source": "神農美食坊菜單（2025-12，歷史品項，供應待核）",
+          "lastVerifiedAt": "2026-12-19",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "menuPhotos": [],
+      "lastVerifiedAt": "2026-12-19",
+      "sourceNote": "舊版餐名供參考，供應依現場。"
+    },
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2022-02-05）、財政部稅籍 40944315",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9480931148",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 40944315",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "2025-12 門市訂購單，電話預訂時間不代表營業時段",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "神農美食坊菜單（2025-12，歷史品項，供應待核）",
+          "url": null,
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2022-02-05）、財政部稅籍 40944315"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "2025-12 門市訂購單，電話預訂時間不代表營業時段"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-extended_area-veggie-house",
+    "slug": "veggie-house-ccu",
+    "isMockData": false,
+    "name": "蔬香是家",
+    "displayName": "蔬香是家",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "extended_area",
+    "zoneAssignment": {
+      "zoneId": "extended_area",
+      "method": "campus_bounds_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉三興路186號",
+    "coordinates": {
+      "lng": 120.4684357,
+      "lat": 23.5543885
+    },
+    "contact": {
+      "phone": "0965742065",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E9%A6%99%E6%98%AF%E5%AE%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E8%B7%AF186%E8%99%9F",
+      "officialUrl": "https://www.facebook.com/VeggieHouse2022",
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E9%A6%99%E6%98%AF%E5%AE%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E8%B7%AF186%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["healthy", "exotic"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["healthy", "exotic"],
+      "flavors": ["vegetarian_friendly"],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [],
+        "1": [
+          {
+            "open": "10:00",
+            "close": "14:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "10:00",
+            "close": "14:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "10:00",
+            "close": "14:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "10:00",
+            "close": "14:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "10:00",
+            "close": "14:30"
+          }
+        ],
+        "6": []
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-19",
+      "sourceNote": "OpenStreetMap 公開時段（2026-07-19）"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 92397387",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/11289991160",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 92397387",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "蔬香是家粉專",
+          "url": "https://www.facebook.com/VeggieHouse2022",
+          "type": "public_directory",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 92397387"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 公開時段（2026-07-19）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-pinwei",
+    "slug": "pinwei-ccu",
+    "isMockData": false,
+    "name": "品味香快炒",
+    "displayName": "品味香快炒",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路131號",
+    "coordinates": {
+      "lng": 120.4714689,
+      "lat": 23.5568679
+    },
+    "contact": {
+      "phone": "0985766337",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%93%81%E5%91%B3%E9%A6%99%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF131%E8%99%9F",
+      "officialUrl": "https://www.facebook.com/%E5%93%81%E5%91%B3%E9%A6%99%E5%BF%AB%E7%82%92-308555465874985/",
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%93%81%E5%91%B3%E9%A6%99%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF131%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["stir_fry"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["stir_fry"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ],
+        "1": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ],
+        "2": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ],
+        "3": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ],
+        "4": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ],
+        "5": [],
+        "6": [
+          {
+            "open": "12:00",
+            "close": "13:50"
+          },
+          {
+            "open": "17:00",
+            "close": "20:20"
+          }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-19",
+      "sourceNote": "OpenStreetMap 公開時段（2026-07-19）"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 34956236",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/9480831013",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 34956236",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 34956236"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 公開時段（2026-07-19）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-zhongchi-taro",
+    "slug": "taro-ccu",
+    "isMockData": false,
+    "name": "花圓巧芋",
+    "displayName": "花圓巧芋",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "zhongchi",
+    "zoneAssignment": {
+      "zoneId": "zhongchi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉裕農路193號",
+    "coordinates": {
+      "lng": 120.4697542,
+      "lat": 23.5581697
+    },
+    "contact": {
+      "phone": "052721778",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%8A%B1%E5%9C%93%E5%B7%A7%E8%8A%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E8%B7%AF193%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%8A%B1%E5%9C%93%E5%B7%A7%E8%8A%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E8%B7%AF193%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["dessert"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["dessert"],
+      "flavors": [],
+      "occasions": [],
+      "cuisineSubcategories": ["dessert"]
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "1": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ],
+        "6": [
+          {
+            "open": "17:00",
+            "close": "23:59"
+          }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-19",
+      "sourceNote": "OpenStreetMap 公開時段（2026-07-19）"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 25775000",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/4393601020",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 25775000",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-07-19）、財政部稅籍 25775000"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 公開時段（2026-07-19）"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-yang",
+    "slug": "yang-ccu",
+    "isMockData": false,
+    "name": "楊家豆漿",
+    "displayName": "楊家豆漿",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉神農路147號",
+    "coordinates": {
+      "lng": 120.4714591,
+      "lat": 23.5572357
+    },
+    "contact": {
+      "phone": "052722258",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A5%8A%E5%AE%B6%E8%B1%86%E6%BC%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF147%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A5%8A%E5%AE%B6%E8%B1%86%E6%BC%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF147%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["breakfast"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "unknown",
+      "regular": null,
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": null,
+      "sourceNote": "尚無完整每週時段"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 94282755",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/13581101201",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 94282755",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 94282755"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap"
+        }
+      },
+      "conflictNotes": []
+    }
+  },
+  {
+    "id": "ccu-dachi-igabi",
+    "slug": "igabi-ccu",
+    "isMockData": false,
+    "name": "i嘎嗶複合式餐廳",
+    "displayName": "i嘎嗶複合式餐廳",
+    "aliases": [],
+    "operatingStatus": "open",
+    "zone": "dachi",
+    "zoneAssignment": {
+      "zoneId": "dachi",
+      "method": "geometry_match",
+      "status": "verified",
+      "overrideReason": null,
+      "verifiedAt": "2026-12-19"
+    },
+    "address": "嘉義縣民雄鄉裕農一街5號",
+    "coordinates": {
+      "lng": 120.4712138,
+      "lat": 23.5572464
+    },
+    "contact": {
+      "phone": "052723659",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F",
+      "officialUrl": null,
+      "orderingUrl": null,
+      "googlePlaceId": null,
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F",
+      "googleMapsVerifiedAt": "2026-12-19",
+      "googleMapsVerificationStatus": "query_fallback"
+    },
+    "cuisineTypes": ["breakfast", "beverages"],
+    "featureTags": [],
+    "tags": {
+      "cuisines": ["breakfast", "beverages"],
+      "flavors": [],
+      "occasions": []
+    },
+    "typicalMealPrice": null,
+    "pricing": null,
+    "hoursSummary": null,
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "10:00",
+            "close": "22:00"
+          }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "temporaryClosure": null,
+      "seasonalNote": null,
+      "verifiedAt": "2026-12-19",
+      "sourceNote": "OpenStreetMap 公開時段（2026-04-02）"
+    },
+    "signatureDishes": [],
+    "menu": null,
+    "groupDiningSuitable": null,
+    "groupDining": {
+      "status": "unknown",
+      "hint": null,
+      "source": null
+    },
+    "servesLateNight": false,
+    "travelSummary": null,
+    "transport": null,
+    "photos": [],
+    "provenance": {
+      "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 40923579",
+      "verificationStatus": "web_verified",
+      "lastVerifiedAt": "2026-12-19",
+      "fetchedAt": "2026-12-19",
+      "sources": [
+        {
+          "label": "© OpenStreetMap contributors · ODbL",
+          "url": "https://www.openstreetmap.org/node/5209859933",
+          "type": "osm",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "label": "財政部稅籍 40923579",
+          "url": "https://data.gov.tw/dataset/9400",
+          "type": "government_registry",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "fieldSources": {
+        "address": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap（店點 2026-04-02）、財政部稅籍 40923579"
+        },
+        "contact": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap"
+        },
+        "openingHours": {
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "OpenStreetMap 公開時段（2026-04-02）"
         }
       },
       "conflictNotes": []

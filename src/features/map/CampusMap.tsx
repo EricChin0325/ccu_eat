@@ -826,7 +826,29 @@ export function CampusMap({
       const features = map.queryRenderedFeatures(bbox, {
         layers: activeLayers,
       });
-      const feature = features[0];
+      // Nearby pins overlap. Resolve hits in screen space at the centre of
+      // the tappable body, keeping the rendered label as a fallback.
+      let feature = features[0];
+      let closest = Infinity;
+      for (const hit of features) {
+        if (
+          hit.layer.id !== RESTAURANTS_PIN_LAYER_ID &&
+          hit.layer.id !== RESTAURANTS_SELECTED_PIN_LAYER_ID
+        )
+          continue;
+        const store = restaurantsRef.current.find((item) => item.id === hit.properties?.id);
+        if (!store) continue;
+        const anchor = map.project([store.coordinates.lng, store.coordinates.lat]);
+        const bodyOffset = hit.layer.id === RESTAURANTS_SELECTED_PIN_LAYER_ID ? 20 : 14;
+        const distance = Math.hypot(
+          event.point.x - anchor.x,
+          event.point.y - anchor.y + bodyOffset,
+        );
+        if (distance < closest) {
+          closest = distance;
+          feature = hit;
+        }
+      }
       const id = feature?.properties?.id;
       if (typeof id === 'string' && id.length > 0) {
         onSelectRef.current(id, 'map');

@@ -118,10 +118,14 @@ describe('RestaurantDetailPage', () => {
     expect(screen.getByTestId('detail-price-unknown')).toHaveTextContent('店內價格待更新');
     expect(screen.queryByTestId('detail-phone-link')).not.toBeInTheDocument();
     expect(screen.getByTestId('detail-contact-empty')).toBeInTheDocument();
-    expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('美式鬆餅特餐');
     expect(screen.getByTestId('restaurant-detail-page')).not.toHaveTextContent('$0');
   });
 
+  it('keeps missing menus explicit', () => {
+    renderDetailAt('/restaurant/mooncat-ccu', new Date());
+    expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
+  });
   it('renders cross-midnight late-night restaurant (財哥鹹酥雞) as open at 01:15 on Monday early morning with doorplate/contact conflict badges', () => {
     // 2026-11-30 is Monday 01:15 -> Sunday 18:00–02:00 is still open!
     renderDetailAt('/restaurant/caige-fried-chicken', new Date('2026-11-30T01:15:00+08:00'));

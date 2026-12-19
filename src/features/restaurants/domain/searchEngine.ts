@@ -18,6 +18,7 @@ import {
 import { evaluateOpeningStatus } from './openingHours';
 import {
   compareRestaurantsByPublicPrice,
+  isPublicMenuItemPrice,
   getPublicMealRange,
   matchesPublicBudgetFilter,
 } from './pricePolicy';
@@ -236,6 +237,14 @@ export function getRestaurantSearchableTokens(
   now: Date = new Date(),
 ): string[] {
   const tokens: string[] = [...getRestaurantSearchableNames(restaurant)];
+  for (const item of restaurant.menu?.items ?? []) {
+    if (
+      (item.verificationStatus === 'web_verified' ||
+        item.verificationStatus === 'field_verified') &&
+      isPublicMenuItemPrice(item)
+    )
+      tokens.push(item.name);
+  }
 
   const restCuisines = new Set<string>(
     restaurant.tags && restaurant.tags.cuisines.length > 0

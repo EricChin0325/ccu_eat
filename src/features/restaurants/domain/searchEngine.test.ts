@@ -224,11 +224,15 @@ describe('searchEngine — Task 003 pure domain rules', () => {
     });
 
     it('hides 0-restaurant subcategories by default and automatically reveals them once real store associations appear', () => {
-      // Production dataset currently has 0 stores with rice/noodles subcategories, while cafe_dessert reuses cafe/dessert
       const prodTaxonomy = computeAvailableCuisineTaxonomy(PRODUCTION_RESTAURANTS);
       expect(prodTaxonomy).toHaveLength(11);
       const riceProd = prodTaxonomy.find((p) => p.id === 'rice')!;
-      expect(riceProd.availableSubcategories).toHaveLength(0);
+      expect(riceProd.availableSubcategories.map((s) => s.id)).toEqual(['rice.fried_rice']);
+      expect(
+        computeAvailableCuisineTaxonomy(
+          PRODUCTION_RESTAURANTS.filter((r) => r.id !== 'ccu-xiaochi-baitian'),
+        ).find((p) => p.id === 'rice')!.availableSubcategories,
+      ).toHaveLength(0);
 
       // Once fixture data has rice.fried_rice & noodles.beef_noodle, they surface automatically!
       const fxTaxonomy = computeAvailableCuisineTaxonomy(fixtureList);
@@ -248,7 +252,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       ]);
       expect(
         keptSelected.find((p) => p.id === 'rice')!.availableSubcategories.map((s) => s.id),
-      ).toEqual(['rice.curry_rice']);
+      ).toEqual(['rice.fried_rice', 'rice.curry_rice']);
     });
   });
 

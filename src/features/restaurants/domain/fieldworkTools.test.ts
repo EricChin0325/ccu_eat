@@ -251,6 +251,12 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
       );
       expect(Boolean(r.tags?.cuisineSubcategories?.length)).toBe(
         [
+          '晨間廚房',
+          '三米藍',
+          '百田中西式早午餐',
+          'a咖美食平價牛排',
+          '月亮與貓｜貓貓甜點店',
+          '花圓巧芋',
           '八方雲集',
           '豪緯麵食館',
           '123活力早餐屋',
@@ -340,7 +346,7 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
       }),
     ).toBe(false);
 
-    // Legacy proposal helper & 49-store coverage still consistent
+    // Legacy proposal helper & 55-store coverage still consistent
     const { restaurants, candidatesFile } = loadIsolatedLiveData();
     expect(HIERARCHICAL_CUISINE_PARENTS).toHaveLength(11);
     expect(HIERARCHICAL_CUISINE_CHILDREN).toHaveLength(11);
@@ -439,7 +445,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(plan.errors.some((e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED')).toBe(true);
   });
 
-  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 15 公開網路資料查證, 2 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
+  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 23 公開網路資料查證, 5 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
     const { restaurants, candidatesFile } = loadIsolatedLiveData();
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
 
@@ -453,9 +459,9 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       FIELDWORK_SHEET_NAMES.MENU_PHOTOS,
       FIELDWORK_SHEET_NAMES.PROGRESS,
     ]);
-    expect(built.stats.productionCount).toBe(17);
-    expect(built.stats.candidateCount).toBe(32);
-    expect(built.stats.totalRestaurants).toBe(49);
+    expect(built.stats.productionCount).toBe(28);
+    expect(built.stats.candidateCount).toBe(27);
+    expect(built.stats.totalRestaurants).toBe(55);
     expect(built.stats.officialTagCount).toBe(46);
     expect(built.stats.coreNonCuisineTagCount).toBe(10);
     expect(built.stats.approvedSubcategoryCount).toBe(15);
@@ -473,7 +479,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     // Zero prefilled delivery prices
     const minCol = findCol(s1, '一般一餐消費下限');
     const maxCol = findCol(s1, '一般一餐消費上限');
-    for (let r = 3; r < 3 + 49; r += 1) {
+    for (let r = 3; r < 3 + 55; r += 1) {
       expect(extractExcelCellText(s1.getRow(r).getCell(minCol).value)).toBe(
         String(restaurants[r - 3]?.pricing?.typicalMealRange?.min ?? ''),
       );
@@ -482,11 +488,11 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
 
-    // Section 4 Check: 0 / 17 production stores marked 已人工確認; 15 公開網路資料查證（待實地確認）; 2 待實地確認!
+    // Section 4 Check: 0 / 28 production stores marked 已人工確認; 23 公開網路資料查證（待實地確認）; 5 待實地確認!
     const confirmCol = findCol(s2, '料理分類確認狀態');
     const confirmedSubCol = findCol(s2, '人工確認細分類（選填，可多選）');
     const statusCounts: Record<string, number> = {};
-    for (let r = 3; r < 3 + 17; r += 1) {
+    for (let r = 3; r < 3 + 28; r += 1) {
       const st = extractExcelCellText(s2.getRow(r).getCell(confirmCol).value);
       statusCounts[st] = (statusCounts[st] ?? 0) + 1;
       // Export exactly the reviewed subcategories.
@@ -495,7 +501,13 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
           {
             1: '鍋貼／水餃',
             6: '牛肉麵、乾麵／湯麵',
-            11: '湯包',
+            2: '鍋燒麵',
+            9: '義大利麵',
+            11: '湯包、鍋貼／水餃',
+            17: '炒飯、乾麵／湯麵',
+            18: '西式排餐／牛排',
+            19: '甜點',
+            25: '甜點',
             13: '咖啡廳',
             14: '牛肉麵',
             16: '乾麵／湯麵',
@@ -504,8 +516,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
     expect(statusCounts['已人工確認'] ?? 0).toBe(0);
-    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(15);
-    expect(statusCounts['待實地確認']).toBe(2);
+    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(23);
+    expect(statusCounts['待實地確認']).toBe(5);
 
     // 02_餐廳特色 keeps 10 core features & zero rejected columns
     const s2Headers: string[] = [];
@@ -518,7 +530,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(s2Headers.some((h) => h.includes('有冷氣') || h.includes('LINE Pay'))).toBe(false);
 
     // Cross-sheet formula dropdowns intact on blank rows & 04_菜單與照片
-    const blankRowInS2 = 3 + 49;
+    const blankRowInS2 = 3 + 55;
     const s2NameCol = findCol(s2, '餐廳名稱');
     expect(s2.getRow(blankRowInS2).getCell(s2NameCol).protection?.locked).toBe(false);
     expect(s2.getRow(blankRowInS2).getCell(s2NameCol).dataValidation?.formulae?.[0]).toContain(
@@ -543,8 +555,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       if (st === '暫緩啟用（未核准・不可直接套用）') deferredCount += 1;
       if (st === '已駁回（封存紀錄・不納入調查）') rejectedArchivedCount += 1;
     }
-    expect(approvedSubCount).toBe(9);
-    expect(assigned).toBe(4);
+    expect(approvedSubCount).toBe(5);
+    expect(assigned).toBe(8);
     expect(reusedSubCount).toBe(2);
     expect(deferredCount).toBe(3);
     expect(rejectedArchivedCount).toBe(16);

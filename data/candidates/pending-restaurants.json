@@ -71,32 +71,6 @@
       "reasonNotPublished": "地址與營業狀態跨來源衝突，需實地確認目前實際攤位位置與營業狀態。"
     },
     {
-      "candidateId": "cand-xiaochi-bd3552ad",
-      "name": "百田中西式早午餐",
-      "candidateZone": "xiaochi",
-      "status": "pending_field_check",
-      "knownInfo": {
-        "addressHint": "嘉義縣民雄鄉三興村大學路一段427號（OSM [120.46947, 23.55874]）",
-        "phone": "05-272-4808",
-        "hoursHint": null,
-        "sourceHint": "OSM、門市菜單電話（2026-12-19 網路核對）"
-      },
-      "reasonNotPublished": "菜單與稅籍427號，OSM標421號，須核入口。"
-    },
-    {
-      "candidateId": "cand-dachi-2ea381c6",
-      "name": "月亮與貓｜貓貓甜點店",
-      "candidateZone": "dachi",
-      "status": "pending_field_check",
-      "knownInfo": {
-        "addressHint": "神農二街巷弄（OSM [120.47088, 23.55664]）",
-        "phone": null,
-        "hoursHint": null,
-        "sourceHint": "woowa 寵物友善地圖（2026-07 仍有近期公開評論，招牌提及抹茶巴斯克）"
-      },
-      "reasonNotPublished": "已確認 2026 年仍活躍營業，但尚缺確實門牌、電話與完整營業時間。"
-    },
-    {
       "candidateId": "cand-on-campus-b81c8da0",
       "name": "中正大學湖畔咖啡（Poco A Poco）",
       "candidateZone": "on_campus",
@@ -164,33 +138,6 @@
       "reasonNotPublished": "第二輪新發掘之大吃早午餐候選，待實地定位精確座標、確認公休日與菜單價格。"
     },
     {
-      "candidateId": "cand-dachi-5e374751",
-      "name": "薩克廚房",
-      "candidateZone": "dachi",
-      "status": "ready_for_batch_2",
-      "knownInfo": {
-        "addressHint": "嘉義縣民雄鄉三興村神農路93號",
-        "phone": "05-272-0886",
-        "hoursHint": "週一／四／日 11:30–14:00、17:30–20:00；週二 17:30–20:00；週三 12:00–14:00、17:30–20:00；週五六公休",
-        "orderingUrl": "https://shop.ichefpos.com/store/6GqrZskn/information",
-        "sourceHint": "iCHEF 雲端餐廳與 Google 公開商家資訊"
-      },
-      "reasonNotPublished": "第二輪新發掘之大吃簡餐／異國料理候選，待實地確認座標與最新價目表。"
-    },
-    {
-      "candidateId": "cand-dachi-68a5cb01",
-      "name": "ㄎㄎ韓食（ㅋㅋ한식）",
-      "candidateZone": "dachi",
-      "status": "pending_field_check",
-      "knownInfo": {
-        "addressHint": "嘉義縣民雄鄉三興村神農路71號",
-        "phone": "05-272-2729",
-        "hoursHint": "週一至週四、週日 11:00–14:00、17:00–20:00；週五六公休",
-        "sourceHint": "Google 公開商家資訊與 Uber Eats 歷史頁（外送已下架但門市仍標示營業）"
-      },
-      "reasonNotPublished": "Uber Eats 頁面顯示已停止外送接單，需實地確認神農路71號門市現況、精確座標與菜單價格。"
-    },
-    {
       "candidateId": "cand-dachi-69b7f394",
       "name": "丼飽處 × 味自慢",
       "candidateZone": "dachi",
@@ -255,19 +202,6 @@
         "sourceHint": "Google 公開商家資訊"
       },
       "reasonNotPublished": "與神農路135號日間店家共用門牌，需實地確認夜間攤位位置與菜單價格。"
-    },
-    {
-      "candidateId": "cand-dachi-4b5bbe47",
-      "name": "a咖美食平價牛排",
-      "candidateZone": "dachi",
-      "status": "pending_coordinates",
-      "knownInfo": {
-        "addressHint": "嘉義縣民雄鄉神農路（自由時報 2026-11-17 報導，缺確實門牌號碼）",
-        "phone": "05-272-0125",
-        "hoursHint": "週日至週五 16:30–22:00；週六公休",
-        "sourceHint": "自由時報 2026-11-17 報導與 Google 公開商家資訊（報導提及之價位線索已存於內部研究區，待實地核對）"
-      },
-      "reasonNotPublished": "近期媒體報導確認仍在營業，但缺乏確實神農路門牌與精確座標，待實地補齊。"
     },
     {
       "candidateId": "cand-dachi-65aefddc",

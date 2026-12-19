@@ -44,7 +44,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
   const dormOrigin = landmarks.find((l) => l.id === 'landmark-ccu-undergrad-dorm')!.coordinates;
   const minxiongOrigin = landmarks.find((l) => l.id === 'landmark-minxiong-station')!.coordinates;
 
-  it('reaches all 17 formal restaurants via walking from gate, library, dorms, and Minxiong Station with roadDistance >= straightLine', () => {
+  it('reaches all 28 formal restaurants via walking from gate, library, dorms, and Minxiong Station with roadDistance >= straightLine', () => {
     for (const [label, origin] of [
       ['gate', gateOrigin],
       ['library', libraryOrigin],
@@ -71,7 +71,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
     }
   });
 
-  it('enforces e-bike dismount speed on campus pedestrian/brick paths and reaches all 17 formal restaurants', () => {
+  it('enforces e-bike dismount speed on campus pedestrian/brick paths and reaches all 28 formal restaurants', () => {
     const libraryWalk = computeTravelEstimatesWithGraph(
       graph,
       libraryOrigin,
@@ -125,7 +125,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
       }
     }
 
-    // 2. Inside -> Outside & 4. Inside -> Inside (Library -> all 17)
+    // 2. Inside -> Outside & 4. Inside -> Inside (Library -> all 28)
     const libScooterAuto = computeTravelEstimatesWithGraph(
       graph,
       libraryOrigin,
@@ -1093,10 +1093,10 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     expect(summary.isEstimatedOrFallback).toBe(true);
   });
 
-  it('6.2 verifies full 357-combination matrix (7 landmarks × 3 modes × 17 formal restaurants) with zero sub-straight-line anomalies', () => {
+  it('6.2 verifies full 588-combination matrix (7 landmarks × 3 modes × 28 formal restaurants) with zero sub-straight-line anomalies', () => {
     const realData = loadRealCompiledGraph();
     expect(landmarks).toHaveLength(7);
-    expect(restaurants).toHaveLength(17);
+    expect(restaurants).toHaveLength(28);
 
     const targetList = restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates }));
     let verifiedPairs = 0;
@@ -1123,7 +1123,7 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
         }
       }
     }
-    expect(verifiedPairs).toBe(357);
+    expect(verifiedPairs).toBe(588);
   });
 
   describe('Task 004 Rev 4 — Gate Scooter Parking Semantics & E-bike Walk-to-Vehicle Origin Reliability', () => {
