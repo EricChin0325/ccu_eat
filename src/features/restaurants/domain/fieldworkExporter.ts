@@ -1511,8 +1511,8 @@ export function buildFieldworkWorkbook(
               : p.licenseStatus === 'cc_licensed'
                 ? '創用CC授權（可用）'
                 : '待確認授權（暫不可公開）',
-        needsAiOcr: p.type === 'menu' ? '是' : '否',
-        ocrReviewStatus: p.type === 'menu' ? '待辨識' : '不需辨識',
+        needsAiOcr: '否',
+        ocrReviewStatus: '不需辨識',
         dishName: '',
         dishPrice: '',
         dishOptions: '',

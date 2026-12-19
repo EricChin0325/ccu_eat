@@ -329,7 +329,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     const walkingKey = buildTravelConditionKey(snap.origin, 'walking', 'auto_nearest_reference');
     expect(snap.conditionKey).toBe(walkingKey);
     expect(snap.estimatesConditionKey).toBe(walkingKey);
-    expect(Object.keys(getMatchingTravelEstimates(snap)).length).toBe(28);
+    expect(Object.keys(getMatchingTravelEstimates(snap)).length).toBe(35);
 
     // Resolve warm graph for walking/gate
     const walkingGraphResult = computeFallbackTravelEstimates(
@@ -407,7 +407,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     expect(snap.isCalculating).toBe(false);
     expect(snap.estimatesConditionKey).toBe(finalKey);
     const matching = getMatchingTravelEstimates(snap);
-    expect(Object.keys(matching)).toHaveLength(28);
+    expect(Object.keys(matching)).toHaveLength(35);
     expect(matching[dataset.restaurants[0]!.id]?.conditionKey).toBe(finalKey);
   });
 

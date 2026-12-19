@@ -67,6 +67,7 @@ export const FIELDWORK_PRICE_SOURCE_OPTIONS = [
   '官方門市菜單',
   '官方自取同價菜單',
   '近期公開店內參考',
+  '團隊整理參考價',
   '已查證店內實價',
 ] as const;
 

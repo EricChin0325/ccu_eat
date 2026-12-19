@@ -1,3 +1,4 @@
+import { getHomeViewSnapshot } from '@/features/map/homeViewState';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
@@ -38,6 +39,7 @@ import {
   useTravelSession,
 } from '@/features/routing/travelSessionStore';
 import {
+  formatRestaurantPrice,
   formatPriceRange,
   getEffectiveMealRange,
   getRestaurantBySlug,
@@ -335,7 +337,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 </div>
               ) : (
                 <div className="mt-2.5" data-testid="detail-price-unknown">
-                  <p className="text-sm font-medium text-ink">店內價格待更新</p>
+                  <p className="text-sm font-medium text-ink">
+                    {formatRestaurantPrice(restaurant)}
+                  </p>
                 </div>
               )}
             </Card>
@@ -343,7 +347,11 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
             {/* Sections D & E: Signature Dishes + Structured Menu & Zoomable Menu Photos */}
             <MenuSection
               menu={restaurant.menu}
-              signatureDishes={restaurant.signatureDishes}
+              query={getHomeViewSnapshot().searchState.query}
+              link={
+                restaurant.contact.orderingUrl ??
+                (restaurant.slug === 'simple-fit-ccu' ? restaurant.contact.officialUrl : null)
+              }
               onOpenPhoto={setActivePhoto}
             />
 
@@ -825,7 +833,11 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
         </div>
       </main>
 
-      <MenuPhotoLightbox photo={activePhoto} onClose={() => setActivePhoto(null)} />
+      <MenuPhotoLightbox
+        gallery={restaurant.menu?.menuPhotos ?? []}
+        photo={activePhoto}
+        onClose={() => setActivePhoto(null)}
+      />
     </div>
   );
 }

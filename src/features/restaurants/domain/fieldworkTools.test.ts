@@ -246,27 +246,46 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
 
     // Approving definitions MUST NOT auto-assign ANY new feature or cuisine subcategory to ANY production restaurant!
     for (const r of restaurants) {
-      expect(r.tags?.features ?? []).toEqual(
-        r.id === 'ccu-xiaochi-honest-pot' ? ['free_rice_refill', 'free_drink'] : [],
-      );
+      const expected: Record<string, string[]> = {
+        'ccu-xiaochi-honest-pot': ['free_rice_refill', 'free_drink'],
+        'ccu-dachi-a-steak': [
+          'large_portion',
+          'free_rice_refill',
+          'free_noodle_refill',
+          'free_soup_refill',
+          'free_drink',
+        ],
+        'ccu-dachi-korean': ['large_portion', 'free_rice_refill', 'free_soup_refill', 'free_drink'],
+        'ccu-dachi-don': ['free_soup_refill', 'free_drink', 'large_portion'],
+        'ccu-dachi-med': ['free_drink'],
+        'ccu-dachi-hydra': ['large_portion'],
+        'ccu-dachi-simple-fit': ['free_rice_refill'],
+        'ccu-dachi-six': ['free_drink', 'free_soup_refill'],
+      };
+      expect(r.tags?.features ?? []).toEqual(expected[r.id] ?? []);
       expect(Boolean(r.tags?.cuisineSubcategories?.length)).toBe(
         [
-          '晨間廚房',
-          '三米藍',
-          '百田中西式早午餐',
-          'a咖美食平價牛排',
-          '月亮與貓｜貓貓甜點店',
-          '花圓巧芋',
           '八方雲集',
+          '晨間廚房',
           '豪緯麵食館',
+          '三米藍',
           '123活力早餐屋',
           '路易莎咖啡',
           '中正大四喜牛肉麵',
           '榕樹下古早味香菇肉羹麵',
+          '百田中西式早午餐',
+          'a咖美食平價牛排',
+          '薩克廚房',
+          '花圓巧芋',
+          '豪記滷味（小吃）',
+          '湖畔咖啡',
+          '丼飽處 × 味自慢',
+          '地中海美食',
+          '傻師傅湯包（神農店）',
+          '六妹的店（炒飯炒麵專賣）',
         ].includes(r.displayName ?? ''),
       );
     }
-
     // Previously rejected & dynamic conflicts detected cleanly
     expect(checkTagSemanticConflict('有冷氣').kind).toBe('previously_rejected');
     expect(checkTagSemanticConflict('LINE Pay').kind).toBe('previously_rejected');
@@ -445,7 +464,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(plan.errors.some((e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED')).toBe(true);
   });
 
-  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 23 公開網路資料查證, 5 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
+  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 26 公開網路資料查證, 9 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
     const { restaurants, candidatesFile } = loadIsolatedLiveData();
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
 
@@ -459,8 +478,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       FIELDWORK_SHEET_NAMES.MENU_PHOTOS,
       FIELDWORK_SHEET_NAMES.PROGRESS,
     ]);
-    expect(built.stats.productionCount).toBe(28);
-    expect(built.stats.candidateCount).toBe(27);
+    expect(built.stats.productionCount).toBe(35);
+    expect(built.stats.candidateCount).toBe(20);
     expect(built.stats.totalRestaurants).toBe(55);
     expect(built.stats.officialTagCount).toBe(46);
     expect(built.stats.coreNonCuisineTagCount).toBe(10);
@@ -488,11 +507,11 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
 
-    // Section 4 Check: 0 / 28 production stores marked 已人工確認; 23 公開網路資料查證（待實地確認）; 5 待實地確認!
+    // Section 4 Check: 0 / 35 production stores marked 已人工確認; 26 公開網路資料查證（待實地確認）; 9 待實地確認!
     const confirmCol = findCol(s2, '料理分類確認狀態');
     const confirmedSubCol = findCol(s2, '人工確認細分類（選填，可多選）');
     const statusCounts: Record<string, number> = {};
-    for (let r = 3; r < 3 + 28; r += 1) {
+    for (let r = 3; r < 3 + 35; r += 1) {
       const st = extractExcelCellText(s2.getRow(r).getCell(confirmCol).value);
       statusCounts[st] = (statusCounts[st] ?? 0) + 1;
       // Export exactly the reviewed subcategories.
@@ -506,8 +525,14 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
             11: '湯包、鍋貼／水餃',
             17: '炒飯、乾麵／湯麵',
             18: '西式排餐／牛排',
-            19: '甜點',
-            25: '甜點',
+            19: '義大利麵',
+            27: '滷味',
+            28: '咖啡廳',
+            29: '丼飯／蓋飯、咖哩飯',
+            30: '炒飯',
+            31: '湯包',
+            34: '炒飯、炒麵',
+            24: '甜點',
             13: '咖啡廳',
             14: '牛肉麵',
             16: '乾麵／湯麵',
@@ -516,8 +541,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
     expect(statusCounts['已人工確認'] ?? 0).toBe(0);
-    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(23);
-    expect(statusCounts['待實地確認']).toBe(5);
+    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(26);
+    expect(statusCounts['待實地確認']).toBe(9);
 
     // 02_餐廳特色 keeps 10 core features & zero rejected columns
     const s2Headers: string[] = [];
@@ -555,8 +580,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       if (st === '暫緩啟用（未核准・不可直接套用）') deferredCount += 1;
       if (st === '已駁回（封存紀錄・不納入調查）') rejectedArchivedCount += 1;
     }
-    expect(approvedSubCount).toBe(5);
-    expect(assigned).toBe(8);
+    expect(approvedSubCount).toBe(1);
+    expect(assigned).toBe(12);
     expect(reusedSubCount).toBe(2);
     expect(deferredCount).toBe(3);
     expect(rejectedArchivedCount).toBe(16);
@@ -631,7 +656,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
 
     // (f) 04_菜單與照片: register authorized menu photo for 食凡 AND for the BRAND-NEW store `示範實地新發現麵攤`!
     const s4 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.MENU_PHOTOS)!;
-    const pRow = s4.getRow(4);
+    const pRow = s4.getRow(s4.rowCount + 1);
     pRow.getCell(findCol(s4, '餐廳名稱')).value = '食凡（起點店）';
     pRow.getCell(findCol(s4, '照片類型')).value = '菜單';
     pRow.getCell(findCol(s4, '照片檔名')).value = '食凡_菜單_20261203_01.jpg';
@@ -643,7 +668,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     pRow.getCell(findCol(s4, '餐點名稱（選填）')).value = '嫩煎舒肥雞餐盒';
     pRow.getCell(findCol(s4, '店內單品價格（選填）')).value = 135;
 
-    const pNewRow = s4.getRow(5);
+    const pNewRow = s4.getRow(s4.rowCount + 1);
     pNewRow.getCell(findCol(s4, '餐廳名稱')).value = '示範實地新發現麵攤';
     pNewRow.getCell(findCol(s4, '照片類型')).value = '菜單';
     pNewRow.getCell(findCol(s4, '照片檔名')).value = '示範實地新發現麵攤_菜單_20261203_01.jpg';
@@ -851,7 +876,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     fRow.getCell(findCol(s2, '[用餐時段] 非正餐時段')).value = '待確認';
 
     const s4 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.MENU_PHOTOS)!;
-    const pRow = s4.getRow(4);
+    const pRow = s4.getRow(s4.rowCount + 1);
     pRow.getCell(findCol(s4, '餐廳名稱')).value = '食凡（起點店）';
     pRow.getCell(findCol(s4, '照片類型')).value = '菜單';
     pRow.getCell(findCol(s4, '照片檔名')).value = '網抓圖片.jpg';
@@ -876,7 +901,9 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(res.warnings.some((w) => w.code === 'DISH_SOURCE_REVIEW')).toBe(true);
     expect(chiv.menu?.items.some((x) => x.name === '網路未核餐盒')).toBe(false);
     expect(chiv.photos).toHaveLength(0);
-    expect(chiv.menu?.menuPhotos ?? []).toHaveLength(0);
+    expect(chiv.menu?.menuPhotos ?? []).toEqual(
+      restaurants.find((r) => r.id === chiv.id)?.menu?.menuPhotos,
+    );
   });
 
   it('7. blocks deferred 便當 subcategory everywhere, reuses exact cafe/dessert IDs without duplication, and prevents same-name misassignment across sheets 02 & 04', async () => {
@@ -949,7 +976,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     extraFeatRow.getCell(findCol(s2d, '[學生需求] 免費加飯')).value = '有';
 
     const s4d = wbDup.getWorksheet(FIELDWORK_SHEET_NAMES.MENU_PHOTOS)!;
-    const photoRow = s4d.getRow(4);
+    const photoRow = s4d.getRow(s4d.rowCount + 1);
     photoRow.getCell(findCol(s4d, '餐廳名稱')).value = '同名測試小館';
     photoRow.getCell(findCol(s4d, '照片類型')).value = '菜單';
     photoRow.getCell(findCol(s4d, '照片檔名')).value = '同名測試小館_菜單_20261203_01.jpg';

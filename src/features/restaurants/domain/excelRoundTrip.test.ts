@@ -438,6 +438,8 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
         row.getCell(findColumnIndex(s03, 'isClosed')).value = 'N';
         row.getCell(findColumnIndex(s03, 'slot1Open')).value = '17:30';
         row.getCell(findColumnIndex(s03, 'slot1Close')).value = '01:00';
+        row.getCell(findColumnIndex(s03, 'slot2Open')).value = null;
+        row.getCell(findColumnIndex(s03, 'slot2Close')).value = null;
       }
     }
 

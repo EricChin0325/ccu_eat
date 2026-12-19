@@ -11,7 +11,11 @@ import {
   type RestaurantDatasetResult,
 } from './schema';
 import { formatMapRestaurantName } from '@/features/map/markerRules';
-import { getPublicMealRange, type EffectivePublicMealRange } from '../domain/pricePolicy';
+import {
+  isPublicMenuItemPrice,
+  getPublicMealRange,
+  type EffectivePublicMealRange,
+} from '../domain/pricePolicy';
 import { getCuisineLabel } from './tagDictionary';
 
 export interface RestaurantGeoJsonFeature {
@@ -193,10 +197,24 @@ export function formatPriceRange(
 }
 
 export function formatRestaurantPrice(
-  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & { isMockData?: boolean },
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & {
+    isMockData?: boolean;
+    menu?: Restaurant['menu'];
+    cuisineTypes?: Restaurant['cuisineTypes'];
+  },
   fallback = '店內價格待更新',
 ): string {
   const range = getEffectiveMealRange(restaurant);
+  if (
+    !range &&
+    restaurant.cuisineTypes?.length === 1 &&
+    restaurant.cuisineTypes[0] === 'beverages'
+  ) {
+    const cups =
+      restaurant.menu?.items.filter((i) => isPublicMenuItemPrice(i)).map((i) => i.price!) ?? [];
+    if (cups.length)
+      return '單杯 ' + formatPriceRange({ min: Math.min(...cups), max: Math.max(...cups) });
+  }
   if (!range) return fallback;
   return formatPriceRange(range, fallback);
 }

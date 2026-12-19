@@ -174,7 +174,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     expect(rec.items[0]!.restaurant.id).toBe(louisa.id);
     expect(rec.items[0]!.reasons.some((r) => r.kind === 'favorite')).toBe(true);
 
-    // Full-list personal_preference sort still shows ALL 28 stores (including closed ones) with Louisa ranked #1
+    // Full-list personal_preference sort still shows ALL 35 stores (including closed ones) with Louisa ranked #1
     const scoreById: Record<string, number> = {};
     for (const r of restaurants) {
       scoreById[r.id] = scoreRestaurantForPersonalization(
@@ -191,7 +191,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(28);
+    expect(sorted).toHaveLength(35);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
@@ -274,13 +274,17 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   expect(sorted.map((r) => r.displayName)).toEqual([
     '百田中西式早午餐',
     '榕樹下古早味香菇肉羹麵',
+    '地中海美食',
     '晨間廚房',
-    '路易莎咖啡',
+    '傻師傅湯包（神農店）',
+    '早安山丘',
+    '六妹的店（炒飯炒麵專賣）',
     '鹿初早午餐',
   ]);
   const rice = {
     ...searchState,
     selectedCoreTags: ['feature:free_rice_refill', 'feature:free_drink'],
+    query: '誠石',
   };
   const result = computeRecommendations({ allRestaurants, now, preferences, searchState: rice });
   expect(result.items.map((x) => x.restaurant.displayName)).toEqual(['誠石火鍋']);

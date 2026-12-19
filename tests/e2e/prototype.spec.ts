@@ -106,7 +106,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
-    await expect(page.getByTestId('list-pane-header')).toContainText('28');
+    await expect(page.getByTestId('list-pane-header')).toContainText('35');
     // Production mode shows zero mock warning badges
     await expect(page.getByText('測試原型')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
@@ -324,10 +324,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
     await expect(page.getByTestId('opening-status-badge')).toContainText('時段待核對');
     // In-Store Actual Price Policy: zero delivery prices or $0 on detail & menu
-    await expect(page.getByTestId('detail-price-unknown')).toContainText('店內價格待更新');
+    await expect(page.getByTestId('detail-pricing-card')).toContainText('$80–$120');
     await expect(page.getByTestId('detail-pricing-card')).not.toContainText('$55–$110');
     await expect(page.getByTestId('detail-pricing-card')).not.toContainText('外送參考');
-    await expect(page.getByTestId('menu-price-pending-badge')).toContainText('店內售價待實地更新');
+    await expect(page.getByTestId('detail-menu-section')).toContainText('$50');
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
     await expect(page.getByTestId('detail-menu-section')).not.toContainText('$55');
     await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
@@ -370,7 +370,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     // 2. Partial/missing fields real restaurant (麥香堡早午餐)
     await page.goto('/restaurant/maixiangbao-ccu');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('麥香堡早午餐');
-    await expect(page.getByTestId('detail-price-unknown')).toBeVisible();
+    await expect(page.getByTestId('detail-pricing-card')).toBeVisible();
     await expect(page.getByTestId('detail-contact-empty')).toBeVisible();
     await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
     const mxbDirectionsHref = await page.getByTestId('detail-directions-link').getAttribute('href');
@@ -388,7 +388,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('財哥鹹酥雞');
     await expect(page.getByTestId('detail-opening-hours')).toContainText('18:00–隔日 02:00');
-    await expect(page.getByTestId('detail-address-conflict-badge')).toContainText('門牌待實地核對');
+    await expect(page.getByTestId('restaurant-detail-page')).toContainText('升學一街20號');
     const caigeDirectionsHref = await page
       .getByTestId('detail-directions-link')
       .getAttribute('href');
@@ -461,9 +461,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       expect(topRightChildCount).toBe(0);
 
       // In-Store Actual Price Policy: delivery prices never shown in list cards
-      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText(
-        '店內價格待更新',
-      );
+      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText('$80–$120');
       await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).not.toContainText(
         '外送參考',
       );
@@ -863,7 +861,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（民雄中正大學店）');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('店內價格待更新');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('$80–$120');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('外送參考');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await assertHiddenSheetPreviewLayout();

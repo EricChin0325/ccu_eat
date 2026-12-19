@@ -227,10 +227,16 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       const prodTaxonomy = computeAvailableCuisineTaxonomy(PRODUCTION_RESTAURANTS);
       expect(prodTaxonomy).toHaveLength(11);
       const riceProd = prodTaxonomy.find((p) => p.id === 'rice')!;
-      expect(riceProd.availableSubcategories.map((s) => s.id)).toEqual(['rice.fried_rice']);
+      expect(riceProd.availableSubcategories.map((s) => s.id)).toEqual([
+        'rice.fried_rice',
+        'rice.donburi',
+        'rice.curry_rice',
+      ]);
       expect(
         computeAvailableCuisineTaxonomy(
-          PRODUCTION_RESTAURANTS.filter((r) => r.id !== 'ccu-xiaochi-baitian'),
+          PRODUCTION_RESTAURANTS.filter(
+            (r) => !r.tags?.cuisineSubcategories?.some((id) => id.startsWith('rice.')),
+          ),
         ).find((p) => p.id === 'rice')!.availableSubcategories,
       ).toHaveLength(0);
 
@@ -247,9 +253,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       ).toEqual(['cafe', 'dessert']);
 
       // Currently selected subcategory stays visible even if 0 stores match so user can deselect it
-      const keptSelected = computeAvailableCuisineTaxonomy(PRODUCTION_RESTAURANTS, [
-        'rice.curry_rice',
-      ]);
+      const keptSelected = computeAvailableCuisineTaxonomy(fixtureList, ['rice.curry_rice']);
       expect(
         keptSelected.find((p) => p.id === 'rice')!.availableSubcategories.map((s) => s.id),
       ).toEqual(['rice.fried_rice', 'rice.curry_rice']);
@@ -498,10 +502,13 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       expect(priceDiag.relaxPatch).toEqual({ maxBudget: null });
 
       // 2. Feature data pending (e.g. free_noodle_refill has 0 confirmed stores currently)
-      const featureDiag = classifyEmptySearchReason(PRODUCTION_RESTAURANTS, {
-        ...createDefaultSearchState(),
-        selectedCoreTags: ['feature:free_noodle_refill'],
-      });
+      const featureDiag = classifyEmptySearchReason(
+        PRODUCTION_RESTAURANTS.filter((r) => !r.tags?.features?.includes('free_noodle_refill')),
+        {
+          ...createDefaultSearchState(),
+          selectedCoreTags: ['feature:free_noodle_refill'],
+        },
+      );
       expect(featureDiag.kind).toBe('feature_data_pending');
       expect(featureDiag.relaxPatch).toEqual({ selectedCoreTags: [] });
 

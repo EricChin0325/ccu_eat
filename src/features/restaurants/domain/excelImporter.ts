@@ -704,7 +704,7 @@ export function planExcelWorkbookImport(input: {
             sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
             row: rNum,
             target: `${existing.id}.priceSource`,
-            message: `priceSource「${rawSrc}」不符店內實價政策（僅允許 field_menu_photo / merchant_provided / official_store_menu / official_pickup_verified / recent_public_in_store_ref / in_store_verified，嚴禁外送價或過期估算）`,
+            message: `priceSource「${rawSrc}」不符店內實價政策（僅允許 field_menu_photo / merchant_provided / official_store_menu / official_pickup_verified / recent_public_in_store_ref / team_reviewed / in_store_verified，嚴禁外送價或過期估算）`,
           });
         } else if (
           (pMinAct.kind === 'value' || pMaxAct.kind === 'value') &&

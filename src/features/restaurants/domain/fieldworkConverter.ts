@@ -801,7 +801,8 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         basisEdit || resolvedEdits.has('一般一餐消費下限') || resolvedEdits.has('一般一餐消費上限');
       const webMenu =
         editingPrice &&
-        (channel === 'recent_public_in_store_ref' ||
+        (channel === 'team_reviewed' ||
+          channel === 'recent_public_in_store_ref' ||
           channel === 'official_store_menu' ||
           channel === 'official_pickup_verified');
       const srcEdit = resolvedEdits.get('資料來源或照片檔名');
@@ -812,7 +813,7 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           label,
           url: null,
           type: webMenu
-            ? channel === 'recent_public_in_store_ref'
+            ? channel === 'team_reviewed' || channel === 'recent_public_in_store_ref'
               ? 'public_directory'
               : 'official'
             : 'field_visit',
@@ -2223,6 +2224,27 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const photoSource = extractExcelCellText(row.cells['照片來源']);
       const needsAiOcr = extractExcelCellText(row.cells['是否需要AI辨識菜單']) === '是';
       const ocrReviewStatus = extractExcelCellText(row.cells['辨識及人工審核狀態']) || '待辨識';
+
+      // Existing photo rows are an inventory, not new upload requests.
+      const owner = input.existingRestaurants.find((r) => r.id === explicitId);
+      const existing =
+        owner &&
+        [...owner.photos, ...(owner.menu?.menuPhotos ?? [])].find((p) => p.url === fileName);
+      if (
+        existing &&
+        owner?.name === rName &&
+        !dishName &&
+        !extractExcelCellText(row.cells['店內單品價格（選填）']) &&
+        !extractExcelCellText(row.cells['規格或加購備註（選填）']) &&
+        existing.type === zhPhotoTypeToEnum(photoTypeZh) &&
+        existing.licenseStatus === licenseEnum &&
+        (existing.capturedAt ?? null) === capturedAt &&
+        existing.source === photoSource &&
+        existing.alt === extractExcelCellText(row.cells['人工備註']) &&
+        !needsAiOcr &&
+        ocrReviewStatus === '不需辨識'
+      )
+        continue;
 
       if (fileName) {
         if (seenPhotoFilenames.has(fileName)) {

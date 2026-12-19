@@ -205,6 +205,7 @@ export const PUBLIC_PRICE_SOURCE_TYPES = [
   'official_store_menu',
   'official_pickup_verified',
   'recent_public_in_store_ref',
+  'team_reviewed',
   'in_store_verified',
 ] as const;
 
@@ -230,6 +231,7 @@ export const PRICE_SOURCE_LABELS: Record<PriceSourceType, string> = {
   official_store_menu: '官方門市菜單',
   official_pickup_verified: '官方自取同價菜單',
   recent_public_in_store_ref: '近期公開店內參考',
+  team_reviewed: '團隊整理參考價',
   in_store_verified: '已查證店內實價',
   delivery_reference: '外送平台參考（不可公開）',
   online_unverified: '未核對線上點餐（不可公開）',

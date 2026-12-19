@@ -104,7 +104,7 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         });
 
         const mapShell = page.getByTestId('campus-map-shell');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '28');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '35');
 
         // 2. Text search filters BOTH map & list in lockstep
         const searchInput = page.getByTestId('search-input');
@@ -113,10 +113,10 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '1');
         await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toBeVisible();
 
-        // Clear button restores 28 on both map & list
+        // Clear button restores 35 on both map & list
         await page.getByTestId('search-clear-btn').click();
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '28');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '28');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '35');
 
         // 3. Budget horizontal 10-TWD slider (50–300): hidden until click, opening does NOT auto-apply finite budget
         await expect(page.getByTestId('quick-budget-slider')).toHaveCount(0);
@@ -127,7 +127,7 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await expect(quickSlider).toHaveAttribute('max', '300');
         await expect(quickSlider).toHaveAttribute('step', '10');
         await expect(quickSlider).toHaveAttribute('data-unlimited', 'true');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '28');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
 
         // Real rapid back-and-forth pointer drag: thumb center, red fill bar & dollar readout stay strictly synchronized!
         const sliderBox = await quickSlider.boundingBox();
@@ -172,8 +172,8 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await quickSlider.fill('160');
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
         await expect(page.getByTestId('quick-budget-value-label')).toHaveText('$160 元以內');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '6');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '6');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '19');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '19');
 
         // Verify -10 / +10 steppers & quick tick jump ($250)
         await page.getByTestId('quick-budget-inc-btn').click();
@@ -183,11 +183,11 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await page.getByTestId('quick-budget-tick-250').click();
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$250 內');
 
-        // Click 不限預算 inside popover -> instantly resets back to 28
+        // Click 不限預算 inside popover -> instantly resets back to 35
         await page.getByTestId('quick-budget-unlimited-btn').click();
         await expect(page.getByTestId('quick-filter-budget')).toContainText('預算');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '28');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '28');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '35');
 
         // 4. Verify 免費續 (4) & 其他特色 (6) quick popovers
         await page.getByTestId('quick-filter-free-refill').click();
@@ -224,16 +224,16 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
           page.getByTestId('filter-section-other-features').locator('button'),
         ).toHaveCount(6);
 
-        // Slide budget to $180 in draft -> preview drops to 6, background map/list stays 28!
+        // Slide budget to $180 in draft -> preview drops to 19, background map/list stays 35!
         await page.getByTestId('filter-budget-slider').fill('180');
-        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('6 間');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '28');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '28');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('19 間');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '35');
 
         // Cancel discards draft & animates closed
         await page.getByTestId('filter-modal-close-btn').click();
         await expect(modal).toHaveCount(0);
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '28');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
         await expect(page.getByTestId('quick-filter-budget')).toContainText('預算');
 
         // Reopen, select 早餐／早午餐 + sort price_asc inside modal, Apply -> commits to map & list
@@ -249,7 +249,7 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
           .getAttribute('data-filtered-count');
         const filteredCount = Number(filteredCountStr);
         expect(filteredCount).toBeGreaterThan(0);
-        expect(filteredCount).toBeLessThan(28);
+        expect(filteredCount).toBeLessThan(35);
         await expect(mapShell).toHaveAttribute(
           'data-rendered-restaurant-count',
           String(filteredCount),
