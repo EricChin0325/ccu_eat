@@ -1,16 +1,17 @@
 import entries from '@data/street-listings.json';
-import { RestaurantPhotoSchema } from '../data/schema';
+import { evaluateOpeningStatus } from './openingHours';
+import { OpeningHoursSchema, RestaurantPhotoSchema } from '../data/schema';
 import { getCuisineLabel } from '../data/tagDictionary';
 import { normalizeSearchText, type RestaurantSearchState } from '../domain/searchEngine';
 
 const directory = entries.map((entry) => ({
   ...entry,
+  openingHours: OpeningHoursSchema.parse(entry.openingHours),
   photos: entry.photos.map((photo) => RestaurantPhotoSchema.parse(photo)),
   label: entry.cuisine ? getCuisineLabel(entry.cuisine) : '',
 }));
-export function streetMatches(state: RestaurantSearchState) {
+export function streetMatches(state: RestaurantSearchState, now = new Date()) {
   if (
-    state.openNowOnly ||
     state.favoritesOnly ||
     state.selectedCoreTags.length ||
     state.selectedCuisineSubcategories.length
@@ -18,6 +19,11 @@ export function streetMatches(state: RestaurantSearchState) {
     return [];
   const terms = normalizeSearchText(state.query).split(' ').filter(Boolean);
   const matches = directory.filter((shop) => {
+    if (
+      state.openNowOnly &&
+      !['open_estimated', 'closing_soon'].includes(evaluateOpeningStatus(shop, now).state)
+    )
+      return false;
     if (state.maxBudget !== null && (!shop.meal || shop.meal[1]! > state.maxBudget)) return false;
     if (
       state.selectedCuisineParents.length &&

@@ -5,7 +5,7 @@
     "road": "神農路",
     "cuisine": "beverages",
     "note": "",
-    "hours": "每日 17:00 – 02:00",
+    "hours": "每日 17:00–02:00（無公休）",
     "meal": null,
     "dishes": "蜂蜜檸檬(40元)、粉粿黑糖鮮奶(60元)",
     "link": "",
@@ -19,107 +19,70 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "果真現打真果汁（中正大學店）",
-    "alias": "",
-    "road": "",
-    "cuisine": "beverages",
-    "note": "營業狀態待確認，神農路與神農一街有不同紀錄",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "南方快炒",
-    "alias": "",
-    "road": "神農路",
-    "cuisine": "stir_fry",
-    "note": "近期營業狀態待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z26",
-        "type": "menu",
-        "url": "/menus/street-Z26.webp",
-        "alt": "南方快炒菜單 1",
-        "source": "網上｜Google 地圖 · 2024-06 · 舊版參考",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "隱客廳（Ink Hall）",
-    "alias": "",
-    "road": "神農一街",
-    "cuisine": "cafe",
-    "note": "另有裕農路舊址紀錄",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z27",
-        "type": "menu",
-        "url": "/menus/street-Z27.webp",
-        "alt": "隱客廳（Ink Hall）菜單 1",
-        "source": "網上｜隱客廳官網截圖 · 日期未詳",
-        "licenseStatus": "official_authorized"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "0932-886-024",
+    "placeId": "ChIJfwVTP1C-bjQRgr6nbH_CzH8",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "17:00",
+            "close": "02:00"
+          }
+        ]
       },
-      {
-        "id": "street-Z28",
-        "type": "menu",
-        "url": "/menus/street-Z28.webp",
-        "alt": "隱客廳（Ink Hall）菜單 2",
-        "source": "網上｜隱客廳官網截圖 · 日期未詳",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "21金小火鍋（民雄中正店）",
-    "alias": "",
-    "road": "三興路",
-    "cuisine": "hotpot",
-    "note": "近期店名與營業狀態待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z33",
-        "type": "menu",
-        "url": "/menus/street-Z33.webp",
-        "alt": "21金小火鍋（民雄中正店）菜單 1",
-        "source": "網上｜Google 地圖 · 2025-07 · 舊版參考",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "阿基鍋燒麵（中正大學店）",
     "alias": "",
-    "road": "富農路",
+    "road": "三興村富農路117附2號",
     "cuisine": "noodles",
     "note": "",
-    "hours": "週日至週四 11:00–14:00、17:00–20:30；週五 11:00–14:00、17:00–20:00，公休 週六",
+    "hours": "週一至四、週日 11:00–14:00、17:00–20:30；週五 11:00–14:00、17:00–20:00；週六公休",
     "meal": [70, 120],
     "dishes": "原味鍋燒意麵(70元)、奶香鍋燒意麵／烏龍麵(80元)及麻辣鍋燒意麵(80元)",
     "link": "",
@@ -133,53 +96,89 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "蔬芙 Sufood Salad（中正店）",
-    "alias": "",
-    "road": "神農路",
-    "cuisine": "healthy",
-    "note": "照片為外帶菜單",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z35",
-        "type": "menu",
-        "url": "/menus/street-Z35.webp",
-        "alt": "蔬芙 Sufood Salad（中正店）菜單 1",
-        "source": "網上｜Google 地圖 · 2026-09",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "早叄早午餐",
-    "alias": "早參",
-    "road": "神農路",
-    "cuisine": "breakfast",
-    "note": "",
-    "hours": "公休 星期三 星期四",
-    "meal": null,
-    "dishes": "",
-    "link": "https://shop.ichefpos.com/store/rxtPdi0w/ordering",
-    "photos": [],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "05-272-2520",
+    "placeId": "ChIJk4jgLKC_bjQR6VN8vyV5OtE",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "11:00",
+            "close": "14:00"
+          },
+          {
+            "open": "17:00",
+            "close": "20:00"
+          }
+        ],
+        "6": []
+      },
+      "closedDaysLabel": "週六公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "ChillBowl 笑杯",
     "alias": "",
-    "road": "神農路",
+    "road": "三興村神農路148-3號",
     "cuisine": "healthy",
     "note": "",
-    "hours": "週一至週五 11:30–20:00；週六休息；週日17:00–20:00，公休 週六",
+    "hours": "週一至五 11:30–20:00；週六公休；週日 17:00–20:00",
     "meal": [90, 130],
     "dishes": "舒肥雞胸129、口水雞129、照燒雞腿129",
     "link": "",
@@ -193,98 +192,142 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "不吃不可鹹水雞（民雄中正店）",
-    "alias": "",
-    "road": "神農路",
-    "cuisine": "taiwanese_snacks",
-    "note": "晚間攤位待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "中正鹹水雞",
-    "alias": "",
-    "road": "",
-    "cuisine": "taiwanese_snacks",
-    "note": "攤位位置待確認",
-    "hours": "週一至週日17:30–翌日00:00",
-    "meal": [140, 180],
-    "dishes": "小套餐180",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-A8",
-        "type": "menu",
-        "url": "/menus/street-A8.webp",
-        "alt": "中正鹹水雞菜單 1",
-        "source": "團隊整理 · 日期未詳",
-        "licenseStatus": "official_authorized"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "05-272-1515",
+    "placeId": "ChIJmY3mPc-_bjQRNlZhUWSC_G4",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "17:00",
+            "close": "20:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "11:30",
+            "close": "20:00"
+          }
+        ],
+        "6": []
       },
-      {
-        "id": "street-A22",
-        "type": "menu",
-        "url": "/menus/street-A22.webp",
-        "alt": "中正鹹水雞菜單 2",
-        "source": "團隊整理 · 日期未詳",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
+      "closedDaysLabel": "週六公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
-    "name": "洪媽媽泰式簡餐（棋食饗樂）",
-    "alias": "",
-    "road": "神農路186巷",
-    "cuisine": "exotic",
-    "note": "與蘭姐的營業地點可能重疊",
-    "hours": "11:00–14:00, 17:00–20:00，公休 星期六、星期日",
-    "meal": [80, 100],
-    "dishes": "泰式打拋豬肉飯 100 元",
+    "name": "鍋序",
+    "alias": "姊妹風味小火鍋",
+    "road": "三興村神農路186巷2-7號",
+    "cuisine": "hotpot",
+    "note": "",
+    "hours": "週一至五、週日 17:00–21:30；週六 14:00–21:30（無公休）",
+    "meal": [150, 200],
+    "dishes": "招牌麻辣鍋 180 元",
     "link": "",
     "photos": [
       {
-        "id": "street-A2",
+        "id": "street-A21",
         "type": "menu",
-        "url": "/menus/street-A2.webp",
-        "alt": "洪媽媽泰式簡餐（棋食饗樂）菜單 1",
+        "url": "/menus/street-A21.webp",
+        "alt": "鍋序菜單",
         "source": "團隊整理 · 日期未詳",
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "姊妹風味小火鍋",
-    "alias": "",
-    "road": "神農路186巷",
-    "cuisine": "hotpot",
-    "note": "現店名待確認，尚無法確認與鍋序的關係",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "05-272-2525",
+    "placeId": "ChIJbRB8vU--bjQR8DXcTySsk-w",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:00",
+            "close": "21:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "14:00",
+            "close": "21:30"
+          }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "港飲港食",
     "alias": "",
-    "road": "神農一街",
+    "road": "三興村神農一街10號附5號",
     "cuisine": "rice",
-    "note": "與 Amina’s Kitchen 的營業地點可能重疊",
-    "hours": "17:00–22:30",
+    "note": "",
+    "hours": "每日 17:00–22:30（無公休）",
     "meal": [80, 135],
     "dishes": "銷魂叉燒飯 135元",
     "link": "",
@@ -298,67 +341,70 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "嘉農小館",
-    "alias": "",
-    "road": "神農一街",
-    "cuisine": "rice",
-    "note": "門牌與近期營業狀態待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z2",
-        "type": "menu",
-        "url": "/menus/street-Z2.webp",
-        "alt": "嘉農小館菜單 1",
-        "source": "網上｜FooTinder 分店相簿 · 日期未詳",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "白色山茶 Coffee & Tea",
-    "alias": "",
-    "road": "神農二街",
-    "cuisine": "cafe",
-    "note": "",
-    "hours": "星期六至星期日11:00–18:00 星期三至星期五 13:00–21:00，公休 星期一、 星期二",
-    "meal": null,
-    "dishes": "巔峰莊園藝伎 190元",
-    "link": "https://shop.ichefpos.com/store/w2PiBvq1/ordering",
-    "photos": [],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "CHEESE FUN",
-    "alias": "",
-    "road": "裕農路",
-    "cuisine": "",
-    "note": "現店名及營業狀態待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "0912-553-199",
+    "placeId": "ChIJJV-DxTm9bjQRnyzEbLv8Ecc",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "17:00",
+            "close": "22:30"
+          }
+        ]
+      },
+      "closedDaysLabel": null,
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "早餐好樂（中正大學店）",
     "alias": "",
-    "road": "富農路",
+    "road": "三興村富農路89-3號",
     "cuisine": "breakfast",
     "note": "",
-    "hours": "07:30–14:00，公休 星期一",
+    "hours": "週二至週日 07:30–14:00；週一公休",
     "meal": [80, 120],
     "dishes": "豪華辛拉麵 140 元",
     "link": "",
@@ -372,44 +418,65 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "凱樂家牛排火鍋（中正大學店）",
-    "alias": "",
-    "road": "",
-    "cuisine": "hotpot",
-    "note": "實體門市及營業狀態待確認",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "豪記滷味（大吃）",
-    "alias": "",
-    "road": "神農路",
-    "cuisine": "taiwanese_snacks",
-    "note": "大吃攤位，與升學路小吃分店分列",
-    "hours": "17:00 – 23:30（週一至週五），公休 每週六、週日",
-    "meal": [70, 120],
-    "dishes": "沙茶、蒜味、 麻辣",
-    "link": "",
-    "photos": [],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "05-272-0273",
+    "placeId": "ChIJCTkw7KO_bjQR9eK9tfqJi1g",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ],
+        "1": [],
+        "2": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "07:30",
+            "close": "14:00"
+          }
+        ]
+      },
+      "closedDaysLabel": "週一公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "Amina’s Kitchen",
     "alias": "",
-    "road": "神農一街",
+    "road": "三興村神農一街10號附5號",
     "cuisine": "exotic",
-    "note": "與港飲港食的營業地點可能重疊",
-    "hours": "周一到週五17:00~21:00，六日休息",
+    "note": "",
+    "hours": "週一至三 17:00–21:00；週四至五 17:30–21:00；週六、週日公休",
     "meal": [130, 160],
     "dishes": "雞肉咖哩飯160、牛肉咖哩配飯160、扁豆咖哩飯100",
     "link": "",
@@ -423,39 +490,60 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "團隊整理",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "鮮盛食堂",
-    "alias": "",
-    "road": "神農路",
-    "cuisine": "rice",
-    "note": "",
-    "hours": "",
-    "meal": [75, 85],
-    "dishes": "原味炒飯 75 元、蒜香炒飯 85 元、原味鍋燒意麵 75 元",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z3",
-        "type": "menu",
-        "url": "/menus/street-Z3.webp",
-        "alt": "鮮盛食堂菜單 1",
-        "source": "網上｜Google 地圖 · 2026-09",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "店內菜單參考價",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "0965-294-690",
+    "placeId": "ChIJ5f3DDBe_bjQRk96sZboHEzU",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [],
+        "1": [
+          {
+            "open": "17:00",
+            "close": "21:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:00",
+            "close": "21:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:00",
+            "close": "21:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:30",
+            "close": "21:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:30",
+            "close": "21:00"
+          }
+        ],
+        "6": []
+      },
+      "closedDaysLabel": "週六、週日公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "好味軒廚房",
     "alias": "",
-    "road": "神農一街",
+    "road": "神農一街139號",
     "cuisine": "rice",
     "note": "",
-    "hours": "",
+    "hours": "週一至週六 17:30–20:30；週日公休",
     "meal": [90, 130],
     "dishes": "瓜仔肉餅飯 90 元、糖醋雞丁飯 130 元",
     "link": "",
@@ -469,39 +557,65 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "店內菜單參考價",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "name": "蘭姐手工水餃",
-    "alias": "",
-    "road": "神農路186巷",
-    "cuisine": "taiwanese_snacks",
-    "note": "與洪媽媽的營業地點可能重疊",
-    "hours": "",
-    "meal": null,
-    "dishes": "",
-    "link": "",
-    "photos": [
-      {
-        "id": "street-Z7",
-        "type": "menu",
-        "url": "/menus/street-Z7.webp",
-        "alt": "蘭姐手工水餃菜單 1",
-        "source": "網上｜Google 地圖 · 2026-09",
-        "licenseStatus": "official_authorized"
-      }
-    ],
-    "source": "公開資料整理",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "05-272-2318",
+    "placeId": "ChIJ2xJxz5W_bjQRY8wkvkwdYOE",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [],
+        "1": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ],
+        "5": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ],
+        "6": [
+          {
+            "open": "17:30",
+            "close": "20:30"
+          }
+        ]
+      },
+      "closedDaysLabel": "週日公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   },
   {
     "name": "富成屋拉麵",
     "alias": "",
-    "road": "神農路或神農一街",
+    "road": "神農路",
     "cuisine": "noodles",
-    "note": "路名待確認",
-    "hours": "",
+    "note": "",
+    "hours": "週一至四、週日 16:30–22:30；週五、週六公休",
     "meal": [110, 140],
     "dishes": "微辛香料雞肉咖哩飯 110 元、德式香腸咖哩飯 120 元、大蒜豚骨拉麵 140 元",
     "link": "",
@@ -515,7 +629,51 @@
         "licenseStatus": "official_authorized"
       }
     ],
-    "source": "店內菜單參考價",
-    "reviewed": "2026-12-20"
+    "source": "團隊整理（Google Maps 門市查核）",
+    "reviewed": "2026-12-20",
+    "phone": "0901-433-888",
+    "placeId": "ChIJg_rNO1C-bjQR9m7bGvUVXZ4",
+    "openingHours": {
+      "timezone": "Asia/Taipei",
+      "status": "verified",
+      "regular": {
+        "0": [
+          {
+            "open": "16:30",
+            "close": "22:30"
+          }
+        ],
+        "1": [
+          {
+            "open": "16:30",
+            "close": "22:30"
+          }
+        ],
+        "2": [
+          {
+            "open": "16:30",
+            "close": "22:30"
+          }
+        ],
+        "3": [
+          {
+            "open": "16:30",
+            "close": "22:30"
+          }
+        ],
+        "4": [
+          {
+            "open": "16:30",
+            "close": "22:30"
+          }
+        ],
+        "5": [],
+        "6": []
+      },
+      "closedDaysLabel": "週五、週六公休",
+      "specialDates": [],
+      "sourceNote": "團隊整理（Google Maps 門市查核）",
+      "verifiedAt": "2026-12-20"
+    }
   }
 ]

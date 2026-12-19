@@ -68,7 +68,8 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       preferences: prefs,
       now: lateNightNow,
     });
-    expect(strictOpenOnly.items.length).toBe(1);
+    expect(strictOpenOnly.items.length).toBe(2);
+    expect(strictOpenOnly.items[1]!.restaurant.id).toBe('ccu-dachi-yang');
     expect(strictOpenOnly.items[0]!.restaurant.id).toBe('ccu-xiaochi-caige');
     expect(strictOpenOnly.items[0]!.isSecondaryHoursFallback).toBe(false);
   });
@@ -191,7 +192,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(35);
+    expect(sorted).toHaveLength(49);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
@@ -274,11 +275,13 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   expect(sorted.map((r) => r.displayName)).toEqual([
     '百田中西式早午餐',
     '榕樹下古早味香菇肉羹麵',
+    '鮮盛食堂',
     '地中海美食',
     '晨間廚房',
     '傻師傅湯包（神農店）',
     '早安山丘',
     '六妹的店（炒飯炒麵專賣）',
+    '洪媽媽泰式簡餐（棋食饗樂）',
     '鹿初早午餐',
   ]);
   const rice = {
@@ -286,9 +289,22 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
     selectedCoreTags: ['feature:free_rice_refill', 'feature:free_drink'],
     query: '誠石',
   };
-  const result = computeRecommendations({ allRestaurants, now, preferences, searchState: rice });
+  const dinner = new Date('2026-12-21T18:00:00+08:00');
+  const result = computeRecommendations({
+    allRestaurants,
+    now: dinner,
+    preferences,
+    searchState: rice,
+  });
   expect(result.items.map((x) => x.restaurant.displayName)).toEqual(['誠石火鍋']);
-  expect(result.items[0]?.isSecondaryHoursFallback).toBe(true);
+  expect(result.items[0]?.isSecondaryHoursFallback).toBe(false);
+  const unknown = allRestaurants.map((r) =>
+    r.slug === 'honest-pot-ccu' ? { ...r, openingHours: null } : r,
+  );
+  expect(
+    computeRecommendations({ allRestaurants: unknown, now, preferences, searchState: rice })
+      .items[0]?.isSecondaryHoursFallback,
+  ).toBe(true);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, openNowOnly: true }, now)).toEqual([]);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 270 }, now)).toEqual([]);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 280 }, now)).toHaveLength(

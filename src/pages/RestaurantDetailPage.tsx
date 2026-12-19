@@ -356,6 +356,16 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
             />
 
             {/* Section F: Full Weekly Opening Hours */}
+            {restaurant.slug === 'zaosan-ccu' && restaurant.contact.officialUrl && (
+              <a
+                className="block rounded-xl border border-line-subtle bg-elevated p-4 text-sm font-medium text-ink underline"
+                href={restaurant.contact.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                早叄 08:00–14:30，公休日請查看 Instagram 公告 ↗
+              </a>
+            )}
             <OpeningHoursSection
               openingHours={restaurant.openingHours}
               hoursSummary={restaurant.hoursSummary}

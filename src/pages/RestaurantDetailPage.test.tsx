@@ -30,13 +30,13 @@ function renderDetailAt(path: string, now?: Date) {
 }
 
 describe('RestaurantDetailPage', () => {
-  it('renders a verified restaurant (A-bao) without delivery prices while keeping dish names, conflict hours notice, phone, and provenance', () => {
+  it('renders a verified restaurant (A-bao) without delivery prices while keeping dish names, updated hours, phone, and provenance', () => {
     renderDetailAt('/restaurant/abao-ccu', new Date('2026-12-01T09:00:00+08:00'));
 
     expect(screen.getByTestId('restaurant-detail-page')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A-bao 阿寶早午餐');
-    // Closing time differs across sources (15:30 vs 16:00) -> honestly flagged as 時段待核對
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('時段待核對');
+    // Team review resolved closing time to 16:00.
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
     // In-Store Actual Price Policy: delivery prices removed from public UI; shows 店內價格待更新
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$80–$120');
     expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent('$55–$110');
@@ -117,10 +117,15 @@ describe('RestaurantDetailPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('麥香堡早午餐');
     expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$50–$120');
-    expect(screen.queryByTestId('detail-phone-link')).not.toBeInTheDocument();
-    expect(screen.getByTestId('detail-contact-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052723486');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('印尼炒麵');
     expect(screen.getByTestId('restaurant-detail-page')).not.toHaveTextContent('$0');
+  });
+
+  it('does not invent a phone for a shop without one', () => {
+    renderDetailAt('/restaurant/nanfang-ccu', new Date());
+    expect(screen.queryByTestId('detail-phone-link')).not.toBeInTheDocument();
+    expect(screen.getByTestId('detail-contact-empty')).toBeInTheDocument();
   });
 
   it('keeps missing menus explicit', () => {
@@ -135,7 +140,7 @@ describe('RestaurantDetailPage', () => {
     expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
     expect(screen.getByTestId('detail-opening-hours')).toHaveTextContent('18:00–隔日 02:00');
     expect(screen.getByTestId('restaurant-detail-page')).toHaveTextContent('升學一街20號');
-    expect(screen.getByTestId('detail-contact-conflict-badge')).toHaveTextContent('電話接聽待確認');
+    expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:0939747293');
   });
 
   it('opens and zooms menu photo lightbox and gracefully handles image load failure + staleness reminder', async () => {

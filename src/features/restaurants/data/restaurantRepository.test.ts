@@ -23,7 +23,7 @@ describe('restaurantRepository', () => {
     expect(first.isUsingMockDataset).toBe(false);
     expect(first.invalidCount).toBe(0);
     expect(first.warnings).toHaveLength(0);
-    expect(first.restaurants.length).toBe(35);
+    expect(first.restaurants.length).toBe(49);
     expect(first.restaurants.every((r) => !r.isMockData)).toBe(true);
   });
 
@@ -41,8 +41,11 @@ describe('restaurantRepository', () => {
     const partial = getRestaurantBySlug(result.restaurants, 'maixiangbao-ccu');
     expect(partial).toBeDefined();
     expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.pricing).toBeNull();
-    expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.hoursSummary).toBeNull();
-    expect(partial?.contact.phone).toBeNull();
+    expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.hoursSummary).toContain(
+      '17:00–02:00',
+    );
+    expect(partial?.contact.phone).toBe('05-272-3486');
+    expect(getRestaurantBySlug(result.restaurants, 'nanfang-ccu')?.contact.phone).toBeNull();
     expect(formatPriceRange(partial?.typicalMealPrice)).toBe('店內價格待更新');
   });
 

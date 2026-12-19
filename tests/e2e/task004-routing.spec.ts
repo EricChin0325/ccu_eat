@@ -748,7 +748,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await searchInput.fill('不存在的測試餐廳XYZ');
     await expect(page.getByTestId('restaurant-list-empty')).toBeVisible();
     await page.getByTestId('search-clear-btn').click();
-    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '35');
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '49');
 
     // VIS-01: Light & Dark 「其他特色」 quick filter popover uses opaque .glass-popover
     await page.getByTestId('quick-filter-other-features').click();
@@ -816,7 +816,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       'data-sheet-mode',
       'list',
     );
-    await expect(page.getByTestId('list-pane-header')).toContainText('35');
+    await expect(page.getByTestId('list-pane-header')).toContainText('49');
 
     await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('detail-travel-estimate')).toContainText('機車');

@@ -106,7 +106,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
-    await expect(page.getByTestId('list-pane-header')).toContainText('35');
+    await expect(page.getByTestId('list-pane-header')).toContainText('49');
     // Production mode shows zero mock warning badges
     await expect(page.getByText('測試原型')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
@@ -322,7 +322,9 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await page.goto('/restaurant/abao-ccu');
     await expect(page.getByTestId('restaurant-detail-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('A-bao 阿寶早午餐');
-    await expect(page.getByTestId('opening-status-badge')).toContainText('時段待核對');
+    await expect(page.getByTestId('opening-status-badge')).toHaveText(
+      /推算營業中|推算休息中|即將打烊/,
+    );
     // In-Store Actual Price Policy: zero delivery prices or $0 on detail & menu
     await expect(page.getByTestId('detail-pricing-card')).toContainText('$80–$120');
     await expect(page.getByTestId('detail-pricing-card')).not.toContainText('$55–$110');

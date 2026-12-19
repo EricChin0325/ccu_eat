@@ -335,7 +335,10 @@ export function HomePage({ theme }: HomePageProps) {
     ],
   );
 
-  const streetResults = useMemo(() => streetMatches(deferredSearchState), [deferredSearchState]);
+  const streetResults = useMemo(
+    () => streetMatches(deferredSearchState, nowTick),
+    [deferredSearchState, nowTick],
+  );
   const streetSlot = streetResults.length ? (
     <StreetListings shops={streetResults} query={deferredSearchState.query} />
   ) : null;
@@ -807,7 +810,7 @@ export function HomePage({ theme }: HomePageProps) {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-ink">
                   {streetResults.length
-                    ? `地圖 ${filteredRestaurants.length} 間 · 未定位 ${streetResults.length} 間`
+                    ? `地圖 ${filteredRestaurants.length} 間 · 僅外部地圖 ${streetResults.length} 間`
                     : isFiltered
                       ? `篩選結果（${filteredRestaurants.length} / ${dataset.restaurants.length}）`
                       : `中正周邊清單（${filteredRestaurants.length}）`}

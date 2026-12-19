@@ -1093,10 +1093,10 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     expect(summary.isEstimatedOrFallback).toBe(true);
   });
 
-  it('6.2 verifies full 735-combination matrix (7 landmarks × 3 modes × 35 formal restaurants) with zero sub-straight-line anomalies', () => {
+  it('6.2 verifies full 1029-combination matrix (7 landmarks × 3 modes × 49 formal restaurants) with zero sub-straight-line anomalies', () => {
     const realData = loadRealCompiledGraph();
     expect(landmarks).toHaveLength(7);
-    expect(restaurants).toHaveLength(35);
+    expect(restaurants).toHaveLength(49);
 
     const targetList = restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates }));
     let verifiedPairs = 0;
@@ -1123,7 +1123,7 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
         }
       }
     }
-    expect(verifiedPairs).toBe(735);
+    expect(verifiedPairs).toBe(1029);
   });
 
   describe('Task 004 Rev 4 — Gate Scooter Parking Semantics & E-bike Walk-to-Vehicle Origin Reliability', () => {

@@ -975,9 +975,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     const nameCol = findColumnIndex(s10, 'name');
     let row: ExcelJS.Row | null = null;
     for (let r = 3; r <= s10.rowCount; r += 1) {
-      if (
-        String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '蔬芙 Sufood Salad（中正店）'
-      ) {
+      if (String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '七里香（中正神農店）') {
         row = s10.getRow(r);
         break;
       }
@@ -990,7 +988,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     targetRow.getCell(findColumnIndex(s10, 'verifiedAt')).value = '2026-12-02';
     targetRow.getCell(findColumnIndex(s10, 'reviewStatus')).value = 'field_verified';
     targetRow.getCell(findColumnIndex(s10, 'promoteRequest')).value = '申請升格待PO審核';
-    targetRow.getCell(findColumnIndex(s10, 'reviewNotes')).value = '已實地核對神農路83號並拍菜單';
+    targetRow.getCell(findColumnIndex(s10, 'reviewNotes')).value = '測試核對神農路攤位並拍菜單';
 
     const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
     const plan = planExcelWorkbookImport({
@@ -1005,7 +1003,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(plan.mergedRestaurants).toHaveLength(restaurants.length);
     expect(plan.warnings.some((w) => w.code === 'CANDIDATE_PROMOTION_PENDING_PO')).toBe(true);
     const cand = plan.mergedCandidatesFile.candidates.find(
-      (c) => c.name === '蔬芙 Sufood Salad（中正店）',
+      (c) => c.name === '七里香（中正神農店）',
     )!;
     expect(cand.candidateId).toMatch(/^cand-/);
     expect(cand.coordinates).toEqual({ lng: 120.47155, lat: 23.5553 });
@@ -1013,7 +1011,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(cand.verifiedAt).toBe('2026-12-02');
     expect(cand.reviewStatus).toBe('field_verified');
     expect(cand.promoteRequest).toBe('申請升格待PO審核');
-    expect(cand.reviewNotes).toBe('已實地核對神農路83號並拍菜單');
+    expect(cand.reviewNotes).toBe('測試核對神農路攤位並拍菜單');
   });
 
   it('23. covers ALL 32/32 candidates and ALL 13/13 restaurants lacking in-store price in 12_待實地調查', () => {

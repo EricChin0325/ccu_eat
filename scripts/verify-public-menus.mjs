@@ -8,8 +8,11 @@ assert.equal(streets.length, published.size);
 for (const shop of streets) {
   assert.deepEqual(
     Object.keys(shop).sort(),
-    'name alias road cuisine note hours meal dishes link photos source reviewed'.split(' ').sort(),
+    'phone placeId openingHours name alias road cuisine note hours meal dishes link photos source reviewed'
+      .split(' ')
+      .sort(),
   );
+  assert(/^ChIJ[\w-]+$/.test(shop.placeId));
   assert(!shop.link || shop.link.startsWith('https://shop.ichefpos.com/'));
   assert(
     !shop.meal || (shop.meal.length === 2 && shop.meal[0] > 0 && shop.meal[0] <= shop.meal[1]),

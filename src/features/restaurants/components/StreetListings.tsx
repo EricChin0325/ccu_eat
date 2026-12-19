@@ -27,13 +27,23 @@ function StreetCard({ shop, expanded }: { shop: StreetEntry; expanded: boolean }
         {shop.dishes && <p>{shop.dishes}</p>}
         <div className="flex flex-wrap gap-x-4 font-medium">
           <a
-            href={'https://www.google.com/maps/search/?api=1&query=' + search}
+            href={
+              'https://www.google.com/maps/search/?api=1&query=' +
+              search +
+              '&query_place_id=' +
+              encodeURIComponent(shop.placeId)
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="py-2 underline"
           >
-            在 Google Maps 查詢 ↗
+            在 Google Maps 定位 ↗
           </a>
+          {shop.phone && (
+            <a href={'tel:' + shop.phone.replace(/-/g, '')} className="py-2 underline">
+              {shop.phone}
+            </a>
+          )}
           {shop.link && (
             <a
               href={shop.link}
@@ -78,10 +88,10 @@ export function StreetListings({ shops, query }: { shops: StreetEntry[]; query: 
       className="rounded-xl border border-line-subtle bg-subtle p-3"
     >
       <summary className="cursor-pointer text-sm font-semibold text-ink">
-        更多周邊店家（{shops.length}） · 尚未定位
+        更多周邊店家（{shops.length}） · Google Maps 地標
       </summary>
       <p className="my-3 text-xs leading-relaxed text-ink-secondary">
-        未計入地圖數量與交通估算。點開店名查看菜單或查詢位置，出發前請確認是否營業。
+        點開店名可直接開啟 Google Maps 地標。尚無站內圖釘與交通估算。
       </p>
       <div className="grid items-start gap-2">
         {shops.map((shop) => (

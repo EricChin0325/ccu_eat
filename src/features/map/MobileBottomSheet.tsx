@@ -351,7 +351,7 @@ export function MobileBottomSheet({
             <ChevronUp className="h-3.5 w-3.5 text-ink-muted" />
             <span>
               {streetCount
-                ? `地圖 ${restaurantCount} 間 · 另有 ${streetCount} 間未定位`
+                ? `地圖 ${restaurantCount} 間 · 另有 ${streetCount} 間僅外部地圖`
                 : isFiltered
                   ? `找到 ${restaurantCount} 間符合條件的餐廳`
                   : `探索中正周邊 ${restaurantCount} 間餐廳`}
@@ -366,7 +366,7 @@ export function MobileBottomSheet({
           >
             <span className="text-xs font-semibold text-ink">
               {streetCount
-                ? `地圖 ${restaurantCount} 間 · 未定位 ${streetCount} 間`
+                ? `地圖 ${restaurantCount} 間 · 僅外部地圖 ${streetCount} 間`
                 : isFiltered && typeof totalCount === 'number'
                   ? `篩選結果（${restaurantCount} / ${totalCount}）`
                   : `中正周邊清單（${restaurantCount}）`}
