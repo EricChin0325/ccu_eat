@@ -3,7 +3,9 @@
 專為**國立中正大學（National Chung Cheng University）**學生打造的校園及延伸生活圈美食探索網站。
 
 > [!NOTE]
-> **目前階段**：
+> **目前階段**：Task 005／005.1／005.2 已由產品負責人完成實機驗收 **14/14**。後續以 `feat/task-002-restaurant-data` 的 `ed45047` 為程式基線，整合目標仍為同一功能分支。`main` 與舊版線上預覽不代表這次驗收版本。詳見 [工程結案與 Task 006 規劃](./docs/ROADMAP.md#task-005-closeout)。
+>
+> **歷史里程碑**
 > - **Task 001 / 001.1 / 001.2**：已於 `main` 完成並通過產品負責人實體手機 **17/17 項全部驗收結案**（線上預覽：`https://ccu-eat.pages.dev/`）。
 > - **Task 002 / 002.1 / 002.2 / 002.2.1**（分支 `feat/task-002-restaurant-data`）：已完成真實餐廳資料系統、正式詳情頁、平滑 `@3x` Bézier 水滴圖釘與精簡 `displayName`（15/15 通過）、手機選取隱藏 Bottom Sheet／移除手機縮放按鈕／四階段 `400ms` 切換動畫（原始 17/17 + 動畫 6/6 通過）。
 > - **Task 002.3（最終收尾）**（分支 `feat/task-002-restaurant-data`）：已正式套用 PO 核准之 **11 大類＋15 料理細分類**（46 個受控標籤、`cafe`/`dessert` 沿用既有 ID、暫緩並阻斷 `便當`）、建立未來搜尋純函式契約、修正 15 家正式餐廳料理查證狀態與未查證招牌／人氣宣稱、升級人工蒐集版 Excel `v1.2.0`（6 工作表）與工程版 Excel `v2.4.0`（15 工作表），經產品負責人最終人工驗收 **10/10 全部通過**，**Task 002 系列開發正式結案**。
@@ -29,7 +31,7 @@
 | [AGENTS.md](./AGENTS.md) | AI 協作開發規範、工作流程、測試標準與決策升級機制 |
 | [docs/PRD.md](./docs/PRD.md) | 完整產品需求文件（區分已確認需求、暫定方案與待驗證問題） |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 技術架構、官方規格驗證、瀏覽器相容性基準、懶載入拆分與模組規劃 |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 004 正式結案與 Task 005 鎖定基線） |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | 八週開發里程碑與各階段驗收進度（含 Task 005 結案與 Task 006 資料擴充規劃） |
 | [docs/DATA_SPEC.md](./docs/DATA_SPEC.md) | 正式餐廳／菜單／生活圈幾何／在地路網與出發地標規範 |
 | [docs/DATA_COLLECTION_GUIDE.md](./docs/DATA_COLLECTION_GUIDE.md) | 真實餐廳資料蒐集、CSV/JSON 範本匯入、人工保護覆寫與驗證維護指南 |
 | [docs/FIELDWORK_GUIDE.md](./docs/FIELDWORK_GUIDE.md) | **學生實地調查版 Excel（`v1.2.0`，6 工作表）快速操作指南、8 大示範、照片命名與多人合併流程** |
@@ -53,11 +55,11 @@
 
 ## 啟動與測試指令
 
-需求環境：`Node.js 22.x`、`pnpm 10+`（已透過 `packageManager` 與 `pnpm-lock.yaml` 鎖定可重現版本）。
+Task 005 驗證使用 Node.js `22.24.0` 與 `packageManager` 指定的 pnpm `12.21.0`。新環境請先確認工具版本，再依鎖定檔安裝。
 
 ```bash
 # 安裝依賴
-pnpm install
+pnpm install --frozen-lockfile
 
 # 啟動本機開發伺服器
 pnpm dev
@@ -98,6 +100,9 @@ pnpm build
 
 # 預覽正式建置結果（http://127.0.0.1:4173）
 pnpm preview
+
+# 首次執行前安裝 Playwright 瀏覽器（Linux 另需對應的系統函式庫）
+pnpm exec playwright install chromium webkit
 
 # 執行瀏覽器端對端測試（Playwright: Chromium + WebKit）
 pnpm test:e2e
