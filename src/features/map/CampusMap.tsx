@@ -1,4 +1,6 @@
-import { nextPin } from './nextPin';
+import { drawGroups, GROUP_LAYER, type PinGroup } from './groupLayer';
+import { pinGroups } from './pinGroups';
+import { PinChooser } from './PinChooser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -105,6 +107,7 @@ export const RESTAURANTS_SELECTED_PIN_LAYER_ID = 'ccu-restaurants-selected-pin';
 export const RESTAURANTS_SELECTED_LABEL_LAYER_ID = 'ccu-restaurants-selected-label';
 
 const INTERACTIVE_RESTAURANT_LAYERS = [
+  GROUP_LAYER,
   RESTAURANTS_SELECTED_PIN_LAYER_ID,
   RESTAURANTS_SELECTED_LABEL_LAYER_ID,
   RESTAURANTS_PIN_LAYER_ID,
@@ -311,7 +314,7 @@ function attachIndependentOverlayLayers(
         'icon-anchor': 'bottom',
         'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.74, 14.6, 0.92, 15.6, 1.0],
         'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
+        'icon-ignore-placement': false,
         'symbol-sort-key': 10,
       },
     });
@@ -333,7 +336,7 @@ function attachIndependentOverlayLayers(
         'text-size': 12.5,
         'text-anchor': 'left',
         'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
+        'text-offset': [2.05, -1.72],
         'text-allow-overlap': false,
         'text-padding': 3,
         'symbol-sort-key': 20,
@@ -369,7 +372,7 @@ function attachIndependentOverlayLayers(
         'text-line-height': 1.22,
         'text-anchor': 'left',
         'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
+        'text-offset': [2.05, -1.72],
         'text-allow-overlap': false,
         'text-padding': 4,
         'symbol-sort-key': 30,
@@ -394,7 +397,7 @@ function attachIndependentOverlayLayers(
         'icon-image': buildPinSpriteId(theme, true),
         'icon-anchor': 'bottom',
         'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
+        'icon-ignore-placement': false,
         'symbol-sort-key': 100,
       },
     });
@@ -549,6 +552,19 @@ export function CampusMap({
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const [choice, setChoice] = useState<ReturnType<typeof pinGroups>[number] | null>(null);
+  const grouped = useRef<PinGroup[]>([]);
+  const syncGroups = useCallback((map: maplibregl.Map) => {
+    const selected = selectedIdRef.current;
+    const groups = pinGroups(restaurantsRef.current, selected, ({ lng, lat }) =>
+      map.project([lng, lat]),
+    );
+    grouped.current = groups.filter((g) => g.shops.length > 1);
+    drawGroups(map, grouped.current, selected);
+    return groups.flatMap((g) =>
+      g.shops.filter((shop) => g.shops.length === 1 || shop.id === selected),
+    );
+  }, []);
   const navControlRef = useRef<maplibregl.NavigationControl | null>(null);
   const attribControlRef = useRef<maplibregl.AttributionControl | null>(null);
   const errorTrackerRef = useRef(new MapErrorTracker());
@@ -683,7 +699,7 @@ export function CampusMap({
         center: viewportRef.current.center,
         zoom: viewportRef.current.zoom,
         minZoom: 12.5,
-        maxZoom: 18.5,
+        maxZoom: 20,
         maxBounds: CCU_MAP_BOUNDS,
         attributionControl: false,
         localIdeographFontFamily: "'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif",
@@ -738,12 +754,14 @@ export function CampusMap({
           map,
           landmarksRef.current,
           diningZonesRef.current,
-          restaurantsRef.current,
+          syncGroups(map),
           selectedIdRef.current,
           favoriteIdsRef.current,
           originRef.current,
           themeRef.current,
         );
+        map.moveLayer(RESTAURANTS_PIN_LAYER_ID, RESTAURANTS_SELECTED_PIN_LAYER_ID);
+        map.moveLayer(GROUP_LAYER, RESTAURANTS_SELECTED_PIN_LAYER_ID);
         lastGeoJsonKeyRef.current = buildRestaurantGeoJsonKey(
           restaurantsRef.current,
           selectedIdRef.current,
@@ -827,6 +845,12 @@ export function CampusMap({
       const features = map.queryRenderedFeatures(bbox, {
         layers: activeLayers,
       });
+      const badge = features.find((hit) => hit.layer.id === GROUP_LAYER);
+      if (badge) {
+        const cluster = grouped.current.find((g) => g.shops[0]!.id === badge.properties.anchor);
+        if (cluster) setChoice(cluster);
+        return;
+      }
       // Nearby pins overlap. Resolve hits in screen space at the centre of
       // the tappable body, keeping the rendered label as a fallback.
       let feature = features[0];
@@ -852,7 +876,9 @@ export function CampusMap({
       }
       const id = feature?.properties?.id;
       if (typeof id === 'string' && id.length > 0) {
-        onSelectRef.current(nextPin(restaurantsRef.current, id, selectedIdRef.current), 'map');
+        const shared = grouped.current.find((g) => g.shops.some((r) => r.id === id));
+        if (shared) setChoice(shared);
+        else if (restaurantsRef.current.some((r) => r.id === id)) onSelectRef.current(id, 'map');
       }
     };
 
@@ -945,6 +971,12 @@ export function CampusMap({
     map.on('movestart', handleMoveStart);
     map.on('dragstart', handleDragStart);
     map.on('moveend', handleMoveEnd);
+    map.on('zoomend', () => {
+      const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      source?.setData(
+        toRestaurantsGeoJson(syncGroups(map), selectedIdRef.current, favoriteIdsRef.current),
+      );
+    });
     map.on('error', handleMapError);
     map.on('sourcedata', handleSourceData);
     map.on('click', handleMapClick);
@@ -981,13 +1013,14 @@ export function CampusMap({
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      grouped.current = [];
       map.remove();
       mapRef.current = null;
       navControlRef.current = null;
       attribControlRef.current = null;
       lastGeoJsonKeyRef.current = null;
     };
-  }, [retryToken]);
+  }, [retryToken, syncGroups]);
 
   // Dynamically add/remove bottom-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
   useEffect(() => {
@@ -1122,9 +1155,10 @@ export function CampusMap({
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
       lastGeoJsonKeyRef.current = nextKey;
-      source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds));
+      setChoice(null);
+      source.setData(toRestaurantsGeoJson(syncGroups(map), selectedRestaurantId, favoriteIds));
     }
-  }, [favoriteIds, restaurants, selectedRestaurantId]);
+  }, [favoriteIds, restaurants, selectedRestaurantId, syncGroups]);
 
   // 2. Auto-focus camera on active restaurant selection (both map-pin tap & list card click).
   //    - Never re-pans during search/filter/sort or DetailPage restore (selectionOrigin === null).
@@ -1218,6 +1252,30 @@ export function CampusMap({
         aria-label="國立中正大學周邊餐廳地圖"
       />
 
+      {choice && (
+        <PinChooser
+          shops={choice.shops}
+          close={() => setChoice(null)}
+          select={(id) => {
+            setChoice(null);
+            onSelectRef.current(id, 'map');
+          }}
+          zoom={
+            mapRef.current && mapRef.current.getZoom() < mapRef.current.getMaxZoom() - 0.01
+              ? () => {
+                  setChoice(null);
+                  const map = mapRef.current;
+                  if (map)
+                    map.easeTo({
+                      center: [choice.center.lng, choice.center.lat],
+                      zoom: Math.min(map.getMaxZoom(), map.getZoom() + 1.5),
+                      offset: [0, -bottomInsetRef.current / 2],
+                    });
+                }
+              : undefined
+          }
+        />
+      )}
       {/* Scheme B Top Row: Top-left Dining Zone Selector + Top-right Compact Travel Mode Dropdown */}
       {!isUnavailable && (
         <>

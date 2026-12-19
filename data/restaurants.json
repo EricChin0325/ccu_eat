@@ -14038,8 +14038,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農一街5號",
     "coordinates": {
-      "lat": 23.5568493,
-      "lng": 120.4721589
+      "lat": 23.5571806,
+      "lng": 120.471919
     },
     "contact": {
       "phone": "0905-813-127",
@@ -14179,7 +14179,7 @@
       "fetchedAt": "2026-12-20",
       "sources": [
         {
-          "label": "© OpenStreetMap contributors · ODbL · 門牌定位，入口依現場為準",
+          "label": "© OpenStreetMap contributors · ODbL · 門牌參考",
           "url": "https://www.openstreetmap.org/node/12649059163",
           "type": "osm",
           "checkedAt": "2026-12-20"
@@ -14204,6 +14204,11 @@
         },
         "contact": {
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "團隊地圖標註（依圖示估算店面位置）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
         }
@@ -14612,8 +14617,8 @@
     },
     "address": "嘉義縣民雄鄉神農路",
     "coordinates": {
-      "lat": 23.5571503,
-      "lng": 120.4719986
+      "lat": 23.557155,
+      "lng": 120.4718488
     },
     "contact": {
       "phone": "0932-886-024",
@@ -14767,6 +14772,11 @@
         },
         "contact": {
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "團隊地圖標註（依圖示估算店面位置）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
         }

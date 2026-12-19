@@ -1,3 +1,4 @@
+import { pinGroups } from '../../src/features/map/pinGroups';
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -72,6 +73,25 @@ async function projectLngLatToCanvasPoint(
       canvasBox!.height;
 
   return { x, y };
+}
+
+async function pickMapShop(page: Page, id: string, name: string) {
+  const shell = page.getByTestId('campus-map-shell');
+  const zoom = Number(await shell.getAttribute('data-map-zoom'));
+  const selected = await shell.getAttribute('data-selected-restaurant-id');
+  const shops = JSON.parse(fs.readFileSync('data/restaurants.json', 'utf8'));
+  const scale = 512 * 2 ** zoom;
+  const group = pinGroups(shops, selected, ({ lng, lat }) => ({
+    x: (lng * scale) / 360,
+    y: mercatorY(lat) * scale,
+  })).find((g) => g.shops.some((r) => r.id === id))!;
+  const pt = await projectLngLatToCanvasPoint(page, group.center.lng, group.center.lat);
+  await page.mouse.click(pt.x, pt.y - 14);
+  if (group.shops.length > 1)
+    await page
+      .getByRole('dialog', { name: '附近餐廳' })
+      .getByRole('button', { name: new RegExp(name) })
+      .click();
 }
 
 async function dragSheetHandle(page: Page, targetClientY: number, steps = 10): Promise<void> {
@@ -221,8 +241,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     }
 
     // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.47152, 23.55544])
-    const markerPtBefore = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-    await page.mouse.click(markerPtBefore.x, markerPtBefore.y - 14);
+    await pickMapShop(page, 'ccu-dachi-8way', '八方雲集');
 
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-8way', {
       timeout: 5_000,
@@ -799,8 +818,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       };
 
       // Tap first pin (食凡 at [120.47195, 23.55471])
-      const chiviensPt = await projectLngLatToCanvasPoint(page, 120.47195, 23.55471);
-      await page.mouse.click(chiviensPt.x, chiviensPt.y - 14);
+      await pickMapShop(page, 'ccu-dachi-chiviens', '食凡');
       await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
@@ -808,8 +826,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await assertHiddenSheetPreviewLayout();
 
       // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544]) -> sheet stays hidden, preview updates
-      const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-      await page.mouse.click(bafangPt.x, bafangPt.y - 14);
+      await pickMapShop(page, 'ccu-dachi-8way', '八方雲集');
       await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
@@ -980,4 +997,29 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     expect(pageErrors).toEqual([]);
   });
+});
+
+test('共址數字圖標可放大並直接選取兩家店', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto('/');
+  const shell = page.getByTestId('campus-map-shell');
+  await expect(shell).toHaveAttribute('data-map-status', 'ready', { timeout: 25000 });
+  await page.getByTestId('search-input').fill('神農一街10號附5號');
+  await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '2');
+  const dialog = page.getByRole('dialog', { name: '附近餐廳' });
+  const tap = async () => {
+    await waitForMapIdle(page);
+    const pt = await projectLngLatToCanvasPoint(page, 120.47245135, 23.5566917);
+    await page.mouse.click(pt.x, pt.y - 14);
+    await expect(dialog.getByRole('button', { name: /港飲港食/ })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Amina/ })).toBeVisible();
+  };
+  await tap();
+  await dialog.getByRole('button', { name: '放大這一區' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.waitForTimeout(700);
+  await tap();
+  await dialog.getByRole('button', { name: /Amina/ }).click();
+  await expect(page.getByTestId('quick-preview-card')).toContainText('Amina');
 });
