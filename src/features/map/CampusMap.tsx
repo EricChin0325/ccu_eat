@@ -1,3 +1,4 @@
+import { nextPin } from './nextPin';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -851,15 +852,7 @@ export function CampusMap({
       }
       const id = feature?.properties?.id;
       if (typeof id === 'string' && id.length > 0) {
-        // Cycle through visible shops sharing the same physical address without moving the pin.
-        const point = restaurantsRef.current.find((r) => r.id === id)?.coordinates;
-        const group = point
-          ? restaurantsRef.current.filter(
-              (r) => r.coordinates.lat === point.lat && r.coordinates.lng === point.lng,
-            )
-          : [];
-        const index = group.findIndex((r) => r.id === selectedIdRef.current);
-        onSelectRef.current(group.length > 1 ? group[(index + 1) % group.length]!.id : id, 'map');
+        onSelectRef.current(nextPin(restaurantsRef.current, id, selectedIdRef.current), 'map');
       }
     };
 

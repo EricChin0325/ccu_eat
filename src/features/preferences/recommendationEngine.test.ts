@@ -68,8 +68,19 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       preferences: prefs,
       now: lateNightNow,
     });
-    expect(strictOpenOnly.items.length).toBe(2);
-    expect(strictOpenOnly.items[1]!.restaurant.id).toBe('ccu-dachi-yang');
+    expect(strictOpenOnly.items.map((i) => i.restaurant.id).sort()).toEqual([
+      'ccu-dachi-qilixiang',
+      'ccu-dachi-yang',
+      'ccu-xiaochi-caige',
+    ]);
+    const withoutTea = computeRecommendations({
+      allRestaurants: restaurants.filter((r) => r.id !== 'ccu-dachi-qilixiang'),
+      searchState: { ...createDefaultSearchState(), openNowOnly: true },
+      preferences: prefs,
+      now: lateNightNow,
+    });
+    expect(withoutTea.items).toHaveLength(2);
+    expect(withoutTea.items[1]!.restaurant.id).toBe('ccu-dachi-yang');
     expect(strictOpenOnly.items[0]!.restaurant.id).toBe('ccu-xiaochi-caige');
     expect(strictOpenOnly.items[0]!.isSecondaryHoursFallback).toBe(false);
   });
@@ -192,7 +203,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(49);
+    expect(sorted).toHaveLength(58);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites

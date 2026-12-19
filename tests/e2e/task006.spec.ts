@@ -38,7 +38,7 @@ for (const [query, id, name, dish, price, budget] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     const home = page.getByTestId('home-page');
-    await expect(home).toHaveAttribute('data-filtered-count', '49');
+    await expect(home).toHaveAttribute('data-filtered-count', '58');
     await page.getByTestId('quick-filter-budget').click();
     await page.getByTestId('quick-budget-slider').fill(budget);
     await page.getByTestId('quick-filter-budget').click();

@@ -4,7 +4,24 @@ import { OpeningHoursSchema, RestaurantPhotoSchema } from '../data/schema';
 import { getCuisineLabel } from '../data/tagDictionary';
 import { normalizeSearchText, type RestaurantSearchState } from '../domain/searchEngine';
 
-const directory = entries.map((entry) => ({
+const rows: {
+  name: string;
+  alias: string;
+  road: string;
+  cuisine: string;
+  note: string;
+  hours: string;
+  meal: number[] | null;
+  dishes: string;
+  link: string;
+  photos: unknown[];
+  source: string;
+  reviewed: string;
+  phone: string | null;
+  placeId: string;
+  openingHours: unknown;
+}[] = entries;
+const directory = rows.map((entry) => ({
   ...entry,
   openingHours: OpeningHoursSchema.parse(entry.openingHours),
   photos: entry.photos.map((photo) => RestaurantPhotoSchema.parse(photo)),

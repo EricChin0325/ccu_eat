@@ -237,6 +237,7 @@ export function getRestaurantSearchableTokens(
   now: Date = new Date(),
 ): string[] {
   const tokens: string[] = [...getRestaurantSearchableNames(restaurant)];
+  if (restaurant.address) tokens.push(restaurant.address);
   for (const item of restaurant.menu?.items ?? []) {
     if (
       (item.verificationStatus === 'web_verified' ||

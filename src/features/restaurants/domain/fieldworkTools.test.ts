@@ -282,6 +282,7 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
           '豪記滷味（大吃）',
           '鮮盛食堂',
           '蘭姐手工水餃',
+          '阿基鍋燒麵（中正大學店）',
           '湖畔咖啡',
           '丼飽處 × 味自慢',
           '地中海美食',
@@ -468,7 +469,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(plan.errors.some((e) => e.code === 'DEFERRED_SUBCATEGORY_PROHIBITED')).toBe(true);
   });
 
-  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 36 公開網路資料查證, 13 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
+  it('2. exports Fieldwork XLSX v1.2.0 with honest cuisine confirmation status (0 已人工確認, 45 公開網路資料查證, 13 待實地確認), 15 approved subcategories & 3 deferred (incl. 便當)', async () => {
     const { restaurants, candidatesFile } = loadIsolatedLiveData();
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
 
@@ -482,8 +483,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       FIELDWORK_SHEET_NAMES.MENU_PHOTOS,
       FIELDWORK_SHEET_NAMES.PROGRESS,
     ]);
-    expect(built.stats.productionCount).toBe(49);
-    expect(built.stats.candidateCount).toBe(9);
+    expect(built.stats.productionCount).toBe(58);
+    expect(built.stats.candidateCount).toBe(0);
     expect(built.stats.totalRestaurants).toBe(58);
     expect(built.stats.officialTagCount).toBe(46);
     expect(built.stats.coreNonCuisineTagCount).toBe(10);
@@ -511,11 +512,11 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
 
-    // Section 4 Check: 0 / 49 production stores marked 已人工確認; 36 公開網路資料查證（待實地確認）; 13 待實地確認!
+    // Section 4 Check: 0 / 58 production stores marked 已人工確認; 45 公開網路資料查證（待實地確認）; 13 待實地確認!
     const confirmCol = findCol(s2, '料理分類確認狀態');
     const confirmedSubCol = findCol(s2, '人工確認細分類（選填，可多選）');
     const statusCounts: Record<string, number> = {};
-    for (let r = 3; r < 3 + 49; r += 1) {
+    for (let r = 3; r < 3 + 58; r += 1) {
       const st = extractExcelCellText(s2.getRow(r).getCell(confirmCol).value);
       statusCounts[st] = (statusCounts[st] ?? 0) + 1;
       // Export exactly the reviewed subcategories.
@@ -540,6 +541,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
             46: '滷味',
             47: '炒飯',
             48: '鍋貼／水餃',
+            50: '鍋燒麵',
             24: '甜點',
             13: '咖啡廳',
             14: '牛肉麵',
@@ -549,7 +551,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       );
     }
     expect(statusCounts['已人工確認'] ?? 0).toBe(0);
-    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(36);
+    expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(45);
     expect(statusCounts['待實地確認']).toBe(13);
 
     // 02_餐廳特色 keeps 10 core features & zero rejected columns
@@ -599,6 +601,14 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
 
   it('3. real edited v1.2.0 conversion: multi-value cuisines, PO-approved subcategories, explicit human verification, core features, preserves legacy tags, and links a brand-new store across 01 -> 02 -> 04!', async () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
+    candidatesFile.candidates.push({
+      candidateId: 'cand-dachi-test-tea',
+      name: '測試待定位茶坊',
+      candidateZone: 'dachi',
+      status: 'pending_coordinates',
+      coordinates: null,
+      knownInfo: { addressHint: '神農路' },
+    });
     restaurants.find((r) => r.id === 'ccu-dachi-8way')!.tags!.cuisineSubcategories = [];
     const built = buildFieldworkWorkbook({ restaurants, candidatesFile });
     const wb = built.workbook;
@@ -614,8 +624,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     chiviensRow.getCell(findCol(s1, '資料來源或照片檔名')).value = '食凡_菜單_20261203_01.jpg';
     chiviensRow.getCell(findCol(s1, '營業時間')).value = '週二公休，其餘 17:00–隔日 01:00';
 
-    // (b) Candidate promotion request (七里香) — must NOT auto-publish!
-    const candRow = findRowByCol(s1, '餐廳名稱', '七里香（中正神農店）');
+    // (b) Candidate promotion request (測試待定位茶坊) — must NOT auto-publish!
+    const candRow = findRowByCol(s1, '餐廳名稱', '測試待定位茶坊');
     candRow.getCell(findCol(s1, '地址')).value = '嘉義縣民雄鄉三興村神農路66號';
     candRow.getCell(findCol(s1, '調查日期')).value = '2026-12-03';
     candRow.getCell(findCol(s1, '是否申請正式收錄')).value = '是（待PO審核）';
@@ -916,13 +926,21 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
 
   it('7. blocks deferred 便當 subcategory everywhere, reuses exact cafe/dessert IDs without duplication, and prevents same-name misassignment across sheets 02 & 04', async () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
+    candidatesFile.candidates.push({
+      candidateId: 'cand-dachi-test-tea',
+      name: '測試待定位茶坊',
+      candidateZone: 'dachi',
+      status: 'pending_coordinates',
+      coordinates: null,
+      knownInfo: { addressHint: '神農路' },
+    });
 
     // 7a. Deferred `便當` blocked on production row, candidate row, AND 03_標籤管理!
     const wbBlocked = buildFieldworkWorkbook({ restaurants, candidatesFile }).workbook;
     const s2b = wbBlocked.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
     const prodRow = findRowByCol(s2b, '系統識別碼', 'ccu-dachi-chiviens');
     prodRow.getCell(findCol(s2b, '人工確認細分類（選填，可多選）')).value = '便當';
-    const candFeatureRow = findRowByCol(s2b, '餐廳名稱', '七里香（中正神農店）');
+    const candFeatureRow = findRowByCol(s2b, '餐廳名稱', '測試待定位茶坊');
     candFeatureRow.getCell(findCol(s2b, '人工確認細分類（選填，可多選）')).value = '便當';
     const s3b = wbBlocked.getWorksheet(FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT)!;
     const bentoRow = findRowByCol(s3b, '標籤中文名稱', '便當');

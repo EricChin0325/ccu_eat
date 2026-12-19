@@ -106,7 +106,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByTestId('restaurant-list')).toBeVisible();
-    await expect(page.getByTestId('list-pane-header')).toContainText('49');
+    await expect(page.getByTestId('list-pane-header')).toContainText('58');
     // Production mode shows zero mock warning badges
     await expect(page.getByText('測試原型')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);

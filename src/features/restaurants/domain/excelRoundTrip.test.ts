@@ -969,13 +969,21 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
 
   it('22. updates candidate coords, confirmedZone, verifiedAt, reviewStatus, promoteRequest, and reviewNotes in 10_候選餐廳 without auto-publishing', async () => {
     const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    candidatesFile.candidates.push({
+      candidateId: 'cand-dachi-test-tea',
+      name: '測試待定位茶坊',
+      candidateZone: 'dachi',
+      status: 'pending_coordinates',
+      coordinates: null,
+      knownInfo: { addressHint: '神農路' },
+    });
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
     const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
 
     const nameCol = findColumnIndex(s10, 'name');
     let row: ExcelJS.Row | null = null;
     for (let r = 3; r <= s10.rowCount; r += 1) {
-      if (String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '七里香（中正神農店）') {
+      if (String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '測試待定位茶坊') {
         row = s10.getRow(r);
         break;
       }
@@ -1002,9 +1010,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     // Must NEVER auto-publish into production!
     expect(plan.mergedRestaurants).toHaveLength(restaurants.length);
     expect(plan.warnings.some((w) => w.code === 'CANDIDATE_PROMOTION_PENDING_PO')).toBe(true);
-    const cand = plan.mergedCandidatesFile.candidates.find(
-      (c) => c.name === '七里香（中正神農店）',
-    )!;
+    const cand = plan.mergedCandidatesFile.candidates.find((c) => c.name === '測試待定位茶坊')!;
     expect(cand.candidateId).toMatch(/^cand-/);
     expect(cand.coordinates).toEqual({ lng: 120.47155, lat: 23.5553 });
     expect(cand.confirmedZone).toBe('dachi');

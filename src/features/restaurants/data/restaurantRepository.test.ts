@@ -23,7 +23,7 @@ describe('restaurantRepository', () => {
     expect(first.isUsingMockDataset).toBe(false);
     expect(first.invalidCount).toBe(0);
     expect(first.warnings).toHaveLength(0);
-    expect(first.restaurants.length).toBe(49);
+    expect(first.restaurants.length).toBe(58);
     expect(first.restaurants.every((r) => !r.isMockData)).toBe(true);
   });
 
