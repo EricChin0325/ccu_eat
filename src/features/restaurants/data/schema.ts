@@ -324,6 +324,8 @@ export const MenuItemSchema = z.object({
 export type MenuItem = z.infer<typeof MenuItemSchema>;
 
 export const RestaurantMenuSchema = z.object({
+  // Ordered display choices, independent of field-verified endorsement flags.
+  editorialItemIds: z.array(z.string().min(1)).min(1).max(5).optional(),
   items: z.array(MenuItemSchema).default([]),
   menuPhotos: z.array(RestaurantPhotoSchema).default([]),
   lastVerifiedAt: IsoDateSchema.nullable().optional(),

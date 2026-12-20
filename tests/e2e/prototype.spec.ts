@@ -331,7 +331,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       /推算營業中|推算休息中|即將打烊/,
     );
     // In-Store Actual Price Policy: zero delivery prices or $0 on detail & menu
-    await expect(page.getByTestId('detail-pricing-card')).toContainText('$80–$120');
+    await expect(page.getByTestId('detail-pricing-card')).toContainText('$75–$120');
     await expect(page.getByTestId('detail-pricing-card')).not.toContainText('$55–$110');
     await expect(page.getByTestId('detail-pricing-card')).not.toContainText('外送參考');
     await expect(page.getByTestId('detail-menu-section')).toContainText('$50');
@@ -468,7 +468,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       expect(topRightChildCount).toBe(0);
 
       // In-Store Actual Price Policy: delivery prices never shown in list cards
-      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText('$80–$120');
+      await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toContainText('$75–$120');
       await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).not.toContainText(
         '外送參考',
       );
@@ -878,7 +878,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await page.getByTestId('restaurant-card-ccu-zhongchi-abao').tap();
       await expect(page.getByTestId('quick-preview-card')).toContainText('A-bao 阿寶早午餐');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（民雄中正大學店）');
-      await expect(page.getByTestId('quick-preview-card')).toContainText('$80–$120');
+      await expect(page.getByTestId('quick-preview-card')).toContainText('$75–$120');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('外送參考');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
       await assertHiddenSheetPreviewLayout();
@@ -1077,7 +1077,7 @@ test('手機地圖共址觸控及預算篩選', async ({ browser }) => {
   await page.getByTestId('quick-filter-budget').tap();
   await page.getByTestId('quick-budget-slider').fill('140');
   await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '2');
-  await page.getByTestId('quick-budget-slider').fill('120');
+  await page.getByTestId('quick-budget-slider').fill('90');
   await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');
   await page.close();
 });

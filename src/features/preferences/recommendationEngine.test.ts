@@ -95,9 +95,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
 
     // 1. Hard budget filter on dataset with all-unknown in-store prices -> 0 recommendations (never pads!)
     const hardBudgetResult = computeRecommendations({
-      allRestaurants: restaurants.filter(
-        (r) => !r.pricing && !r.tags?.features?.includes('free_rice_refill'),
-      ),
+      allRestaurants: restaurants
+        .filter((r) => !r.tags?.features?.includes('free_rice_refill'))
+        .map((r) => ({ ...r, pricing: null, typicalMealPrice: null })),
       searchState: { ...createDefaultSearchState(), maxBudget: 150 },
       preferences: prefs,
       now: lunchNow,
@@ -122,9 +122,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     }
 
     const softResult = computeRecommendations({
-      allRestaurants: restaurants.filter(
-        (r) => !r.pricing && !r.tags?.features?.includes('free_rice_refill'),
-      ),
+      allRestaurants: restaurants
+        .filter((r) => !r.tags?.features?.includes('free_rice_refill'))
+        .map((r) => ({ ...r, pricing: null, typicalMealPrice: null })),
       searchState: createDefaultSearchState(),
       preferences: prefs,
       travelEstimatesById: roughEstimates,
@@ -295,16 +295,22 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
     '百田中西式早午餐',
     '榕樹下古早味香菇肉羹麵',
     '蘭姐手工水餃',
+    '南方快炒',
+    '阿基鍋燒麵（中正大學店）',
+    '123活力早餐屋',
     '鮮盛食堂',
+    '傻師傅湯包（神農店）',
+    '品味香快炒',
     '地中海美食',
     '晨間廚房',
+    '路易莎咖啡',
     '嘉農小館',
     '神農美食坊',
-    '傻師傅湯包（神農店）',
+    '麥香堡早午餐',
     '早安山丘',
     '楊家豆漿',
     '六妹的店（炒飯炒麵專賣）',
-    '洪媽媽泰式簡餐（棋食饗樂）',
+    '八方雲集',
     '早叄早午餐',
     '鹿初早午餐',
   ]);
@@ -344,9 +350,9 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   ).toBe(true);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, openNowOnly: true }, now)).toEqual([]);
   expect(
-    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 270 }, now),
+    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 260 }, now),
   ).toEqual([]);
-  expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 280 }, now)).toHaveLength(
-    1,
-  );
+  expect(
+    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 270 }, now),
+  ).toHaveLength(1);
 });

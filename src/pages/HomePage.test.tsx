@@ -163,7 +163,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     await user.click(screen.getByTestId('restaurant-card-ccu-xiaochi-maixiangbao'));
     const preview = screen.getByTestId('quick-preview-card');
     expect(preview).toHaveTextContent('麥香堡早午餐');
-    expect(preview).toHaveTextContent('$50–$120');
+    expect(preview).toHaveTextContent('$50–$100');
     expect(preview).not.toHaveTextContent('營業時間待查證');
   });
 
@@ -334,7 +334,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     // Sliding to 160 applies immediately and updates button text to "$160 內"
     fireEvent.change(quickSlider, { target: { value: '160' } });
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$160 內');
-    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '49');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '51');
 
     // Stepper +10 / -10 and quick tick jump ($250) work smoothly on 10-TWD grid
     await user.click(screen.getByTestId('quick-budget-inc-btn'));
@@ -390,14 +390,14 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
       screen.getByTestId('filter-section-other-features').querySelectorAll('button'),
     ).toHaveLength(5);
 
-    // Adjust budget slider to $150 in draft -> live preview drops to 49, while HomePage still shows 58.
+    // Adjust budget slider to $150 in draft -> live preview drops to 51, while HomePage still shows 58.
     const modalSlider = screen.getByTestId('filter-budget-slider');
     expect(modalSlider).toHaveAttribute('data-unlimited', 'true');
     fireEvent.change(modalSlider, { target: { value: '150' } });
     expect(screen.getByTestId('filter-budget-value-label')).toHaveTextContent('$150 元以內');
-    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（49 間）');
+    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（51 間）');
     await user.click(screen.getByTestId('strict-budget'));
-    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（36 間）');
+    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（40 間）');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
 
     // Clear All in draft only clears draft (preview back to 58, slider back to unlimited)
@@ -495,6 +495,6 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
 
     expect(screen.queryByTestId('quick-filter-popover')).not.toBeInTheDocument();
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$190 內');
-    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '50');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '54');
   });
 });

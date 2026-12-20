@@ -40,7 +40,9 @@ describe('restaurantRepository', () => {
     const result = loadProductionRestaurants();
     const partial = getRestaurantBySlug(result.restaurants, 'maixiangbao-ccu');
     expect(partial).toBeDefined();
-    expect(getRestaurantBySlug(result.restaurants, 'pinwei-ccu')?.pricing).toBeNull();
+    expect(
+      getRestaurantBySlug(result.restaurants, 'pinwei-ccu')?.pricing?.typicalMealRange,
+    ).toMatchObject({ min: 70, max: 90 });
     expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.hoursSummary).toContain(
       '17:00–02:00',
     );
@@ -105,7 +107,11 @@ describe('restaurantRepository', () => {
   it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and displays only verified in-store prices', () => {
     const { restaurants } = loadProductionRestaurants();
     const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
-    const unknown = getRestaurantBySlug(restaurants, 'pinwei-ccu')!;
+    const unknown = {
+      ...getRestaurantBySlug(restaurants, 'pinwei-ccu')!,
+      pricing: null,
+      typicalMealPrice: null,
+    };
     const geojson = toRestaurantsGeoJson(restaurants, abao.id);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);
@@ -115,7 +121,7 @@ describe('restaurantRepository', () => {
     expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
     // Delivery reference prices are strictly excluded from public map labels
     expect(abaoFeature?.properties.hasPrice).toBe(true);
-    expect(abaoFeature?.properties.priceLabel).toBe('$80–$120');
+    expect(abaoFeature?.properties.priceLabel).toBe('$75–$120');
     expect(abaoFeature?.properties.isSelected).toBe(true);
     expect(abaoFeature?.properties.shortName.length).toBeLessThanOrEqual(10);
     expect(abaoFeature?.properties.displayName.length).toBeLessThanOrEqual(14);

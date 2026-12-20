@@ -77,16 +77,25 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
     (i) =>
       i.isRecommended || i.isSignature || i.priceSource === 'team_reviewed' || highlights.has(i.id),
   );
-  const recommended = (
-    picks.length
-      ? picks
-      : items.filter(
-          (i) =>
-            isPublicMenuItemPrice(i) ||
-            i.verificationStatus === 'web_verified' ||
-            i.verificationStatus === 'field_verified',
-        )
-  ).slice(0, 5);
+  const editorial = menu?.editorialItemIds?.flatMap((id) =>
+    items.filter(
+      (item) =>
+        item.id === id &&
+        (item.verificationStatus === 'web_verified' ||
+          item.verificationStatus === 'field_verified'),
+    ),
+  );
+  const recommended = editorial?.length
+    ? editorial
+    : (picks.length
+        ? picks
+        : items.filter(
+            (i) =>
+              isPublicMenuItemPrice(i) ||
+              i.verificationStatus === 'web_verified' ||
+              i.verificationStatus === 'field_verified',
+          )
+      ).slice(0, 5);
   const terms = normalizeSearchText(query).split(' ').filter(Boolean);
   const hits = items.filter(
     (i) =>

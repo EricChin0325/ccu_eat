@@ -172,8 +172,8 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await quickSlider.fill('160');
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
         await expect(page.getByTestId('quick-budget-value-label')).toHaveText('$160 元以內');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '49');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '49');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '51');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '51');
 
         // Verify -10 / +10 steppers & quick tick jump ($250)
         await page.getByTestId('quick-budget-inc-btn').click();
@@ -226,11 +226,11 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
 
         // Preview both budget rules without changing the map.
         await page.getByTestId('filter-budget-slider').fill('180');
-        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('50 間');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('54 間');
         await page.getByTestId('filter-budget-slider').fill('100');
-        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('36 間');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('40 間');
         await page.getByTestId('strict-budget').check();
-        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('17 間');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('22 間');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '58');
 

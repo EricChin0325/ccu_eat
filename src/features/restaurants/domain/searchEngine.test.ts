@@ -438,7 +438,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
     it('distinguishes price_data_insufficient, feature_data_pending, opening_hours_unverified, no_text_match, and combined_filters_empty', () => {
       // 1. Only stores without price evidence
       const priceDiag = classifyEmptySearchReason(
-        PRODUCTION_RESTAURANTS.filter((r) => !r.pricing),
+        PRODUCTION_RESTAURANTS.map((r) => ({ ...r, pricing: null, typicalMealPrice: null })),
         {
           ...createDefaultSearchState(),
           maxBudget: 150,

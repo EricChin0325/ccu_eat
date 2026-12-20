@@ -9,13 +9,13 @@ for (const width of [390, 1280]) {
     const input = page.getByTestId('search-input');
     for (const [key, id, dish, price] of [
       ['七里香', 'qilixiang', '蜂蜜檸檬', 40],
-      ['笑杯', 'chillbowl', '舒肥雞胸', 129],
+      ['笑杯', 'chillbowl', '舒肥雞胸', 119],
       ['港飲港食', 'gangyin', '銷魂叉燒飯', 135],
       ['早餐好樂', 'haole', '豪華辛拉麵', 140],
-      ['Amina', 'amina', '雞肉咖哩飯', 160],
+      ['Amina', 'amina', '雞肉咖哩飯', 130],
       ['瓜仔肉餅飯', 'haoweixuan', '瓜仔肉餅飯', 90],
       ['富成屋', 'fuchengwu', '大蒜豚骨拉麵', 140],
-      ['姊妹風味', 'guoxu', '招牌麻辣鍋', 180],
+      ['姊妹風味', 'guoxu', '麻辣鍋', 180],
       ['阿基鍋燒麵', 'aji', '原味鍋燒意麵', 70],
     ] as const) {
       await input.fill(key);

@@ -38,7 +38,7 @@ describe('RestaurantDetailPage', () => {
     // Team review resolved closing time to 16:00.
     expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
     // In-Store Actual Price Policy: delivery prices removed from public UI; shows 店內價格待更新
-    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$80–$120');
+    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$75–$120');
     expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent('$55–$110');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('泡菜蛋餅');
     expect(screen.getByTestId('detail-menu-section')).not.toHaveTextContent('$55');
@@ -116,7 +116,7 @@ describe('RestaurantDetailPage', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('麥香堡早午餐');
     expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
-    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$50–$120');
+    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$50–$100');
     expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052723486');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('印尼炒麵');
     expect(screen.getByTestId('restaurant-detail-page')).not.toHaveTextContent('$0');
@@ -129,7 +129,13 @@ describe('RestaurantDetailPage', () => {
   });
 
   it('keeps missing menus explicit', () => {
-    renderDetailAt('/restaurant/pinwei-ccu', new Date());
+    const base = loadProductionRestaurants().restaurants[0]!;
+    render(
+      <MemoryRouter>
+        <RestaurantDetailPage restaurantOverride={{ ...base, menu: null, pricing: null }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('detail-price-unknown')).toBeInTheDocument();
     expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
   });
   it('renders cross-midnight late-night restaurant (財哥鹹酥雞) as open at 01:15 on Monday early morning with doorplate/contact conflict badges', () => {
@@ -275,14 +281,15 @@ describe('RestaurantDetailPage', () => {
 });
 
 it.each([
-  ['123-breakfast-ccu', '2025-06', '55–$85'],
-  ['nanfang-ccu', '2024-06', '65–$75'],
-  ['jin21-ccu', '2025-07', '200–$230'],
-])('keeps dated estimates separate from current prices for %s', (slug, date, range) => {
+  ['123-breakfast-ccu', '已確認', '55–$85', '三杯雞刈包'],
+  ['nanfang-ccu', '2024 年 6 月', '65–$75', '牛肉炒麵'],
+  ['jin21-ccu', '已確認', '200–$230', '素食南瓜鍋'],
+  ['pinwei-ccu', '原味燴飯', '70–$90', '蒜香蝦仁蛋炒飯'],
+  ['igabi-ccu', '韓式', '115–$180', '韓式炸雞飯'],
+])('shows the reviewed menu and price scope for %s', (slug, note, range, dish) => {
   renderDetailAt('/restaurant/' + slug, new Date());
-  const old = screen.getByTestId('detail-price-unknown');
-  expect(old).toHaveTextContent(date);
-  expect(old).toHaveTextContent(range);
-  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('舊價');
-  expect(screen.queryByTestId('detail-price-source-badge')).not.toBeInTheDocument();
+  expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent(range);
+  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(note);
+  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(dish);
+  expect(screen.getByTestId('detail-price-source-badge')).toBeInTheDocument();
 });

@@ -268,11 +268,16 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
         'ccu-dachi-gangyin': ['large_portion'],
         'ccu-extended_area-haole': ['large_portion'],
         'ccu-dachi-amina': ['free_rice_refill'],
+        'ccu-dachi-fuchengwu': ['free_drink'],
       };
       expect(r.tags?.features ?? []).toEqual(expected[r.id] ?? []);
       expect(Boolean(r.tags?.cuisineSubcategories?.length)).toBe(
         [
           'ccu-dachi-8way',
+          'ccu-dachi-shennong',
+          'ccu-dachi-pinwei',
+          'ccu-dachi-igabi',
+          'ccu-dachi-hydra',
           'ccu-dachi-lamorning',
           'ccu-dachi-morninghill',
           'ccu-dachi-luchu',
@@ -873,9 +878,9 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     dupRow.getCell(findCol(s1, '餐廳名稱')).value = '食凡';
     dupRow.getCell(findCol(s1, '生活圈')).value = '大吃';
 
-    // Existing tag marked 待確認 on 食凡 -> preserved & flagged for review
+    // Existing tag marked 待確認 on 鮮茶道 -> preserved & flagged for review
     const s2 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
-    const fRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-chiviens');
+    const fRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-presotea');
     fRow.getCell(findCol(s2, '[用餐時段] 非正餐時段')).value = '待確認';
 
     const s4 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.MENU_PHOTOS)!;
@@ -900,7 +905,9 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(res.warnings.some((w) => w.code === 'UNAUTHORIZED_PHOTO_BLOCKED')).toBe(true);
     expect(res.warnings.some((w) => w.code === 'VERIFIED_TAG_PENDING_REVIEW')).toBe(true);
     const chiv = res.mergedRestaurants.find((r) => r.id === 'ccu-dachi-chiviens')!;
-    expect(chiv.tags?.occasions).toContain('off_peak');
+    expect(
+      res.mergedRestaurants.find((r) => r.id === 'ccu-dachi-presotea')?.tags?.occasions,
+    ).toContain('off_peak');
     expect(res.warnings.some((w) => w.code === 'DISH_SOURCE_REVIEW')).toBe(true);
     expect(chiv.menu?.items.some((x) => x.name === '網路未核餐盒')).toBe(false);
     expect(chiv.photos).toHaveLength(0);
