@@ -40,7 +40,7 @@ describe('restaurantRepository', () => {
     const result = loadProductionRestaurants();
     const partial = getRestaurantBySlug(result.restaurants, 'maixiangbao-ccu');
     expect(partial).toBeDefined();
-    expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.pricing).toBeNull();
+    expect(getRestaurantBySlug(result.restaurants, 'pinwei-ccu')?.pricing).toBeNull();
     expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.hoursSummary).toContain(
       '17:00–02:00',
     );
@@ -105,7 +105,7 @@ describe('restaurantRepository', () => {
   it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and displays only verified in-store prices', () => {
     const { restaurants } = loadProductionRestaurants();
     const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
-    const unknown = getRestaurantBySlug(restaurants, 'yang-ccu')!;
+    const unknown = getRestaurantBySlug(restaurants, 'pinwei-ccu')!;
     const geojson = toRestaurantsGeoJson(restaurants, abao.id);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);

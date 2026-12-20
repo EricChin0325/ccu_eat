@@ -129,7 +129,7 @@ describe('RestaurantDetailPage', () => {
   });
 
   it('keeps missing menus explicit', () => {
-    renderDetailAt('/restaurant/yang-ccu', new Date());
+    renderDetailAt('/restaurant/pinwei-ccu', new Date());
     expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
   });
   it('renders cross-midnight late-night restaurant (財哥鹹酥雞) as open at 01:15 on Monday early morning with doorplate/contact conflict badges', () => {
@@ -272,4 +272,17 @@ describe('RestaurantDetailPage', () => {
       expect(screen.getByTestId('detail-retry-road-graph-btn')).toBeInTheDocument();
     });
   });
+});
+
+it.each([
+  ['123-breakfast-ccu', '2025-06', '55–$85'],
+  ['nanfang-ccu', '2024-06', '65–$75'],
+  ['jin21-ccu', '2025-07', '200–$230'],
+])('keeps dated estimates separate from current prices for %s', (slug, date, range) => {
+  renderDetailAt('/restaurant/' + slug, new Date());
+  const old = screen.getByTestId('detail-price-unknown');
+  expect(old).toHaveTextContent(date);
+  expect(old).toHaveTextContent(range);
+  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('舊價');
+  expect(screen.queryByTestId('detail-price-source-badge')).not.toBeInTheDocument();
 });

@@ -351,6 +351,11 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 </div>
               ) : (
                 <div className="mt-2.5" data-testid="detail-price-unknown">
+                  {restaurant.pricing?.priceNote && (
+                    <p className="mb-2 text-sm text-ink-secondary">
+                      {restaurant.pricing.priceNote}
+                    </p>
+                  )}
                   <p className="text-sm font-medium text-ink">
                     {formatRestaurantPrice(restaurant)}
                   </p>

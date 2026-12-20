@@ -3740,11 +3740,11 @@
           "isSignature": false,
           "isRecommended": false,
           "options": [],
-          "price": null,
-          "priceSource": null,
-          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "price": 170,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A5",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "haowei-noodles-dish2",
@@ -3753,11 +3753,11 @@
           "isSignature": false,
           "isRecommended": false,
           "options": [],
-          "price": null,
-          "priceSource": null,
-          "source": "豪緯麵食館菜單（2025-07，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "price": 75,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A5",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "haowei-noodles-dish3",
@@ -3822,7 +3822,7 @@
           "licenseStatus": "official_authorized"
         }
       ],
-      "lastVerifiedAt": "2026-12-19",
+      "lastVerifiedAt": "2026-12-20",
       "sourceNote": "團隊整理，價格以門市為準。"
     },
     "groupDiningSuitable": true,
@@ -4607,6 +4607,19 @@
           "price": 320,
           "priceSource": "team_reviewed",
           "verificationStatus": "web_verified"
+        },
+        {
+          "id": "samira-ccu-mnu0",
+          "name": "西班牙番紅花海鮮燉飯",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 350,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A15",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
         }
       ],
       "menuPhotos": [
@@ -4627,7 +4640,7 @@
           "licenseStatus": "official_authorized"
         }
       ],
-      "lastVerifiedAt": "2026-12-19",
+      "lastVerifiedAt": "2026-12-20",
       "sourceNote": "團隊整理，價格以門市為準。"
     },
     "groupDiningSuitable": true,
@@ -5086,7 +5099,11 @@
       ]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "priceNote": "2025-06 舊菜單估算每人 $55–$85，三杯雞刈包 55 元、蛋包飯 60 元、牛肉蓋飯加蛋 85 元。現價未確認，不計入預算篩選。",
+      "typicalMealRange": null
+    },
     "hoursSummary": "週二至週日 06:30–14:30；週一公休",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -5140,7 +5157,7 @@
       "items": [
         {
           "id": "123-breakfast-ccu-dish1",
-          "name": "煎餃",
+          "name": "煎餃（5 粒）",
           "category": "歷史菜單",
           "isSignature": false,
           "isRecommended": false,
@@ -5148,12 +5165,13 @@
           "price": null,
           "priceSource": null,
           "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "description": "2025-06 舊價 $40"
         },
         {
           "id": "123-breakfast-ccu-dish2",
-          "name": "小籠湯包",
+          "name": "小籠湯包（7 顆）",
           "category": "歷史菜單",
           "isSignature": false,
           "isRecommended": false,
@@ -5161,8 +5179,9 @@
           "price": null,
           "priceSource": null,
           "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "description": "2025-06 舊價 $70"
         },
         {
           "id": "123-breakfast-ccu-dish3",
@@ -5174,8 +5193,9 @@
           "price": null,
           "priceSource": null,
           "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "description": "2025-06 舊價 $25"
         },
         {
           "id": "123-breakfast-ccu-dish4",
@@ -5187,8 +5207,9 @@
           "price": null,
           "priceSource": null,
           "source": "123活力早餐屋菜單（2025-06，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "description": "2025-06 舊價 $55"
         }
       ],
       "menuPhotos": [
@@ -5271,6 +5292,14 @@
           "checkedAt": "2026-12-20",
           "targetField": "tags",
           "usageNote": "依主食、獨立品項及明示特色核對，不含付費加購。"
+        },
+        {
+          "type": "public_directory",
+          "label": "2025-06 歷史菜單（僅供參考）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "2025-06 舊菜單估算每人 $55–$85，三杯雞刈包 55 元、蛋包飯 60 元、牛肉蓋飯加蛋 85 元。現價未確認，不計入預算篩選。"
         }
       ],
       "fieldSources": {
@@ -5285,9 +5314,10 @@
           "verificationStatus": "web_verified"
         },
         "pricing": {
-          "verificationStatus": "unverified",
-          "lastVerifiedAt": null,
-          "note": "待實地確認菜單與消費價位"
+          "sourceLabel": "2025-06 歷史菜單（僅供參考）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "2025-06 舊菜單估算每人 $55–$85，三杯雞刈包 55 元、蛋包飯 60 元、牛肉蓋飯加蛋 85 元。現價未確認，不計入預算篩選。"
         },
         "contact": {
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
@@ -5447,11 +5477,11 @@
           "isSignature": false,
           "isRecommended": false,
           "options": [],
-          "price": null,
-          "priceSource": null,
-          "source": "麥香堡早午餐菜單（2026-03，歷史品項，供應待核）",
-          "lastVerifiedAt": "2026-12-19",
-          "verificationStatus": "unverified"
+          "price": 90,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A27",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified"
         },
         {
           "id": "maixiangbao-ccu-team0",
@@ -5490,7 +5520,7 @@
           "licenseStatus": "official_authorized"
         }
       ],
-      "lastVerifiedAt": "2026-12-19",
+      "lastVerifiedAt": "2026-12-20",
       "sourceNote": "團隊整理，價格以門市為準。"
     },
     "groupDiningSuitable": true,
@@ -10566,7 +10596,7 @@
     "isMockData": false,
     "name": "花圓巧芋",
     "displayName": "花圓巧芋",
-    "aliases": [],
+    "aliases": ["花園巧遇"],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -10591,16 +10621,28 @@
       "googleMapsVerifiedAt": "2026-12-20",
       "googleMapsVerificationStatus": "verified_place"
     },
-    "cuisineTypes": ["dessert"],
+    "cuisineTypes": ["dessert", "rice", "noodles", "beverages"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["dessert"],
+      "cuisines": ["dessert", "rice", "noodles", "beverages"],
       "flavors": [],
       "occasions": [],
-      "cuisineSubcategories": ["dessert"]
+      "cuisineSubcategories": ["dessert", "noodles.dry_soup_noodle"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "consumptionType": "dessert",
+      "typicalMealRange": {
+        "min": 50,
+        "max": 55,
+        "isEstimated": true,
+        "priceSource": "team_reviewed",
+        "basis": "單碗豆花或芋圓。正餐區未標價，這個區間僅適用甜品。",
+        "updatedAt": "2026-12-20",
+        "verificationStatus": "web_verified"
+      }
+    },
     "hoursSummary": "每日 17:00–22:00",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -10655,7 +10697,87 @@
       "verifiedAt": "2026-12-20"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "taro-ccu-mnu0",
+          "name": "傳統豆花",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 50,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "taro-ccu-mnu1",
+          "name": "手工芋圓",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 55,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "taro-ccu-mnu2",
+          "name": "招牌鹹芋圓",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 55,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "taro-ccu-mnu3",
+          "name": "香醇鮮奶",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 45,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "taro-ccu-mnu4",
+          "name": "鬆餅（加楓糖醬）",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 70,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        }
+      ],
+      "menuPhotos": [
+        {
+          "id": "taro-ccu-transcript",
+          "url": "/menus/taro-ccu-transcript.webp",
+          "type": "menu",
+          "alt": "花圓巧芋菜單整理版",
+          "source": "依照片整理可辨識項目 · 非原圖",
+          "licenseStatus": "official_authorized"
+        }
+      ],
+      "sourceNote": "芋圓及豆花可選冰或熱。另供應飯麵，正餐價格請洽店家。",
+      "lastVerifiedAt": "2026-12-20"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -10697,6 +10819,22 @@
           "checkedAt": "2026-12-20",
           "targetField": "coordinates",
           "usageNote": "商家地標與 Place ID，非現場量測。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "單碗豆花或芋圓。正餐區未標價，這個區間僅適用甜品。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "menu",
+          "usageNote": "芋圓及豆花可選冰或熱。另供應飯麵，正餐價格請洽店家。"
         }
       ],
       "fieldSources": {
@@ -10720,6 +10858,18 @@
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified",
           "note": "按分店與 Place ID 核對，地址僅供顯示。"
+        },
+        "pricing": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "單碗豆花或芋圓。正餐區未標價，這個區間僅適用甜品。"
+        },
+        "menu": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "芋圓及豆花可選冰或熱。另供應飯麵，正餐價格請洽店家。"
         }
       },
       "conflictNotes": []
@@ -10732,7 +10882,7 @@
     "isMockData": false,
     "name": "楊家豆漿",
     "displayName": "楊家豆漿",
-    "aliases": [],
+    "aliases": ["楊家古早味豆漿（中正店）"],
     "operatingStatus": "open",
     "zone": "dachi",
     "zoneAssignment": {
@@ -10757,15 +10907,28 @@
       "googleMapsVerifiedAt": "2026-12-20",
       "googleMapsVerificationStatus": "verified_place"
     },
-    "cuisineTypes": ["breakfast"],
+    "cuisineTypes": ["breakfast", "rice", "noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["breakfast"],
+      "cuisines": ["breakfast", "rice", "noodles"],
       "flavors": [],
-      "occasions": ["dinner", "late_night"]
+      "occasions": ["dinner", "late_night"],
+      "cuisineSubcategories": ["noodles.pot_noodle"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "consumptionType": "meal",
+      "typicalMealRange": {
+        "min": 65,
+        "max": 100,
+        "isEstimated": true,
+        "priceSource": "team_reviewed",
+        "basis": "古早味蛋餅或原味飯糰配豆漿 65 元，卡啦雞腿堡配豆漿 100 元。",
+        "updatedAt": "2026-12-20",
+        "verificationStatus": "web_verified"
+      }
+    },
     "hoursSummary": "週一至五、週日 17:00–02:00；週六公休",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -10815,7 +10978,87 @@
       "verifiedAt": "2026-12-20"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "yang-ccu-mnu0",
+          "name": "招牌古早味蛋餅",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 40,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "yang-ccu-mnu1",
+          "name": "飯糰加蛋",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 50,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "yang-ccu-mnu2",
+          "name": "豬排漢堡",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 55,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "yang-ccu-mnu3",
+          "name": "鍋燒意麵",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 80,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "yang-ccu-mnu4",
+          "name": "卡啦雞腿堡",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 75,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        }
+      ],
+      "menuPhotos": [
+        {
+          "id": "yang-ccu-transcript",
+          "url": "/menus/yang-ccu-transcript.webp",
+          "type": "menu",
+          "alt": "楊家豆漿菜單整理版",
+          "source": "依照片整理可辨識項目 · 非原圖",
+          "licenseStatus": "official_authorized"
+        }
+      ],
+      "sourceNote": "內用單，豆漿每杯 25 元。",
+      "lastVerifiedAt": "2026-12-20"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -10857,6 +11100,22 @@
           "checkedAt": "2026-12-20",
           "targetField": "coordinates",
           "usageNote": "商家地標與 Place ID，非現場量測。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "古早味蛋餅或原味飯糰配豆漿 65 元，卡啦雞腿堡配豆漿 100 元。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "menu",
+          "usageNote": "內用單，豆漿每杯 25 元。"
         }
       ],
       "fieldSources": {
@@ -10880,6 +11139,18 @@
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified",
           "note": "按分店與 Place ID 核對，地址僅供顯示。"
+        },
+        "pricing": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "古早味蛋餅或原味飯糰配豆漿 65 元，卡啦雞腿堡配豆漿 100 元。"
+        },
+        "menu": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "內用單，豆漿每杯 25 元。"
         }
       },
       "conflictNotes": []
@@ -13511,7 +13782,11 @@
       "cuisineSubcategories": ["rice.fried_rice", "noodles.stir_fried_noodle"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "priceNote": "2024-06 舊菜單估算每人 $65–$75，炒飯或炒麵 65 元、燴飯加蛋 75 元。現價未確認，不計入預算篩選。",
+      "typicalMealRange": null
+    },
     "hoursSummary": "週一至五、週日 17:30–22:00；週六公休",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -13574,7 +13849,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2024-06 舊價 $65"
         },
         {
           "id": "nanfang-ccu-i1",
@@ -13587,7 +13863,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2024-06 舊價 $65"
         },
         {
           "id": "nanfang-ccu-i2",
@@ -13600,7 +13877,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2024-06 舊價 $75"
         }
       ],
       "menuPhotos": [
@@ -13659,6 +13937,14 @@
           "checkedAt": "2026-12-20",
           "targetField": "tags",
           "usageNote": "依主食、獨立品項及明示特色核對，不含付費加購。"
+        },
+        {
+          "type": "public_directory",
+          "label": "2024-06 歷史菜單（僅供參考）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "2024-06 舊菜單估算每人 $65–$75，炒飯或炒麵 65 元、燴飯加蛋 75 元。現價未確認，不計入預算篩選。"
         }
       ],
       "fieldSources": {
@@ -13688,6 +13974,12 @@
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified",
           "note": "依主食、獨立品項及明示特色核對，不含付費加購。"
+        },
+        "pricing": {
+          "sourceLabel": "2024-06 歷史菜單（僅供參考）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "2024-06 舊菜單估算每人 $65–$75，炒飯或炒麵 65 元、燴飯加蛋 75 元。現價未確認，不計入預算篩選。"
         }
       },
       "conflictNotes": []
@@ -13997,7 +14289,11 @@
       "features": ["free_rice_refill", "free_drink"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "priceNote": "2025-07 舊菜單估算每人 $200–$230，高湯原味鍋 200 元、起司牛奶鍋 230 元。現價未確認，不計入預算篩選。",
+      "typicalMealRange": null
+    },
     "hoursSummary": "週一至六 11:00–14:00、16:30–23:00；週日 16:30–23:00（無公休）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -14089,7 +14385,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2025-07 舊價 $200"
         },
         {
           "id": "jin21-ccu-i1",
@@ -14102,7 +14399,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2025-07 舊價 $200"
         },
         {
           "id": "jin21-ccu-i2",
@@ -14115,7 +14413,8 @@
           "lastVerifiedAt": "2026-12-20",
           "options": [],
           "isSignature": false,
-          "isRecommended": false
+          "isRecommended": false,
+          "description": "2025-07 舊價 $230"
         }
       ],
       "menuPhotos": [
@@ -14174,6 +14473,14 @@
           "checkedAt": "2026-12-20",
           "targetField": "tags",
           "usageNote": "依主食、獨立品項及明示特色核對，不含付費加購。"
+        },
+        {
+          "type": "public_directory",
+          "label": "2025-07 歷史菜單（僅供參考）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "2025-07 舊菜單估算每人 $200–$230，高湯原味鍋 200 元、起司牛奶鍋 230 元。現價未確認，不計入預算篩選。"
         }
       ],
       "fieldSources": {
@@ -14203,6 +14510,12 @@
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified",
           "note": "依主食、獨立品項及明示特色核對，不含付費加購。"
+        },
+        "pricing": {
+          "sourceLabel": "2025-07 歷史菜單（僅供參考）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "2025-07 舊菜單估算每人 $200–$230，高湯原味鍋 200 元、起司牛奶鍋 230 元。現價未確認，不計入預算篩選。"
         }
       },
       "conflictNotes": []
@@ -14857,6 +15170,32 @@
           "options": [],
           "isSignature": false,
           "isRecommended": false
+        },
+        {
+          "id": "saltchicken-ccu-mnu0",
+          "name": "溫體雞（半雞）",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 120,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A22",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "saltchicken-ccu-mnu1",
+          "name": "大套餐",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 330,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A22",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
         }
       ],
       "menuPhotos": [
@@ -15716,7 +16055,7 @@
     "isMockData": false,
     "name": "即食樂",
     "displayName": "即食樂",
-    "aliases": ["CHEESE FUN"],
+    "aliases": ["CHEESE FUN", "即時樂"],
     "operatingStatus": "open",
     "zone": "zhongchi",
     "zoneAssignment": {
@@ -15741,16 +16080,28 @@
       "googleMapsVerifiedAt": "2026-12-20",
       "googleMapsVerificationStatus": "verified_place"
     },
-    "cuisineTypes": ["exotic"],
+    "cuisineTypes": ["exotic", "rice", "noodles"],
     "featureTags": [],
     "tags": {
-      "cuisines": ["exotic"],
+      "cuisines": ["exotic", "rice", "noodles"],
       "flavors": [],
       "occasions": [],
-      "cuisineSubcategories": []
+      "cuisineSubcategories": ["noodles.pasta"]
     },
     "typicalMealPrice": null,
-    "pricing": null,
+    "pricing": {
+      "currency": "TWD",
+      "consumptionType": "meal",
+      "typicalMealRange": {
+        "min": 130,
+        "max": 180,
+        "isEstimated": true,
+        "priceSource": "team_reviewed",
+        "basis": "單份義大利麵、焗飯或燉飯，不含升級套餐及多人披薩。",
+        "updatedAt": "2026-12-20",
+        "verificationStatus": "web_verified"
+      }
+    },
     "hoursSummary": "週一 17:00–20:30；週二至日 11:30–14:30、17:00–20:30（無公休）",
     "openingHours": {
       "timezone": "Asia/Taipei",
@@ -15829,7 +16180,87 @@
       "verifiedAt": "2026-12-20"
     },
     "signatureDishes": [],
-    "menu": null,
+    "menu": {
+      "items": [
+        {
+          "id": "cheese-fun-ccu-mnu0",
+          "name": "義大利肉醬麵",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 130,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "cheese-fun-ccu-mnu1",
+          "name": "海鮮義大利麵",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 160,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "cheese-fun-ccu-mnu2",
+          "name": "海鮮焗飯",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 170,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "cheese-fun-ccu-mnu3",
+          "name": "日式燒肉燉飯",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 180,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        },
+        {
+          "id": "cheese-fun-ccu-mnu4",
+          "name": "原味起士披薩（小）",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 90,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單照片（日期未詳）",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
+        }
+      ],
+      "menuPhotos": [
+        {
+          "id": "cheese-fun-ccu-transcript",
+          "url": "/menus/cheese-fun-ccu-transcript.webp",
+          "type": "menu",
+          "alt": "即食樂菜單整理版",
+          "source": "依照片整理可辨識項目 · 非原圖",
+          "licenseStatus": "official_authorized"
+        }
+      ],
+      "sourceNote": "每人低消 90 元，用餐時間 90 分鐘。套餐依搭配加 50、55 或 70 元。",
+      "lastVerifiedAt": "2026-12-20"
+    },
     "groupDiningSuitable": null,
     "groupDining": {
       "status": "unknown",
@@ -15865,6 +16296,22 @@
           "checkedAt": "2026-12-20",
           "targetField": "coordinates",
           "usageNote": "商家地標與 Place ID，非現場量測。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "pricing",
+          "usageNote": "單份義大利麵、焗飯或燉飯，不含升級套餐及多人披薩。"
+        },
+        {
+          "type": "public_directory",
+          "label": "團隊提供門市菜單照片（日期未詳）",
+          "url": null,
+          "checkedAt": "2026-12-20",
+          "targetField": "menu",
+          "usageNote": "每人低消 90 元，用餐時間 90 分鐘。套餐依搭配加 50、55 或 70 元。"
         }
       ],
       "fieldSources": {
@@ -15888,6 +16335,18 @@
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified",
           "note": "按分店與 Place ID 核對，地址僅供顯示。"
+        },
+        "pricing": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）・單人區間",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "單份義大利麵、焗飯或燉飯，不含升級套餐及多人披薩。"
+        },
+        "menu": {
+          "sourceLabel": "團隊提供門市菜單照片（日期未詳）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "每人低消 90 元，用餐時間 90 分鐘。套餐依搭配加 50、55 或 70 元。"
         }
       },
       "conflictNotes": []
@@ -16745,6 +17204,19 @@
           "options": [],
           "isSignature": false,
           "isRecommended": false
+        },
+        {
+          "id": "qilixiang-ccu-mnu0",
+          "name": "百香多多（大杯）",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 55,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 A13",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
         }
       ],
       "menuPhotos": [
@@ -18337,6 +18809,19 @@
           "options": [],
           "isSignature": false,
           "isRecommended": false
+        },
+        {
+          "id": "haoweixuan-ccu-mnu0",
+          "name": "梅花豬排飯",
+          "category": "門市餐點",
+          "isRecommended": false,
+          "isSignature": false,
+          "options": [],
+          "price": 100,
+          "priceSource": "team_reviewed",
+          "source": "團隊提供門市菜單 Z4",
+          "verificationStatus": "web_verified",
+          "lastVerifiedAt": "2026-12-20"
         }
       ],
       "menuPhotos": [

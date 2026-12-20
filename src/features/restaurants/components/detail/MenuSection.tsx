@@ -135,7 +135,7 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
         <Card className="p-5" data-testid="full-menu">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
             <BookOpen size={17} />
-            完整菜單
+            {photos.some((p) => p.id.endsWith('-transcript')) ? '菜單整理版' : '完整菜單'}
           </h2>
           <p className="my-2 text-xs text-ink-secondary">品項及價格以門市現場為準</p>
           {photos.length > 0 && (

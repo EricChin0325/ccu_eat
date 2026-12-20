@@ -289,6 +289,7 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   );
   expect(sorted.map((r) => r.displayName)).toEqual([
     '果真現打真果汁（中正大學店）',
+    '花圓巧芋',
     '七里香（中正神農店）',
     '鮮茶道',
     '百田中西式早午餐',
@@ -301,6 +302,7 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
     '神農美食坊',
     '傻師傅湯包（神農店）',
     '早安山丘',
+    '楊家豆漿',
     '六妹的店（炒飯炒麵專賣）',
     '洪媽媽泰式簡餐（棋食饗樂）',
     '早叄早午餐',
