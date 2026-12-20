@@ -174,15 +174,13 @@ export function RestaurantList({
           data-calculating={isCalculating ? 'true' : 'false'}
           data-fallback={usedFallback ? 'true' : 'false'}
           data-graph-status={graphStatus ?? 'idle'}
-          className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
+          className="contents"
         >
-          <span className="truncate">
-            出發：<strong className="font-semibold text-ink">{originLabel}</strong>
-          </span>
+          <span className="sr-only">出發：{originLabel}</span>
           {(isCalculating || graphStatus === 'failed' || usedFallback) && (
             <span
               aria-live="polite"
-              className="inline-flex shrink-0 items-center gap-1.5 text-[10px]"
+              className="flex items-center gap-1.5 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[10px]"
             >
               {isCalculating ? (
                 <span className="font-medium text-brand">
