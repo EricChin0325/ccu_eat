@@ -12232,7 +12232,7 @@
         "isEstimated": true
       }
     },
-    "hoursSummary": "每日 10:00–22:00",
+    "hoursSummary": "每日 10:00–20:30",
     "openingHours": {
       "timezone": "Asia/Taipei",
       "status": "verified",
@@ -12240,43 +12240,43 @@
         "0": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "1": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "2": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "3": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "4": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "5": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ],
         "6": [
           {
             "open": "10:00",
-            "close": "22:00"
+            "close": "20:30"
           }
         ]
       },
@@ -12284,8 +12284,8 @@
       "specialDates": [],
       "temporaryClosure": null,
       "seasonalNote": null,
-      "verifiedAt": "2026-12-19",
-      "sourceNote": "OpenStreetMap 公開時段（2026-04-02）"
+      "verifiedAt": "2026-12-21",
+      "sourceNote": "i嘎嗶門市菜單及產品負責人確認"
     },
     "signatureDishes": [],
     "menu": {
@@ -12588,7 +12588,7 @@
         }
       ],
       "lastVerifiedAt": "2026-12-21",
-      "sourceNote": "內用每人至少一餐或一杯飲料，單點區不抵低消。早午餐 10:00–14:00，部分主餐附飲。 照片標示 20:30 結束，與原有 22:00 紀錄不同，晚間請先致電。",
+      "sourceNote": "內用每人至少一餐或一杯飲料，單點區不抵低消。早午餐 10:00–14:00，部分主餐附飲。",
       "editorialItemIds": [
         "igabi-ccu-team0",
         "igabi-ccu-team1",
@@ -12670,6 +12670,13 @@
           "checkedAt": "2026-12-21",
           "targetField": "tags",
           "usageNote": "依已列主食、獨立系列、供應條件及可確認供餐時段調整。"
+        },
+        {
+          "label": "i嘎嗶門市菜單及產品負責人確認",
+          "type": "po_override",
+          "targetField": "openingHours",
+          "checkedAt": "2026-12-21",
+          "usageNote": "每日 10:00–20:30，打烊時間由產品負責人確認。"
         }
       ],
       "fieldSources": {
@@ -12685,8 +12692,8 @@
         },
         "openingHours": {
           "verificationStatus": "web_verified",
-          "lastVerifiedAt": "2026-12-19",
-          "sourceLabel": "OpenStreetMap 公開時段（2026-04-02）"
+          "lastVerifiedAt": "2026-12-21",
+          "sourceLabel": "i嘎嗶門市菜單及產品負責人確認"
         },
         "pricing": {
           "sourceLabel": "團隊提供 i嘎嗶門市菜單・單人估算",
