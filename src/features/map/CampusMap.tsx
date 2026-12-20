@@ -1,4 +1,6 @@
-import { nextPin } from './nextPin';
+import { layoutPins, nearbyIds } from './density';
+import { badge } from './badge';
+import { PinChooser } from './PinChooser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -42,7 +44,7 @@ import {
   type MapHealthState,
 } from './mapHealth';
 import { ensureSharedPinSprites, registerMissingPinSprite } from './markerImages';
-import { MARKER_ZOOM_THRESHOLDS, buildPinSpriteId, getMarkerDisplayTier } from './markerRules';
+import { buildPinSpriteId, getMarkerDisplayTier } from './markerRules';
 import { buildMinimalMapStyle } from './styleBuilder';
 import { CCU_DEFAULT_VIEWPORT, CCU_MAP_BOUNDS, DEFAULT_TILE_SOURCE } from './tileSource';
 
@@ -104,7 +106,19 @@ export const RESTAURANTS_DETAILED_LABEL_LAYER_ID = 'ccu-restaurants-label-detail
 export const RESTAURANTS_SELECTED_PIN_LAYER_ID = 'ccu-restaurants-selected-pin';
 export const RESTAURANTS_SELECTED_LABEL_LAYER_ID = 'ccu-restaurants-selected-label';
 
+function densityData(map: maplibregl.Map, ...args: Parameters<typeof toRestaurantsGeoJson>) {
+  const data = layoutPins(
+    toRestaurantsGeoJson(...args),
+    (xy) => map.project(xy),
+    map.getZoom(),
+    map.getContainer().clientWidth,
+  );
+  for (const f of data.features) if (f.properties.tier === 'group') badge(map, f.properties.count);
+  return data;
+}
 const INTERACTIVE_RESTAURANT_LAYERS = [
+  'ccu-dot',
+  'ccu-group',
   RESTAURANTS_SELECTED_PIN_LAYER_ID,
   RESTAURANTS_SELECTED_LABEL_LAYER_ID,
   RESTAURANTS_PIN_LAYER_ID,
@@ -180,7 +194,7 @@ function attachIndependentOverlayLayers(
 
   const landmarkGeoJson = toLandmarksGeoJson(landmarks);
   const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
-  const restaurantGeoJson = toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds);
+  const restaurantGeoJson = densityData(map, restaurants, selectedRestaurantId, favoriteIds);
   const originGeoJson = toOriginGeoJson(origin);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
@@ -298,14 +312,39 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3a. Base Location Pin Layer (ALL unselected restaurants):
-  // Bottom-anchored teardrop pin locks its pointed tip strictly onto exact [lng, lat] across all zooms.
+  if (!map.getLayer('ccu-dot'))
+    map.addLayer({
+      id: 'ccu-dot',
+      type: 'circle',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['==', ['get', 'tier'], 'dot'],
+      paint: {
+        'circle-radius': 4.6,
+        'circle-stroke-width': 1.6,
+        'circle-color': isDark ? '#ff796b' : '#dc493e',
+        'circle-stroke-color': '#fff',
+      },
+    });
+  if (!map.getLayer('ccu-group'))
+    map.addLayer({
+      id: 'ccu-group',
+      type: 'symbol',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['==', ['get', 'tier'], 'group'],
+      layout: {
+        'icon-image': ['concat', 'ccu-count-', ['to-string', ['get', 'count']]],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-size': 0.7,
+      },
+    });
+
   if (!map.getLayer(RESTAURANTS_PIN_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_PIN_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['!=', ['get', 'isSelected'], true],
+      filter: ['in', ['get', 'tier'], ['literal', ['detail', 'name']]],
       layout: {
         'icon-image': buildPinSpriteId(theme, false),
         'icon-anchor': 'bottom',
@@ -317,24 +356,26 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3b. Tier 2 Medium Zoom (`14.6 <= zoom < 15.4`): Right-side single-line restaurant name beside pin
-  // Native WebGL collision hides overlapping text while keeping every teardrop pin cleanly visible.
   if (!map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_COMPACT_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      minzoom: MARKER_ZOOM_THRESHOLDS.COMPACT_NAME_MIN_ZOOM,
-      maxzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
-      filter: ['!=', ['get', 'isSelected'], true],
+      filter: ['==', ['get', 'tier'], 'name'],
       layout: {
         'text-field': ['get', 'shortName'],
         'text-font': ['Noto Sans Bold'],
         'text-size': 12.5,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
-        'text-allow-overlap': false,
+        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
+        'text-justify': 'auto',
+        'text-offset': [
+          'case',
+          ['get', 'leftSide'],
+          ['literal', [-1.26, -1.72]],
+          ['literal', [1.26, -1.72]],
+        ],
+        'text-allow-overlap': true,
+        'text-max-width': 30,
         'text-padding': 3,
         'symbol-sort-key': 20,
       },
@@ -347,15 +388,12 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3c. Tier 3 Zoomed In (`zoom >= 15.4`): Right-side restaurant name + optional smaller price line
-  // When price is unknown (`hasPrice === false`), omit 2nd line completely (zero "價位待查" clutter).
   if (!map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_DETAILED_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      minzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
-      filter: ['!=', ['get', 'isSelected'], true],
+      filter: ['==', ['get', 'tier'], 'detail'],
       layout: {
         'text-field': [
           'format',
@@ -367,10 +405,16 @@ function attachIndependentOverlayLayers(
         'text-font': ['Noto Sans Bold'],
         'text-size': 12.5,
         'text-line-height': 1.22,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
-        'text-allow-overlap': false,
+        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
+        'text-justify': 'auto',
+        'text-offset': [
+          'case',
+          ['get', 'leftSide'],
+          ['literal', [-1.26, -1.72]],
+          ['literal', [1.26, -1.72]],
+        ],
+        'text-allow-overlap': true,
+        'text-max-width': 30,
         'text-padding': 4,
         'symbol-sort-key': 30,
       },
@@ -418,9 +462,14 @@ function attachIndependentOverlayLayers(
         'text-font': ['Noto Sans Bold'],
         'text-size': 13,
         'text-line-height': 1.22,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.56, -2.22],
+        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
+        'text-justify': 'auto',
+        'text-offset': [
+          'case',
+          ['get', 'leftSide'],
+          ['literal', [-1.56, -2.22]],
+          ['literal', [1.56, -2.22]],
+        ],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
         'symbol-sort-key': 100,
@@ -546,6 +595,7 @@ export function CampusMap({
   onDismissGpsMessage,
   favoriteIds = [],
 }: CampusMapProps) {
+  const [choices, setChoices] = useState<Restaurant[]>([]);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -801,7 +851,7 @@ export function CampusMap({
       onViewportChangeRef.current?.(nextViewport);
     };
 
-    // Native WebGL multi-tier hit-test with touch-friendly ±6px hit-slop
+    // Use a 44px touch target independent of painted dot size.
     const handleMapClick = (event: maplibregl.MapMouseEvent) => {
       setZoneMenuOpen(false);
       setTravelMenuOpen(false);
@@ -819,41 +869,21 @@ export function CampusMap({
       );
       if (activeLayers.length === 0) return;
 
-      const hitPadding = 6;
-      const bbox: [maplibregl.PointLike, maplibregl.PointLike] = [
-        [event.point.x - hitPadding, event.point.y - hitPadding],
-        [event.point.x + hitPadding, event.point.y + hitPadding],
-      ];
-      const features = map.queryRenderedFeatures(bbox, {
-        layers: activeLayers,
-      });
-      // Nearby pins overlap. Resolve hits in screen space at the centre of
-      // the tappable body, keeping the rendered label as a fallback.
-      let feature = features[0];
-      let closest = Infinity;
-      for (const hit of features) {
-        if (
-          hit.layer.id !== RESTAURANTS_PIN_LAYER_ID &&
-          hit.layer.id !== RESTAURANTS_SELECTED_PIN_LAYER_ID
-        )
-          continue;
-        const store = restaurantsRef.current.find((item) => item.id === hit.properties?.id);
-        if (!store) continue;
-        const anchor = map.project([store.coordinates.lng, store.coordinates.lat]);
-        const bodyOffset = hit.layer.id === RESTAURANTS_SELECTED_PIN_LAYER_ID ? 20 : 14;
-        const distance = Math.hypot(
-          event.point.x - anchor.x,
-          event.point.y - anchor.y + bodyOffset,
-        );
-        if (distance < closest) {
-          closest = distance;
-          feature = hit;
-        }
+      const visible = restaurantsRef.current;
+      const data = layoutPins(
+        toRestaurantsGeoJson(visible, selectedIdRef.current, favoriteIdsRef.current),
+        (xy) => map.project(xy),
+        map.getZoom(),
+        map.getContainer().clientWidth,
+      );
+      const ids = nearbyIds(data.features, (xy) => map.project(xy), event.point);
+      if (!ids.length) {
+        const label = map.queryRenderedFeatures(event.point, { layers: activeLayers })[0];
+        if (label?.properties.members) ids.push(...String(label.properties.members).split('|'));
       }
-      const id = feature?.properties?.id;
-      if (typeof id === 'string' && id.length > 0) {
-        onSelectRef.current(nextPin(restaurantsRef.current, id, selectedIdRef.current), 'map');
-      }
+      const hits = visible.filter((shop) => ids.includes(shop.id));
+      if (hits.length === 1) onSelectRef.current(hits[0]!.id, 'map');
+      if (hits.length > 1) setChoices(hits);
     };
 
     const handleMouseEnter = () => {
@@ -945,6 +975,12 @@ export function CampusMap({
     map.on('movestart', handleMoveStart);
     map.on('dragstart', handleDragStart);
     map.on('moveend', handleMoveEnd);
+    map.on('moveend', () => {
+      const src = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      src?.setData(
+        densityData(map, restaurantsRef.current, selectedIdRef.current, favoriteIdsRef.current),
+      );
+    });
     map.on('error', handleMapError);
     map.on('sourcedata', handleSourceData);
     map.on('click', handleMapClick);
@@ -1121,8 +1157,9 @@ export function CampusMap({
 
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
+      setChoices([]);
       lastGeoJsonKeyRef.current = nextKey;
-      source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds));
+      source.setData(densityData(map, restaurants, selectedRestaurantId, favoriteIds));
     }
   }, [favoriteIds, restaurants, selectedRestaurantId]);
 
@@ -1218,6 +1255,16 @@ export function CampusMap({
         aria-label="國立中正大學周邊餐廳地圖"
       />
 
+      {choices.length > 1 && (
+        <PinChooser
+          shops={choices}
+          close={() => setChoices([])}
+          select={(id) => {
+            setChoices([]);
+            onSelectRef.current(id, 'map');
+          }}
+        />
+      )}
       {/* Scheme B Top Row: Top-left Dining Zone Selector + Top-right Compact Travel Mode Dropdown */}
       {!isUnavailable && (
         <>

@@ -222,7 +222,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.47152, 23.55544])
     const markerPtBefore = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-    await page.mouse.click(markerPtBefore.x, markerPtBefore.y - 14);
+    await page.mouse.click(markerPtBefore.x, markerPtBefore.y);
+    if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
+      await page
+        .getByRole('dialog', { name: '附近餐廳' })
+        .getByRole('button', { name: /八方雲集/ })
+        .click();
 
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-8way', {
       timeout: 5_000,
@@ -800,7 +805,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       // Tap first pin (食凡 at [120.47195, 23.55471])
       const chiviensPt = await projectLngLatToCanvasPoint(page, 120.47195, 23.55471);
-      await page.mouse.click(chiviensPt.x, chiviensPt.y - 14);
+      await page.mouse.click(chiviensPt.x, chiviensPt.y);
+      if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
+        await page
+          .getByRole('dialog', { name: '附近餐廳' })
+          .getByRole('button', { name: /食凡/ })
+          .click();
       await expect(page.getByTestId('quick-preview-card')).toContainText('食凡');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（起點店）');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
@@ -809,7 +819,12 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544]) -> sheet stays hidden, preview updates
       const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
-      await page.mouse.click(bafangPt.x, bafangPt.y - 14);
+      await page.mouse.click(bafangPt.x, bafangPt.y);
+      if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
+        await page
+          .getByRole('dialog', { name: '附近餐廳' })
+          .getByRole('button', { name: /八方雲集/ })
+          .click();
       await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
       await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
       await expect(sheetLoc).toHaveAttribute('data-sheet-hidden', 'true');
@@ -980,4 +995,72 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
     expect(pageErrors).toEqual([]);
   });
+});
+test('密集區逐店選取與單一命中', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto('/');
+  const shell = page.getByTestId('campus-map-shell');
+  await expect(shell).toHaveAttribute('data-map-status', 'ready', { timeout: 25000 });
+  const input = page.getByTestId('search-input');
+  const dialog = page.getByRole('dialog', { name: '附近餐廳' });
+  for (const [query, lng, lat, names] of [
+    ['神農一街10號附5號', 120.47245135, 23.5566917, ['Amina', '港飲港食']],
+    ['神農路135號', 120.47146, 23.55695, ['早安山丘', '六妹', '南方快炒', '中正鹹水雞']],
+    ['神農一街', 120.472445, 23.556803, ['嘉農小館', '傻師傅']],
+  ] as const) {
+    await input.fill(query);
+    await page.waitForTimeout(700);
+    for (const name of names) {
+      await waitForMapIdle(page);
+      const pt = await projectLngLatToCanvasPoint(page, lng, lat);
+      await page.mouse.click(pt.x, pt.y);
+      await expect(dialog).toBeVisible();
+      if (names.length === 4 || query.includes('附5'))
+        await expect(dialog.getByRole('button')).toHaveCount(names.length + 1);
+      if (name === 'Amina') await maybeSaveScreenshot(page, 'chooser.png');
+      await dialog.getByRole('button', { name: new RegExp(name) }).click();
+      await expect(page.getByTestId('quick-preview-card')).toContainText(name);
+      await page.waitForTimeout(750);
+      await page.getByTestId('quick-preview-close').click();
+      await page.waitForTimeout(600);
+    }
+  }
+  await input.fill('港飲港食');
+  await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');
+  await waitForMapIdle(page);
+  const pt = await projectLngLatToCanvasPoint(page, 120.4724513, 23.5566917);
+  await page.mouse.click(pt.x, pt.y - 14);
+  await expect(page.getByTestId('quick-preview-card')).toContainText('港飲港食');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('手機地圖共址觸控及預算篩選', async ({ browser }) => {
+  test.setTimeout(90000);
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 850 },
+    hasTouch: true,
+    colorScheme: 'light',
+  });
+  await page.goto('/');
+  const shell = page.getByTestId('campus-map-shell');
+  await expect(shell).toHaveAttribute('data-map-status', 'ready', { timeout: 25000 });
+  await dragSheetHandle(page, 810);
+  await page.getByTestId('search-input').fill('神農一街10號附5號');
+  await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '2');
+  await waitForMapIdle(page);
+  const pt = await projectLngLatToCanvasPoint(page, 120.47245135, 23.5566917);
+  await page.touchscreen.tap(pt.x, pt.y);
+  const dialog = page.getByRole('dialog', { name: '附近餐廳' });
+  await expect(dialog.getByRole('button', { name: /Amina/ })).toBeVisible();
+  await maybeSaveScreenshot(page, 'phone-choice.png');
+  await dialog.getByRole('button', { name: /港飲港食/ }).tap();
+  await expect(page.getByTestId('quick-preview-card')).toContainText('港飲港食');
+  await waitForMapIdle(page);
+  await maybeSaveScreenshot(page, 'phone-focus.png');
+  await page.getByTestId('quick-preview-close').tap();
+  await page.getByTestId('quick-filter-budget').tap();
+  await page.getByTestId('quick-budget-slider').fill('140');
+  await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');
+  await page.close();
 });
