@@ -259,6 +259,7 @@ export const TypicalMealRangeSchema = z
   });
 
 export const RestaurantPricingSchema = z.object({
+  consumptionType: z.enum(['meal', 'drink', 'dessert']).optional(),
   currency: z.literal('TWD').default('TWD'),
   minItemPrice: z.number().int().positive().nullable().optional(),
   typicalMealRange: TypicalMealRangeSchema.nullable().optional(),

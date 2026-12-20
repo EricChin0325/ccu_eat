@@ -277,10 +277,10 @@ MapLibre GL JS 標記圖層使用標準 RFC 7946 GeoJSON `FeatureCollection`：
 
 1. **候選穩定識別碼（`candidateId`）**：`data/candidates/pending-restaurants.json` 之每筆候選餐廳均配置決定性 ASCII 識別碼（格式 `cand-<zone>-<sha1_8>`，透過 `generateCandidateId()` 產生），解決僅靠店名配對之易脆問題，並支援多人分工合併與店名更正。
 2. **正式受控標籤與階層式料理分類（`cuisineTaxonomy.ts` / `tagDictionary.ts` / `tagProposals.ts`）**：
-   - 正式受控字典共 **46 個標籤**：`12` 個既有料理大類 ID（映射 **11 個公開料理大類**，其中 `cafe` 與 `dessert` 歸屬 `咖啡與甜點` 並直接沿用既有穩定 ID，絕不重複建立）＋ **`13` 個新核准 `cuisine_subcategory` 細分類 ID**（連同沿用既有 ID 之 `cafe`、`dessert`，共 **15 個 PO 核准細分類**）＋ `6` 口味 ＋ `9` 用餐情境 ＋ `6` 學生與特殊需求 `feature`。
+   - 正式受控字典共 **45 個標籤**：`12` 個既有料理大類 ID（映射 **11 個公開料理大類**，其中 `cafe` 與 `dessert` 歸屬 `咖啡與甜點` 並直接沿用既有穩定 ID，絕不重複建立）＋ **`13` 個新核准 `cuisine_subcategory` 細分類 ID**（連同沿用既有 ID 之 `cafe`、`dessert`，共 **15 個 PO 核准細分類**）＋ `6` 口味 ＋ `9` 用餐情境 ＋ `5` 學生與特殊需求 `feature`。
    - **15 個 PO 核准細分類**：飯類（`炒飯`、`丼飯／蓋飯`、`咖哩飯`；**`便當` 維持 `deferred` 暫緩且系統阻斷直接啟用**）、麵類（`乾麵／湯麵`、`牛肉麵`、`鍋燒麵`、`炒麵`、`義大利麵`）、台式小吃（`鍋貼／水餃`、`湯包`、`滷味`、`鹹水雞`）、異國料理（`西式排餐／牛排`）、咖啡與甜點（沿用 `cafe`、`dessert`）。
    - `RestaurantTagsSchema` 新增選用欄位 `cuisineSubcategories?: CuisineSubcategoryId[]`；定義核准不等於自動套用至任何餐廳（目前 15 家正式餐廳 `tags.cuisineSubcategories` 與 `tags.features` 皆為空）。
-   - 固定公開非料理特色聚焦 **10 個核心標籤**；原有 11 個非核心標籤保留原 ID 與歷史關聯不刪除；16 個已駁回提案封存於治理紀錄；6 項系統動態屬性明文禁止建為靜態人工標籤。
+   - 固定公開非料理特色聚焦 **9 個核心標籤**；原有 11 個非核心標籤保留原 ID 與歷史關聯不刪除；16 個已駁回提案封存於治理紀錄；6 項系統動態屬性明文禁止建為靜態人工標籤。
    - **未來搜尋純函式契約**（`matchHierarchicalCuisineFilter` / `matchRestaurantFilterQuery`）：選大類涵蓋大類與所有子類（不強迫選細類，僅確認大類之店家仍可正常對應大類篩選）；同大類多選細類為 `OR`；與學生／時段／特殊需求跨面向組合為 `AND`。
 3. **人工版工作簿隔離原則（`v1.2.0` / 工程版 `v2.4.0`）**：`CCU_Eats_人工資料蒐集版.xlsx`（相容 `v1.0.0`/`v1.1.0`/`v1.2.0`）僅為學生實地填寫介面，**並非正式資料庫**；嚴格區分 `已人工確認`（僅限 `field_verified`）、`公開網路資料查證（待實地確認）`（目前 13 家 `web_verified` 正式餐廳）與 `待實地確認`（2 家線索不足），絕不將公開網路查證誤標為已人工確認。所有變更須經 `pnpm convert:data:fieldwork` 進行版本雜湊檢核、三方合併衝突檢查、暫緩細分類阻斷（`DEFERRED_SUBCATEGORY_PROHIBITED`）、自然語言時段解析與工程版 Importer Dry-run 驗證。
 4. **未查證招牌／推薦與外送人氣宣稱防護**：`dataValidator.ts` 透過 `UNVERIFIED_RECOMMENDED_ITEM`（Error）、`UNVERIFIED_SIGNATURE_ITEM`（Error）、`DELIVERY_POPULARITY_CLAIM`（Error）與 `UNVERIFIED_SIGNATURE_DISHES`（Warning）阻斷未經實地查證之品項在公開頁面冒充推薦或招牌餐點。

@@ -1076,6 +1076,8 @@ test('手機地圖共址觸控及預算篩選', async ({ browser }) => {
   await page.getByTestId('quick-preview-close').tap();
   await page.getByTestId('quick-filter-budget').tap();
   await page.getByTestId('quick-budget-slider').fill('140');
+  await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '2');
+  await page.getByTestId('quick-budget-slider').fill('120');
   await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');
   await page.close();
 });

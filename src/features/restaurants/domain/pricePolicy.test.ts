@@ -129,8 +129,10 @@ describe('In-Store Actual Price Policy (pricePolicy.ts)', () => {
     expect(matchesPublicBudgetFilter(cheapVerified, { max: 100 })).toBe(true);
     expect(matchesPublicBudgetFilter(midVerified, { max: 100 })).toBe(false);
 
-    // PO-confirmed upper-bound rule: $80-$120 does NOT match <= $100, DOES match <= $120 and <= $150
-    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 100 })).toBe(false);
+    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 100, strict: true })).toBe(
+      false,
+    );
+    expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 100 })).toBe(true);
     expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 120 })).toBe(true);
     expect(matchesPublicBudgetFilter(crossThresholdVerified, { max: 150 })).toBe(true);
 

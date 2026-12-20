@@ -17,6 +17,7 @@ interface BudgetSliderControlProps {
   /** Distinct testid prefix so quick popover (`quick-budget`) and FilterModal (`filter-budget`) stay unambiguous. */
   testIdPrefix: string;
   compact?: boolean;
+  strict?: boolean;
 }
 
 function computeThumbRatio(val: BudgetLimitOption): number {
@@ -41,6 +42,7 @@ export function BudgetSliderControl({
   onChange,
   testIdPrefix,
   compact = false,
+  strict = false,
 }: BudgetSliderControlProps) {
   const sanitizedPropValue = normalizeBudgetLimit(value);
   const [localValue, setLocalValue] = useState<BudgetLimitOption>(sanitizedPropValue);
@@ -271,7 +273,7 @@ export function BudgetSliderControl({
             onTouchEnd={handleDragEnd}
             onTouchCancel={handleDragEnd}
             onBlur={handleDragEnd}
-            aria-label="一餐消費預算上限（新台幣）"
+            aria-label="單人消費預算上限（新台幣）"
             aria-valuemin={BUDGET_SLIDER_MIN}
             aria-valuemax={BUDGET_SLIDER_MAX}
             aria-valuenow={isUnlimited ? undefined : localValue}
@@ -315,7 +317,9 @@ export function BudgetSliderControl({
         })}
       </div>
 
-      <p className="text-[11px] text-ink-muted">依店內實價篩選（不含外送價）</p>
+      <p className="text-[11px] text-ink-muted">
+        {strict ? '依預估上限篩選' : '依預估下限，部分餐點可能超出預算'}
+      </p>
     </div>
   );
 }

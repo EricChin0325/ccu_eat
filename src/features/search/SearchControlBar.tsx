@@ -477,7 +477,7 @@ export function SearchControlBar({
         />
       </button>
 
-      {/* 5. 其他特色 (6 core feature tags, multi-select AND, instant apply) */}
+      {/* 5. 其他特色 (5 core feature tags, multi-select AND, instant apply) */}
       <button
         ref={(el) => {
           triggerRefs.current.other_features = el;
@@ -731,6 +731,7 @@ export function SearchControlBar({
               <span className="text-xs font-semibold text-ink">預算上限</span>
               <BudgetSliderControl
                 value={searchState.maxBudget}
+                strict={searchState.strictBudget}
                 onChange={handleBudgetChange}
                 testIdPrefix="quick-budget"
                 compact

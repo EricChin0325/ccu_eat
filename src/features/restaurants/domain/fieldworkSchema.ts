@@ -336,7 +336,7 @@ export function parseZhCuisineSubcategories(raw: string): {
 }
 
 /**
- * Returns the streamlined v1.1.0 column header for each of the 10 core non-cuisine feature tags.
+ * Returns the streamlined v1.1.0 column header for each of the 9 core non-cuisine feature tags.
  */
 export function getCoreFeatureHeaderLabel(tag: TagDictionaryMetadataEntry): string {
   const displayName =

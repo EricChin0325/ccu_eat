@@ -95,7 +95,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
 
     // 1. Hard budget filter on dataset with all-unknown in-store prices -> 0 recommendations (never pads!)
     const hardBudgetResult = computeRecommendations({
-      allRestaurants: restaurants.filter((r) => !r.pricing),
+      allRestaurants: restaurants.filter(
+        (r) => !r.pricing && !r.tags?.features?.includes('free_rice_refill'),
+      ),
       searchState: { ...createDefaultSearchState(), maxBudget: 150 },
       preferences: prefs,
       now: lunchNow,
@@ -120,7 +122,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     }
 
     const softResult = computeRecommendations({
-      allRestaurants: restaurants.filter((r) => !r.pricing),
+      allRestaurants: restaurants.filter(
+        (r) => !r.pricing && !r.tags?.features?.includes('free_rice_refill'),
+      ),
       searchState: createDefaultSearchState(),
       preferences: prefs,
       travelEstimatesById: roughEstimates,
@@ -280,19 +284,26 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   const searchState = createDefaultSearchState();
   const sorted = filterAndSortRestaurants(
     allRestaurants,
-    { ...searchState, sortBy: 'price_asc', maxBudget: 110 },
+    { ...searchState, sortBy: 'price_asc', maxBudget: 110, strictBudget: true },
     now,
   );
   expect(sorted.map((r) => r.displayName)).toEqual([
+    '果真現打真果汁（中正大學店）',
+    '七里香（中正神農店）',
+    '鮮茶道',
     '百田中西式早午餐',
     '榕樹下古早味香菇肉羹麵',
+    '蘭姐手工水餃',
     '鮮盛食堂',
     '地中海美食',
     '晨間廚房',
+    '嘉農小館',
+    '神農美食坊',
     '傻師傅湯包（神農店）',
     '早安山丘',
     '六妹的店（炒飯炒麵專賣）',
     '洪媽媽泰式簡餐（棋食饗樂）',
+    '早叄早午餐',
     '鹿初早午餐',
   ]);
   const rice = {
@@ -309,6 +320,19 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
   });
   expect(result.items.map((x) => x.restaurant.displayName)).toEqual(['誠石火鍋']);
   expect(result.items[0]?.isSecondaryHoursFallback).toBe(false);
+  for (const strictBudget of [true, false]) {
+    const filters = { ...rice, strictBudget, maxBudget: 200 };
+    const filtered = filterAndSortRestaurants(allRestaurants, filters, dinner);
+    expect(filtered).toHaveLength(strictBudget ? 0 : 1);
+    expect(
+      computeRecommendations({
+        allRestaurants,
+        now: dinner,
+        preferences,
+        searchState: filters,
+      }).items.map((item) => item.restaurant.id),
+    ).toEqual(filtered.map((r) => r.id));
+  }
   const unknown = allRestaurants.map((r) =>
     r.slug === 'honest-pot-ccu' ? { ...r, openingHours: null } : r,
   );
@@ -317,7 +341,9 @@ it('Task 006 filters real menus by meal ceiling and respects unknown opening hou
       .items[0]?.isSecondaryHoursFallback,
   ).toBe(true);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, openNowOnly: true }, now)).toEqual([]);
-  expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 270 }, now)).toEqual([]);
+  expect(
+    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 270 }, now),
+  ).toEqual([]);
   expect(filterAndSortRestaurants(allRestaurants, { ...rice, maxBudget: 280 }, now)).toHaveLength(
     1,
   );

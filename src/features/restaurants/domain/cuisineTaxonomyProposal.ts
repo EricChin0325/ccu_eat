@@ -630,7 +630,7 @@ export const RESTAURANT_CUISINE_SUGGESTIONS: readonly RestaurantCuisineSuggestio
     suggestedParents: ['咖啡與甜點', '飲料'],
     suggestedSubcategories: ['咖啡廳'],
     evidence: '連鎖咖啡廳校內門市（咖啡、茶飲、輕食）',
-    pendingQuestions: '確認校內門市最新菜單實價與寒暑假營業時段',
+    pendingQuestions: '確認校內門市最新菜單實價與季節性時段時段',
     confidence: 'confirmed_clue',
   },
   {
@@ -743,7 +743,7 @@ export const RESTAURANT_CUISINE_SUGGESTIONS: readonly RestaurantCuisineSuggestio
     suggestedParents: ['咖啡與甜點'],
     suggestedSubcategories: ['咖啡廳'],
     evidence: '校內咖啡館（統編 99943278 / GOMAJI），營業含午晚餐正餐時段',
-    pendingQuestions: '確認 2026 學期最新菜單是否兼售飯麵簡餐及寒暑假營業狀況',
+    pendingQuestions: '確認 2026 學期最新菜單是否兼售飯麵簡餐及季節性時段狀況',
     confidence: 'confirmed_clue',
   },
   {
@@ -1191,7 +1191,7 @@ export function evaluateProductionCompleteness(r: Restaurant): CompletenessEvalu
     );
   }
   if (hasAddressConflict) humanFocus.push('核對門牌地址衝突');
-  if (!hasStudentOrSpecialChecked) humanFocus.push('確認學生福利特色／多人聚餐／寒暑假營業');
+  if (!hasStudentOrSpecialChecked) humanFocus.push('確認學生福利特色／多人聚餐／季節性時段');
 
   if (!meetsL1) {
     const missingL1: string[] = [];
@@ -1241,7 +1241,7 @@ export function evaluateProductionCompleteness(r: Restaurant): CompletenessEvalu
   return {
     level: 'Level 3 深度資訊',
     missingForNextLevel: [],
-    humanPriorityFocus: ['定期複查價位與寒暑假營業即可'],
+    humanPriorityFocus: ['定期複查價位與季節性時段即可'],
   };
 }
 

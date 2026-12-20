@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import {
+  getCuisineSubcategoryLabel,
   CUISINE_PROPOSAL_MIGRATION_LOG,
   CUISINE_SUBCATEGORY_DICTIONARY,
   DEFERRED_CUISINE_SUBCATEGORIES as OFFICIAL_DEFERRED_SUBCATEGORIES,
@@ -150,14 +151,14 @@ describe('Task 002.3 — Natural-Language Opening Hours Parser', () => {
 });
 
 describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, Search Contract & Data Hygiene', () => {
-  it('enforces exact PO decisions (46 official controlled tags, 15 approved subcategories, cafe/dessert ID reuse, 便當 deferred, 0 auto-applied to production)', () => {
+  it('enforces exact PO decisions (45 official controlled tags, 15 approved subcategories, cafe/dessert ID reuse, 便當 deferred, 0 auto-applied to production)', () => {
     const { restaurants } = loadIsolatedLiveData();
 
-    // 12 cuisine + 13 new cuisine_subcategory + 6 flavor + 9 occasion + 6 feature = 46 official tags
-    expect(TAG_DICTIONARY_METADATA).toHaveLength(46);
+    // 12 cuisine + 13 new cuisine_subcategory + 6 flavor + 9 occasion + 5 feature = 45 official tags
+    expect(TAG_DICTIONARY_METADATA).toHaveLength(45);
     expect(OFFICIAL_CUISINE_TAGS).toHaveLength(12);
     expect(OFFICIAL_CUISINE_SUBCATEGORY_TAGS).toHaveLength(13);
-    expect(CORE_NON_CUISINE_TAGS).toHaveLength(10);
+    expect(CORE_NON_CUISINE_TAGS).toHaveLength(9);
     expect(LEGACY_NON_CORE_TAGS).toHaveLength(11);
     expect(FEATURE_TAG_IDS).toEqual([
       'large_portion',
@@ -165,7 +166,6 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
       'free_noodle_refill',
       'free_soup_refill',
       'free_drink',
-      'open_during_vacations',
     ]);
 
     // Official 11 parents + exact 15 PO-approved subcategories
@@ -238,15 +238,16 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
       ),
     ).toBe(true);
 
-    // 38 historical proposals exact accounting
-    expect(STUDENT_TAG_PROPOSALS).toHaveLength(38);
-    expect(APPROVED_TAG_PROPOSALS).toHaveLength(6);
+    // 37 active proposals exact accounting
+    expect(STUDENT_TAG_PROPOSALS).toHaveLength(37);
+    expect(APPROVED_TAG_PROPOSALS).toHaveLength(5);
     expect(REJECTED_TAG_PROPOSALS).toHaveLength(16);
     expect(ARCHIVED_NON_APPROVED_PROPOSALS).toHaveLength(32);
 
     // Approving definitions MUST NOT auto-assign ANY new feature or cuisine subcategory to ANY production restaurant!
     for (const r of restaurants) {
       const expected: Record<string, string[]> = {
+        'ccu-ext-dasixi': ['free_noodle_refill', 'free_soup_refill', 'free_drink'],
         'ccu-xiaochi-honest-pot': ['free_rice_refill', 'free_drink'],
         'ccu-dachi-a-steak': [
           'large_portion',
@@ -261,34 +262,50 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
         'ccu-dachi-hydra': ['large_portion'],
         'ccu-dachi-simple-fit': ['free_rice_refill'],
         'ccu-dachi-six': ['free_drink', 'free_soup_refill'],
+        'ccu-extended_area-jin21': ['free_rice_refill', 'free_drink'],
+        'ccu-dachi-hongthai': ['free_rice_refill', 'free_soup_refill', 'free_drink'],
+        'ccu-dachi-guoxu': ['large_portion', 'free_rice_refill', 'free_soup_refill', 'free_drink'],
+        'ccu-dachi-gangyin': ['large_portion'],
+        'ccu-extended_area-haole': ['large_portion'],
+        'ccu-dachi-amina': ['free_rice_refill'],
       };
       expect(r.tags?.features ?? []).toEqual(expected[r.id] ?? []);
       expect(Boolean(r.tags?.cuisineSubcategories?.length)).toBe(
         [
-          '八方雲集',
-          '晨間廚房',
-          '豪緯麵食館',
-          '三米藍',
-          '123活力早餐屋',
-          '路易莎咖啡',
-          '中正大四喜牛肉麵',
-          '榕樹下古早味香菇肉羹麵',
-          '百田中西式早午餐',
-          'a咖美食平價牛排',
-          '薩克廚房',
-          '花圓巧芋',
-          '豪記魯味（小吃）',
-          '中正鹹水雞',
-          '豪記滷味（大吃）',
-          '鮮盛食堂',
-          '蘭姐手工水餃',
-          '阿基鍋燒麵（中正大學店）',
-          '湖畔咖啡',
-          '丼飽處 × 味自慢',
-          '地中海美食',
-          '傻師傅湯包（神農店）',
-          '六妹的店（炒飯炒麵專賣）',
-        ].includes(r.displayName ?? ''),
+          'ccu-dachi-8way',
+          'ccu-dachi-lamorning',
+          'ccu-dachi-morninghill',
+          'ccu-dachi-luchu',
+          'ccu-dachi-haowei',
+          'ccu-zhongchi-abao',
+          'ccu-zhongchi-samira',
+          'ccu-xiaochi-123breakfast',
+          'ccu-xiaochi-maixiangbao',
+          'ccu-campus-louisa',
+          'ccu-ext-dasixi',
+          'ccu-dachi-banyan',
+          'ccu-xiaochi-baitian',
+          'ccu-dachi-a-steak',
+          'ccu-dachi-sake',
+          'ccu-extended_area-veggie-house',
+          'ccu-zhongchi-taro',
+          'ccu-xiaochi-haoji-small',
+          'ccu-on_campus-lake',
+          'ccu-dachi-don',
+          'ccu-dachi-med',
+          'ccu-dachi-master',
+          'ccu-dachi-six',
+          'ccu-dachi-nanfang',
+          'ccu-dachi-saltchicken',
+          'ccu-dachi-hongthai',
+          'ccu-dachi-haoji-large',
+          'ccu-dachi-xiansheng',
+          'ccu-dachi-lanjie',
+          'ccu-extended_area-aji',
+          'ccu-dachi-gangyin',
+          'ccu-dachi-amina',
+          'ccu-dachi-fuchengwu',
+        ].includes(r.id),
       );
     }
     // Previously rejected & dynamic conflicts detected cleanly
@@ -427,7 +444,7 @@ describe('Task 002.3 Final — Official 11 Parents + 15 Approved Subcategories, 
 });
 
 describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Excel v1.2.0 Suite', () => {
-  it('1. verifies Engineering Excel v2.4.0 (46 controlled tags incl. 13 cuisine_subcategory + parentId hierarchy, backward compatibility, and deferred 便當 blocker)', () => {
+  it('1. verifies Engineering Excel v2.4.0 (45 controlled tags incl. 13 cuisine_subcategory + parentId hierarchy, backward compatibility, and deferred 便當 blocker)', () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
 
@@ -448,8 +465,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       if (cat === 'feature') featureTagCount += 1;
       if (cat === 'cuisine_subcategory') subcatTagCount += 1;
     }
-    expect(dictCount).toBe(46);
-    expect(featureTagCount).toBe(6);
+    expect(dictCount).toBe(45);
+    expect(featureTagCount).toBe(5);
     expect(subcatTagCount).toBe(13);
 
     // Attempting to add deferred `便當` in Engineering Sheet 06 is blocked!
@@ -486,8 +503,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(built.stats.productionCount).toBe(58);
     expect(built.stats.candidateCount).toBe(0);
     expect(built.stats.totalRestaurants).toBe(58);
-    expect(built.stats.officialTagCount).toBe(46);
-    expect(built.stats.coreNonCuisineTagCount).toBe(10);
+    expect(built.stats.officialTagCount).toBe(45);
+    expect(built.stats.coreNonCuisineTagCount).toBe(9);
     expect(built.stats.approvedSubcategoryCount).toBe(15);
     expect(built.stats.deferredSubcategoryCount).toBe(3);
     expect(built.stats.archivedDecisionCount).toBe(32);
@@ -521,47 +538,23 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
       statusCounts[st] = (statusCounts[st] ?? 0) + 1;
       // Export exactly the reviewed subcategories.
       expect(extractExcelCellText(s2.getRow(r).getCell(confirmedSubCol).value)).toBe(
-        (
-          {
-            1: '鍋貼／水餃',
-            6: '牛肉麵、乾麵／湯麵',
-            2: '鍋燒麵',
-            9: '義大利麵',
-            11: '湯包、鍋貼／水餃',
-            17: '炒飯、乾麵／湯麵',
-            18: '西式排餐／牛排',
-            19: '義大利麵',
-            27: '滷味',
-            28: '咖啡廳',
-            29: '丼飯／蓋飯、咖哩飯',
-            30: '炒飯',
-            31: '湯包',
-            34: '炒飯、炒麵',
-            41: '鹹水雞',
-            46: '滷味',
-            47: '炒飯',
-            48: '鍋貼／水餃',
-            50: '鍋燒麵',
-            24: '甜點',
-            13: '咖啡廳',
-            14: '牛肉麵',
-            16: '乾麵／湯麵',
-          } as Record<number, string>
-        )[r - 3] ?? '',
+        (restaurants[r - 3]!.tags?.cuisineSubcategories ?? [])
+          .map(getCuisineSubcategoryLabel)
+          .join('、'),
       );
     }
     expect(statusCounts['已人工確認'] ?? 0).toBe(0);
     expect(statusCounts['公開網路資料查證（待實地確認）']).toBe(45);
     expect(statusCounts['待實地確認']).toBe(13);
 
-    // 02_餐廳特色 keeps 10 core features & zero rejected columns
+    // 02_餐廳特色 keeps 9 core features & zero rejected columns
     const s2Headers: string[] = [];
     s2.getRow(1).eachCell((cell) => {
       s2Headers.push(normalizeFieldworkHeader(extractExcelCellText(cell.value)));
     });
     expect(s2Headers).toContain('人工確認細分類（選填，可多選）');
     expect(s2Headers).toContain('[學生需求] 份量大');
-    expect(s2Headers).toContain('[特殊需求] 寒暑假營業');
+    expect(s2Headers).not.toContain('[特殊需求] 寒暑假營業');
     expect(s2Headers.some((h) => h.includes('有冷氣') || h.includes('LINE Pay'))).toBe(false);
 
     // Cross-sheet formula dropdowns intact on blank rows & 04_菜單與照片
@@ -639,7 +632,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     newRow.getCell(findCol(s1, '營業時間')).value = '每天 11:00–20:00';
 
     // (d) 02_餐廳特色:
-    //  - Edit 食凡: confirm parent + explicit 已人工確認 + add core features (`免費續湯`, `寒暑假營業` + period note, `適合多人聚餐`)
+    //  - Edit 食凡: confirm parent + explicit 已人工確認 + add core features (`免費續湯`, `適合多人聚餐`)
     //  - Edit 八方雲集: assign PO-approved subcategory `鍋貼／水餃` -> written cleanly to `tags.cuisineSubcategories`!
     //  - Tag the BRAND-NEW store `示範實地新發現麵攤` directly in blank row 51 with parent `麵類` + approved subcategory `乾麵／湯麵` + `免費續麵`!
     const s2 = wb.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
@@ -648,8 +641,6 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     fRow.getCell(findCol(s2, '料理分類確認狀態')).value = '已人工確認';
     fRow.getCell(findCol(s2, '[特殊需求] 適合多人聚餐')).value = '有';
     fRow.getCell(findCol(s2, '[學生需求] 免費續湯')).value = '有';
-    fRow.getCell(findCol(s2, '[特殊需求] 寒暑假營業')).value = '有';
-    fRow.getCell(findCol(s2, '寒暑假營業查證期別與依據')).value = '2026暑假｜現場確認照常營業';
 
     const bafangFeatureRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-8way');
     bafangFeatureRow.getCell(findCol(s2, '人工確認細分類（選填，可多選）')).value = '鍋貼／水餃';
@@ -724,10 +715,8 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     // Legacy preserved tags (`lunch`, `dinner`, `off_peak`) MUST NEVER be wiped!
     expect(updated.tags?.occasions).toContain('lunch');
     expect(updated.tags?.occasions).toContain('dinner');
-    // Newly approved official feature tags cleanly written & vacation basis preserved!
+    // Newly approved official feature tags cleanly written!
     expect(updated.tags?.features).toContain('free_soup_refill');
-    expect(updated.tags?.features).toContain('open_during_vacations');
-    expect(updated.tags?.tagMeta?.['feature:open_during_vacations']?.note).toContain('2026暑假');
 
     // PO-approved subcategory cleanly applied to 八方雲集 with field_verified tagMeta & verified through Engineering Dry-run!
     const bafang = res.mergedRestaurants.find((r) => r.id === 'ccu-dachi-8way')!;
@@ -811,7 +800,7 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(conflictMerge.errors.some((e) => e.code === 'MULTI_WORKBOOK_CONFLICT')).toBe(true);
   });
 
-  it('5. blocks stale version hash, prohibited delivery prices, dynamic static tags, warns on re-proposed rejected tags & missing vacation period basis, and preserves blank cells', async () => {
+  it('5. blocks stale version hash, prohibited delivery prices, dynamic static tags, warns on re-proposed rejected tags, and preserves blank cells', async () => {
     const { restaurants, diningZones, candidatesFile } = loadIsolatedLiveData();
     const wb = buildFieldworkWorkbook({ restaurants, candidatesFile }).workbook;
 
@@ -844,11 +833,6 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     rowBafang.getCell(findCol(s1, '一般一餐消費上限')).value = 140;
     rowBafang.getCell(findCol(s1, '價格評估依據')).value = 'Uber Eats 外送參考';
 
-    // Mark 寒暑假營業 = 有 WITHOUT filling 寒暑假營業查證期別與依據 -> emits warning!
-    const s2 = wb2.getWorksheet(FIELDWORK_SHEET_NAMES.FEATURES)!;
-    const fRow = findRowByCol(s2, '系統識別碼', 'ccu-dachi-chiviens');
-    fRow.getCell(findCol(s2, '[特殊需求] 寒暑假營業')).value = '有';
-
     // Dynamic tag blocked + previously rejected tag (`有冷氣`) warns!
     const s3 = wb2.getWorksheet(FIELDWORK_SHEET_NAMES.TAG_MANAGEMENT)!;
     const dynRow = s3.getRow(s3.rowCount + 1);
@@ -871,7 +855,6 @@ describe('Task 002.3 Final — Engineering Excel v2.4.0 & Student Fieldwork Exce
     expect(guardRes.errors.some((e) => e.code === 'PROHIBITED_PRICE_SOURCE')).toBe(true);
     expect(guardRes.errors.some((e) => e.code === 'DYNAMIC_TAG_PROHIBITED')).toBe(true);
     expect(guardRes.warnings.some((w) => w.code === 'TAG_PROPOSAL_PREVIOUSLY_REJECTED')).toBe(true);
-    expect(guardRes.warnings.some((w) => w.code === 'VACATION_PERIOD_NOTE_RECOMMENDED')).toBe(true);
     expect(guardRes.manualReviewItems.some((m) => m.kind === 'unparseable_hours')).toBe(true);
 
     const chivAfter = guardRes.mergedRestaurants.find((r) => r.id === 'ccu-dachi-chiviens')!;

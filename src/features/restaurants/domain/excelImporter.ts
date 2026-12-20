@@ -836,6 +836,7 @@ export function planExcelWorkbookImport(input: {
               });
             } else {
               existing.pricing = {
+                ...existing.pricing,
                 currency: 'TWD',
                 minItemPrice: existing.pricing?.minItemPrice ?? null,
                 priceNote: existing.pricing?.priceNote ?? null,

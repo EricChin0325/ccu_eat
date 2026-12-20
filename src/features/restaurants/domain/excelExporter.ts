@@ -1181,7 +1181,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       header: '寒暑假／備註 (seasonalNote)',
       key: 'seasonalNote',
       width: 26,
-      help: '[可編輯] 寒暑假營業時間變動說明',
+      help: '[可編輯] 季節性時段調整說明',
     },
     {
       header: '來源備註 (sourceNote)',
@@ -1508,7 +1508,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   });
 
   // =========================================================================
-  // Sheet 06: 06_標籤字典 (46 Official Controlled Tags incl. 15 PO-approved cuisine subcategories)
+  // Sheet 06: 06_標籤字典 (45 Official Controlled Tags incl. 15 PO-approved cuisine subcategories)
   // =========================================================================
   const s06Cols: SheetColumnDef[] = [
     {

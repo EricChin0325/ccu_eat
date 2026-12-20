@@ -260,76 +260,16 @@ describe('searchEngine — Task 003 pure domain rules', () => {
     });
   });
 
-  describe('10 core features, vacation verification expiry, budget upper-bound, open-now & stable price sort', () => {
-    it('never treats unknown as true and rejects expired or unverified open_during_vacations', () => {
-      const now = new Date('2026-12-03T12:00:00+08:00');
-      const freshVacation = makeFixtureRestaurant({
-        id: 'fx-vac-fresh',
-        name: '當期查證店',
-        tags: {
-          cuisines: ['rice'],
-          cuisineSubcategories: [],
-          flavors: [],
-          occasions: [],
-          features: ['open_during_vacations'],
-          tagMeta: {
-            'feature:open_during_vacations': {
-              source: 'field_survey',
-              verificationStatus: 'field_verified',
-              lastVerifiedAt: '2026-11-15',
-            },
-          },
-        },
-      });
-      const expiredVacation = makeFixtureRestaurant({
-        id: 'fx-vac-expired',
-        name: '過期查證店',
-        tags: {
-          cuisines: ['rice'],
-          cuisineSubcategories: [],
-          flavors: [],
-          occasions: [],
-          features: ['open_during_vacations'],
-          tagMeta: {
-            'feature:open_during_vacations': {
-              source: 'field_survey',
-              verificationStatus: 'field_verified',
-              lastVerifiedAt: '2025-01-10',
-            },
-          },
-        },
-      });
-      const unverifiedVacation = makeFixtureRestaurant({
-        id: 'fx-vac-unverified',
-        name: '未查證店',
-        tags: {
-          cuisines: ['rice'],
-          cuisineSubcategories: [],
-          flavors: [],
-          occasions: [],
-          features: ['open_during_vacations'],
-          tagMeta: {
-            'feature:open_during_vacations': {
-              source: 'ai_assisted',
-              verificationStatus: 'unverified',
-              lastVerifiedAt: '2026-11-20',
-            },
-          },
-        },
-      });
-
-      expect(hasConfirmedCoreFeature(freshVacation, 'feature:open_during_vacations', now)).toBe(
-        true,
-      );
-      expect(hasConfirmedCoreFeature(expiredVacation, 'feature:open_during_vacations', now)).toBe(
-        false,
-      );
+  describe('9 core features, budget modes, open-now & stable price sort', () => {
+    it('退休標籤不再匹配', () =>
       expect(
-        hasConfirmedCoreFeature(unverifiedVacation, 'feature:open_during_vacations', now),
-      ).toBe(false);
-    });
+        hasConfirmedCoreFeature(
+          makeFixtureRestaurant({ id: 'retired', name: '測試' }),
+          'feature:open_during_vacations',
+        ),
+      ).toBe(false));
 
-    it('enforces upper-bound budget rule (typicalMealRange.max <= budget) and excludes unknown/delivery from finite budgets', () => {
+    it('compares inclusive budget limits (typicalMealRange.max <= budget) and excludes unknown/delivery from finite budgets', () => {
       const store80to120 = makeFixtureRestaurant({
         id: 'fx-80-120',
         name: '八十到一百二',
@@ -380,12 +320,18 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       // Unlimited includes all 4
       expect(filterAndSortRestaurants(list, createDefaultSearchState())).toHaveLength(4);
 
-      // <= $100: ONLY 60–95 matches (80–120 excluded, delivery excluded, unknown excluded)
+      expect(
+        filterAndSortRestaurants(list, {
+          ...createDefaultSearchState(),
+          maxBudget: 100,
+          strictBudget: true,
+        }).map((r) => r.id),
+      ).toEqual(['fx-60-95']);
       expect(
         filterAndSortRestaurants(list, { ...createDefaultSearchState(), maxBudget: 100 }).map(
           (r) => r.id,
         ),
-      ).toEqual(['fx-60-95']);
+      ).toEqual(['fx-80-120', 'fx-60-95']);
 
       // <= $150: both 60–95 and 80–120 match
       expect(
@@ -629,7 +575,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
     });
   });
 
-  describe('Task 003 Revision — 10-TWD budget slider helpers (50–300) & 免費續 / 其他特色 10-tag partition', () => {
+  describe('Task 003 Revision — 10-TWD budget slider helpers (50–300) & 免費續 / 其他特色 9-tag partition', () => {
     it('normalizes budget limits onto 10-TWD steps [50, 300], preserves null, and safely clamps legacy >300 states', () => {
       expect(BUDGET_SLIDER_MIN).toBe(50);
       expect(BUDGET_SLIDER_MAX).toBe(300);
@@ -653,7 +599,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
       expect(formatBudgetDisplayLabel(130)).toBe('$130 元以內');
       expect(formatBudgetDisplayLabel(450)).toBe('$300 元以內');
 
-      // Legacy >300 store check: $280–$350 must NOT match a legacy 450 budget (clamped to 300)!
+      // Legacy >300 store check: $280–$350 only fails strict mode for a legacy 450 budget (clamped to 300)!
       const priceyStore = makeFixtureRestaurant({
         id: 'fx-pricey-350',
         name: '高價排餐測試店',
@@ -671,10 +617,13 @@ describe('searchEngine — Task 003 pure domain rules', () => {
         ...createDefaultSearchState(),
         maxBudget: 450,
       };
-      expect(filterAndSortRestaurants([priceyStore], legacyState)).toHaveLength(0);
+      expect(filterAndSortRestaurants([priceyStore], legacyState)).toHaveLength(1);
+      expect(
+        filterAndSortRestaurants([priceyStore], { ...legacyState, strictBudget: true }),
+      ).toHaveLength(0);
     });
 
-    it('partitions all 10 official core tags cleanly into 免費續 (4) and 其他特色 (6) with zero loss or overlap', () => {
+    it('partitions all 9 official core tags cleanly into 免費續 (4) and 其他特色 (5) with zero loss or overlap', () => {
       expect(FREE_REFILL_TAGS.map((t) => `${t.category}:${t.tagId}`)).toEqual([
         'feature:free_rice_refill',
         'feature:free_noodle_refill',
@@ -687,7 +636,6 @@ describe('searchEngine — Task 003 pure domain rules', () => {
         'occasion:off_peak',
         'occasion:late_night',
         'occasion:group_dining',
-        'feature:open_during_vacations',
       ]);
 
       const combined = new Set([
@@ -695,7 +643,7 @@ describe('searchEngine — Task 003 pure domain rules', () => {
         ...OTHER_FEATURE_TAGS.map((t) => `${t.category}:${t.tagId}`),
       ]);
       const official = new Set(CORE_NON_CUISINE_TAGS.map((t) => `${t.category}:${t.tagId}`));
-      expect(combined.size).toBe(10);
+      expect(combined.size).toBe(9);
       expect(combined).toEqual(official);
     });
   });

@@ -55,7 +55,11 @@ import {
   type RestaurantPhoto,
   type TransportModeNote,
 } from '@/features/restaurants/data/schema';
-import { getFlavorLabel, getOccasionLabel } from '@/features/restaurants/data/tagDictionary';
+import {
+  getFlavorLabel,
+  getOccasionLabel,
+  getFeatureLabel,
+} from '@/features/restaurants/data/tagDictionary';
 import { evaluateDataFreshness } from '@/features/restaurants/domain/freshness';
 import {
   buildGoogleMapsDirectionsUrl,
@@ -163,6 +167,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
   const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
   const cuisineLabels = getRestaurantCuisineLabels(restaurant);
   const flavorLabels = (restaurant.tags?.flavors ?? []).map(getFlavorLabel);
+  const featureLabels = (restaurant.tags?.features ?? []).map(getFeatureLabel);
   const occasionLabels = (restaurant.tags?.occasions ?? []).map(getOccasionLabel);
   const mealRange = getEffectiveMealRange(restaurant);
 
@@ -214,7 +219,10 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
 
   const groupDiningText = getGroupDiningText(restaurant);
   const hasAnyTraits =
-    occasionLabels.length > 0 || flavorLabels.length > 0 || Boolean(groupDiningText);
+    featureLabels.length > 0 ||
+    occasionLabels.length > 0 ||
+    flavorLabels.length > 0 ||
+    Boolean(groupDiningText);
 
   return (
     <div className="pb-safe min-h-dvh bg-canvas text-ink" data-testid="restaurant-detail-page">
@@ -320,7 +328,13 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     <Badge variant="success" data-testid="detail-price-source-badge">
                       {PRICE_SOURCE_LABELS[mealRange.priceSource]}
                     </Badge>
-                    <span className="text-xs text-ink-muted">一般單人店內消費</span>
+                    <span className="text-xs text-ink-muted">
+                      {restaurant.pricing?.consumptionType === 'drink'
+                        ? '單杯飲品參考'
+                        : restaurant.pricing?.consumptionType === 'dessert'
+                          ? '單份甜點參考'
+                          : '一般單人消費參考'}
+                    </span>
                   </div>
                   {restaurant.pricing?.minItemPrice && (
                     <p className="text-xs text-ink-secondary">
@@ -721,6 +735,15 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 </div>
 
                 <div className="mt-3 flex flex-col gap-3 text-xs">
+                  {featureLabels.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {featureLabels.map((label) => (
+                        <Badge key={label} variant="neutral">
+                          {label}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                   {occasionLabels.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {occasionLabels.map((label) => (

@@ -41,7 +41,11 @@ export function streetMatches(state: RestaurantSearchState, now = new Date()) {
       !['open_estimated', 'closing_soon'].includes(evaluateOpeningStatus(shop, now).state)
     )
       return false;
-    if (state.maxBudget !== null && (!shop.meal || shop.meal[1]! > state.maxBudget)) return false;
+    if (
+      state.maxBudget !== null &&
+      (!shop.meal || shop.meal[state.strictBudget ? 1 : 0]! > state.maxBudget)
+    )
+      return false;
     if (
       state.selectedCuisineParents.length &&
       !state.selectedCuisineParents.some((id) => id === shop.cuisine)

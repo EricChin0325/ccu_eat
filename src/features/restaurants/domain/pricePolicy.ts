@@ -93,20 +93,14 @@ export function isPublicMenuItemPrice(
   );
 }
 
-/**
- * Task 003 budget filter helper (PO-confirmed upper-bound rule):
- * - Evaluates ONLY valid public in-store meal price ranges (`getPublicMealRange`).
- * - Compares `typicalMealRange.max <= budget.max` (inclusive); a restaurant whose range is $80–$120
- *   matches "$150 內" and "$120 內", but does NOT match "$100 內".
- * - Unknown or delivery-sourced prices NEVER match any finite budget filter and are NEVER treated as $0.
- */
 export function matchesPublicBudgetFilter(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
-  budget: { min?: number; max?: number },
+  budget: { min?: number; max?: number; strict?: boolean },
 ): boolean {
   const range = getPublicMealRange(restaurant);
   if (!range) return false;
-  if (typeof budget.max === 'number' && range.max > budget.max) return false;
+  if (typeof budget.max === 'number' && (budget.strict ? range.max : range.min) > budget.max)
+    return false;
   if (typeof budget.min === 'number' && range.max < budget.min) return false;
   return true;
 }
@@ -146,5 +140,5 @@ export function canDeriveBudgetTag(
 ): boolean {
   const range = getPublicMealRange(restaurant);
   if (!range) return false;
-  return range.max <= maxBudget;
+  return matchesPublicBudgetFilter(restaurant, { max: maxBudget });
 }

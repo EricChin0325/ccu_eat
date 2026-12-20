@@ -216,7 +216,11 @@ export function formatRestaurantPrice(
       return '單杯 ' + formatPriceRange({ min: Math.min(...cups), max: Math.max(...cups) });
   }
   if (!range) return fallback;
-  return formatPriceRange(range, fallback);
+  const type = restaurant.pricing?.consumptionType;
+  return (
+    (type === 'drink' ? '單杯 ' : type === 'dessert' ? '甜點 ' : '') +
+    formatPriceRange(range, fallback)
+  );
 }
 
 export function getRestaurantCuisineLabels(

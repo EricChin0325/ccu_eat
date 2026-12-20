@@ -334,7 +334,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     // Sliding to 160 applies immediately and updates button text to "$160 內"
     fireEvent.change(quickSlider, { target: { value: '160' } });
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$160 內');
-    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '29');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '46');
 
     // Stepper +10 / -10 and quick tick jump ($250) work smoothly on 10-TWD grid
     await user.click(screen.getByTestId('quick-budget-inc-btn'));
@@ -349,7 +349,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('預算');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
 
-    // Verify 免費續 (4) & 其他特色 (6) popovers
+    // Verify 免費續 (4) & 其他特色 (5) popovers
     await user.click(screen.getByTestId('quick-filter-free-refill'));
     expect(screen.getByTestId('quick-refill-free_rice_refill')).toBeInTheDocument();
     expect(screen.getByTestId('quick-refill-free_noodle_refill')).toBeInTheDocument();
@@ -362,7 +362,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     expect(screen.getByTestId('quick-other-off_peak')).toBeInTheDocument();
     expect(screen.getByTestId('quick-other-late_night')).toBeInTheDocument();
     expect(screen.getByTestId('quick-other-group_dining')).toBeInTheDocument();
-    expect(screen.getByTestId('quick-other-open_during_vacations')).toBeInTheDocument();
+    expect(screen.queryByTestId('quick-other-open_during_vacations')).not.toBeInTheDocument();
   });
 
   it('keeps FilterModal draft isolated until Apply (budget slider + unified feature groups), discards on Close, and clears selection if filtered out', async () => {
@@ -379,7 +379,7 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     await user.click(screen.getByTestId('restaurant-card-ccu-dachi-chiviens'));
     expect(screen.getByTestId('quick-preview-card')).toHaveTextContent('食凡');
 
-    // Open Filter Modal -> verify consistent 免費續 (4) & 其他特色 (6) sections + budget slider
+    // Open Filter Modal -> verify consistent 免費續 (4) & 其他特色 (5) sections + budget slider
     await user.click(screen.getByTestId('open-filter-modal-btn'));
     const modal = screen.getByTestId('filter-modal');
     expect(modal).toBeInTheDocument();
@@ -388,14 +388,16 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     ).toHaveLength(4);
     expect(
       screen.getByTestId('filter-section-other-features').querySelectorAll('button'),
-    ).toHaveLength(6);
+    ).toHaveLength(5);
 
-    // Adjust budget slider to $150 in draft -> live preview drops to 27, while HomePage still shows 58.
+    // Adjust budget slider to $150 in draft -> live preview drops to 46, while HomePage still shows 58.
     const modalSlider = screen.getByTestId('filter-budget-slider');
     expect(modalSlider).toHaveAttribute('data-unlimited', 'true');
     fireEvent.change(modalSlider, { target: { value: '150' } });
     expect(screen.getByTestId('filter-budget-value-label')).toHaveTextContent('$150 元以內');
-    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（27 間）');
+    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（46 間）');
+    await user.click(screen.getByTestId('strict-budget'));
+    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（34 間）');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
 
     // Clear All in draft only clears draft (preview back to 58, slider back to unlimited)
@@ -415,12 +417,13 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
     await user.click(screen.getByTestId('open-filter-modal-btn'));
     const reopenedModal = screen.getByTestId('filter-modal');
     fireEvent.change(screen.getByTestId('filter-budget-slider'), { target: { value: '50' } });
+    await user.click(screen.getByTestId('filter-tag-feature-free_noodle_refill'));
     await user.click(screen.getByTestId('filter-modal-apply-btn'));
     dispatchTransformTransitionEnd(reopenedModal);
 
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '0');
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$50 內');
-    expect(screen.getByTestId('active-filter-badge')).toHaveTextContent('1');
+    expect(screen.getByTestId('active-filter-badge')).toHaveTextContent('2');
     const emptyBox = screen.getByTestId('restaurant-list-empty');
     expect(emptyBox).toHaveAttribute('data-empty-reason', 'combined_filters_empty');
     expect(emptyBox).toHaveTextContent('目前條件組合');
@@ -492,6 +495,6 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
 
     expect(screen.queryByTestId('quick-filter-popover')).not.toBeInTheDocument();
     expect(screen.getByTestId('quick-filter-budget')).toHaveTextContent('$190 內');
-    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '31');
+    expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '47');
   });
 });

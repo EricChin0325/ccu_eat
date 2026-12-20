@@ -4,8 +4,8 @@ import {
 } from '@/features/restaurants/data/tagDictionary';
 
 /**
- * Frontend-only UI grouping for the 10 official core non-cuisine tags (Task 003 Revision).
- * Strictly preserves all 10 existing tag IDs, controlled dictionary definitions, and AND filter semantics
+ * Frontend-only UI grouping for the 9 official core non-cuisine tags (Task 003 Revision).
+ * Strictly preserves all 9 active tag IDs, controlled dictionary definitions, and AND filter semantics
  * without modifying `tagDictionary.ts` or any restaurant data files.
  */
 export const FREE_REFILL_TAG_KEYS = [
@@ -21,7 +21,6 @@ export const OTHER_FEATURE_TAG_KEYS = [
   'occasion:off_peak',
   'occasion:late_night',
   'occasion:group_dining',
-  'feature:open_during_vacations',
 ] as const;
 
 const CORE_TAG_BY_KEY = new Map<string, TagDictionaryMetadataEntry>(

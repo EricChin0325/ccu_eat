@@ -420,11 +420,25 @@ export function FilterModal({
               <h3 className="text-sm font-semibold text-ink">預算上限</h3>
               <BudgetSliderControl
                 value={draftState.maxBudget}
+                strict={draftState.strictBudget}
                 onChange={(nextBudget) =>
                   setDraftState((prev) => ({ ...prev, maxBudget: nextBudget }))
                 }
                 testIdPrefix="filter-budget"
               />
+              <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-current"
+                  data-testid="strict-budget"
+                  checked={Boolean(draftState.strictBudget)}
+                  onChange={(e) => {
+                    const strictBudget = e.currentTarget.checked;
+                    setDraftState((prev) => ({ ...prev, strictBudget }));
+                  }}
+                />
+                僅顯示預估上限未超過預算的餐廳
+              </label>
             </section>
 
             <hr className="border-line-subtle" />
@@ -585,7 +599,7 @@ export function FilterModal({
 
             <hr className="border-line-subtle" />
 
-            {/* 6. 其他特色 (6) */}
+            {/* 6. 其他特色 (5) */}
             {renderCoreTagGroup(
               '其他特色',
               '可多選',

@@ -333,7 +333,7 @@ const EDITABLE_S1_FIELDS = [
  * 2. Performs deterministic 3-way multi-workbook merge against baseline (detects same-field conflicts).
  * 3. Applies strict In-Store Price Policy, natural-language hours parsing (with manual review fallback),
  *    official hierarchical cuisine parents + 15 PO-approved subcategories (blocking deferred `便當`!),
- *    10 core feature tags (preserving legacy tags!), same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`),
+ *    9 core feature tags (preserving legacy tags!), same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`),
  *    tag proposal/PO decision workflow, duplicate detection, and photo/menu intake.
  * 4. Runs the resulting data through the existing Engineering Excel importer (v2.4.0) Dry-run & Data Validator!
  */
@@ -1284,12 +1284,11 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
     if (c.candidateId) registerFeatureLookupName(c.name, c.candidateId);
   }
 
-  // 5. Process Sheet 2 (02_餐廳特色 — supports v1.2.0 official 11 parents + 15 approved subcategories + 10 core features AND legacy v1.1.0/v1.0.0!)
+  // 5. Process Sheet 2 (02_餐廳特色 — supports v1.2.0 official 11 parents + 15 approved subcategories + 9 core features AND legacy v1.1.0/v1.0.0!)
   const tagEditsByTarget = new Map<string, Map<string, FieldEdit[]>>();
   const cuisineEditsByTarget = new Map<string, FieldEdit[]>();
   const cuisineSubcatEditsByTarget = new Map<string, FieldEdit[]>();
   const cuisineConfirmStatusEditsByTarget = new Map<string, FieldEdit[]>();
-  const vacationBasisByTarget = new Map<string, { workbookLabel: string; value: string }>();
   const tagNoteByTarget = new Map<string, { workbookLabel: string; value: string }>();
 
   // Pre-build accepted header lookup for every official tag (v1.2.0/v1.1.0 core header + legacy v1.0.0 header)
@@ -1347,11 +1346,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const cand = candById.get(resolvedId);
       if (!prod && !cand) continue;
 
-      // Capture optional vacation basis note & general tag note
-      const vacBasis = extractExcelCellText(row.cells['寒暑假營業查證期別與依據']);
-      if (vacBasis) {
-        vacationBasisByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: vacBasis });
-      }
       const tagNote = extractExcelCellText(row.cells['標籤備註']);
       if (tagNote) {
         tagNoteByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: tagNote });
@@ -1500,17 +1494,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           }
           if (rawText === '有') {
             draftFeatures.push(key);
-            if (key === 'feature:open_during_vacations' && !vacBasis && !tagNote) {
-              warnings.push({
-                severity: 'warning',
-                code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
-                workbookLabel: wbItem.label,
-                sheet: FIELDWORK_SHEET_NAMES.FEATURES,
-                row: row.rowNumber,
-                target: `${cand.name}.寒暑假營業`,
-                message: `「${cand.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填年度與寒／暑假期間依據`,
-              });
-            }
           }
         }
 
@@ -1518,7 +1501,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           draftCuisines.length > 0 ||
           draftSubcats.length > 0 ||
           draftFeatures.length > 0 ||
-          Boolean(vacBasis) ||
           Boolean(tagNote);
 
         if (hasAnyDraft) {
@@ -1527,7 +1509,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             cuisines: draftCuisines.length > 0 ? draftCuisines : (prevDraft.cuisines ?? []),
             subcategories: draftSubcats.length > 0 ? draftSubcats : (prevDraft.subcategories ?? []),
             features: Array.from(new Set([...(prevDraft.features ?? []), ...draftFeatures])),
-            vacationNote: vacBasis || prevDraft.vacationNote || null,
             note: tagNote || prevDraft.note || null,
           };
           if (JSON.stringify(prevDraft) !== JSON.stringify(nextDraft)) {
@@ -1911,29 +1892,13 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           prod.tags.features.push(tagId as FeatureTagId);
         }
 
-        const vacNote =
-          tagKey === 'feature:open_during_vacations'
-            ? (vacationBasisByTarget.get(stableId)?.value ?? null)
-            : null;
         const generalNote = tagNoteByTarget.get(stableId)?.value ?? null;
-
-        if (tagKey === 'feature:open_during_vacations' && !vacNote && !generalNote) {
-          warnings.push({
-            severity: 'warning',
-            code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
-            workbookLabel: edit.workbookLabel,
-            sheet: FIELDWORK_SHEET_NAMES.FEATURES,
-            row: edit.rowNumber,
-            target: `${prod.name}.寒暑假營業`,
-            message: `「${prod.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填對應年度與寒／暑假期間來源（不可永久假設照常營業）`,
-          });
-        }
 
         prod.tags.tagMeta[tagKey] = {
           source: `人工特色確認（${edit.workbookLabel}）`,
           verificationStatus: 'field_verified',
           lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
-          note: vacNote ?? generalNote ?? null,
+          note: generalNote ?? null,
         };
         diffs.push({
           category: 'tag_add',

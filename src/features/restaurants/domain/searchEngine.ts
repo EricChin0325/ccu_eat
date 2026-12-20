@@ -74,6 +74,7 @@ export interface RestaurantSearchState {
   openNowOnly: boolean;
   favoritesOnly: boolean;
   maxBudget: BudgetLimitOption;
+  strictBudget?: boolean;
   /** Canonical `"category:tagId"` keys from the 10 `CORE_NON_CUISINE_TAGS`. */
   selectedCoreTags: string[];
   sortBy: RestaurantSortOption;
@@ -87,6 +88,7 @@ export function createDefaultSearchState(): RestaurantSearchState {
     openNowOnly: false,
     favoritesOnly: false,
     maxBudget: null,
+    strictBudget: false,
     selectedCoreTags: [],
     sortBy: 'default',
   };
@@ -100,7 +102,10 @@ export function cloneSearchState(state: RestaurantSearchState): RestaurantSearch
     openNowOnly: state.openNowOnly,
     favoritesOnly: Boolean(state.favoritesOnly),
     maxBudget: normalizeBudgetLimit(state.maxBudget),
-    selectedCoreTags: [...state.selectedCoreTags],
+    strictBudget: Boolean(state.strictBudget),
+    selectedCoreTags: state.selectedCoreTags.filter((key) =>
+      CORE_NON_CUISINE_TAGS.some((t) => t.category + ':' + t.tagId === key),
+    ),
     sortBy: state.sortBy,
   };
 }
@@ -152,46 +157,13 @@ function normalizeCompactSearchText(raw: string): string {
   return normalizeSearchText(raw).replace(/\s+/g, '');
 }
 
-const VACATION_FRESHNESS_MAX_DAYS = 180;
-
-function isDateWithinDays(isoDate: string | null | undefined, now: Date, maxDays: number): boolean {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
-  const parsed = Date.parse(`${isoDate}T00:00:00+08:00`);
-  if (Number.isNaN(parsed)) return false;
-  const diffDays = (now.getTime() - parsed) / (1000 * 60 * 60 * 24);
-  return diffDays >= -7 && diffDays <= maxDays;
-}
-
-/**
- * Evaluates whether a restaurant has credible, confirmed evidence for one of the 10 core non-cuisine tags.
- * - Unknown / unverified / AI suggestions NEVER evaluate to true.
- * - `feature:open_during_vacations` requires non-expired verification metadata when `lastVerifiedAt` is tracked.
- */
 export function hasConfirmedCoreFeature(
   restaurant: Restaurant,
   tagKey: string,
-  now: Date = new Date(),
+  _now: Date = new Date(),
 ): boolean {
   const [cat, tagId] = tagKey.split(':');
   if (!cat || !tagId) return false;
-
-  if (tagKey === 'feature:open_during_vacations') {
-    if (!restaurant.tags?.features?.includes('open_during_vacations')) return false;
-    const meta = restaurant.tags.tagMeta?.['feature:open_during_vacations'];
-    // Require non-expired verification date if present; reject unverified or stale vacation assumptions
-    if (meta) {
-      if (meta.verificationStatus === 'unverified' || meta.verificationStatus === 'conflict') {
-        return false;
-      }
-      if (
-        meta.lastVerifiedAt &&
-        !isDateWithinDays(meta.lastVerifiedAt, now, VACATION_FRESHNESS_MAX_DAYS)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  }
 
   if (tagKey === 'occasion:group_dining') {
     if (restaurant.tags?.occasions.includes('group_dining')) return true;
@@ -357,16 +329,17 @@ export function matchesRestaurantCuisineSelection(
 }
 
 /**
- * Evaluates budget limit using PO-confirmed upper-bound rule (`typicalMealRange.max <= maxBudget`).
+ * 預設依區間下限，嚴格模式依上限。
  * `maxBudget === null` ("不限預算") matches ALL restaurants, including unknown-price stores.
  */
 export function matchesRestaurantBudget(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
   maxBudget: BudgetLimitOption,
+  strict = false,
 ): boolean {
   const normalized = normalizeBudgetLimit(maxBudget);
   if (normalized === null) return true;
-  return matchesPublicBudgetFilter(restaurant, { max: normalized });
+  return matchesPublicBudgetFilter(restaurant, { max: normalized, strict });
 }
 
 export function compareRestaurantsByDistance(
@@ -481,7 +454,7 @@ export function filterAndSortRestaurants(
       if (!favoriteSet || !favoriteSet.has(restaurant.id)) return false;
     }
 
-    if (!matchesRestaurantBudget(restaurant, state.maxBudget)) {
+    if (!matchesRestaurantBudget(restaurant, state.maxBudget, state.strictBudget)) {
       return false;
     }
 

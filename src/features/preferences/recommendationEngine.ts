@@ -179,11 +179,15 @@ export function scoreRestaurantForPersonalization(
   // 5. Soft preferred budget match (ONLY when verified in-store price exists; unknown = 0!)
   if (preferences.preferredMaxBudget !== null) {
     const mealRange = getPublicMealRange(restaurant);
-    if (mealRange !== null && mealRange.max <= preferences.preferredMaxBudget) {
-      score += 16;
+    if (mealRange !== null && mealRange.min <= preferences.preferredMaxBudget) {
+      const full = mealRange.max <= preferences.preferredMaxBudget;
+      const snack =
+        restaurant.pricing?.consumptionType === 'drink' ||
+        restaurant.pricing?.consumptionType === 'dessert';
+      score += snack ? 3 : full ? 16 : 8;
       reasons.push({
         kind: 'budget_match',
-        label: `店內實價符合 $${preferences.preferredMaxBudget} 偏好`,
+        label: `${full ? '預估區間符合' : '部分選擇符合'} $${preferences.preferredMaxBudget} 偏好`,
       });
     }
   }
@@ -339,7 +343,10 @@ export function computeRecommendations({
     }
     if (
       searchState.maxBudget !== null &&
-      !matchesPublicBudgetFilter(restaurant, { max: searchState.maxBudget })
+      !matchesPublicBudgetFilter(restaurant, {
+        max: searchState.maxBudget,
+        strict: searchState.strictBudget,
+      })
     ) {
       return false;
     }

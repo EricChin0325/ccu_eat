@@ -113,7 +113,7 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '1');
         await expect(page.getByTestId('restaurant-card-ccu-zhongchi-abao')).toBeVisible();
 
-        // Clear button restores 35 on both map & list
+        // Clear button restores 58 on both map & list
         await page.getByTestId('search-clear-btn').click();
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '58');
@@ -172,8 +172,8 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await quickSlider.fill('160');
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$160 內');
         await expect(page.getByTestId('quick-budget-value-label')).toHaveText('$160 元以內');
-        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '29');
-        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '29');
+        await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '46');
+        await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '46');
 
         // Verify -10 / +10 steppers & quick tick jump ($250)
         await page.getByTestId('quick-budget-inc-btn').click();
@@ -183,13 +183,13 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await page.getByTestId('quick-budget-tick-250').click();
         await expect(page.getByTestId('quick-filter-budget')).toContainText('$250 內');
 
-        // Click 不限預算 inside popover -> instantly resets back to 35
+        // Click 不限預算 inside popover -> instantly resets back to 58
         await page.getByTestId('quick-budget-unlimited-btn').click();
         await expect(page.getByTestId('quick-filter-budget')).toContainText('預算');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '58');
 
-        // 4. Verify 免費續 (4) & 其他特色 (6) quick popovers
+        // 4. Verify 免費續 (4) & 其他特色 (5) quick popovers
         await page.getByTestId('quick-filter-free-refill').click();
         await expect(
           page.getByTestId('quick-filter-popover').locator('[data-testid^="quick-refill-"]'),
@@ -198,7 +198,7 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         await page.getByTestId('quick-filter-other-features').click();
         await expect(
           page.getByTestId('quick-filter-popover').locator('[data-testid^="quick-other-"]'),
-        ).toHaveCount(6);
+        ).toHaveCount(5);
 
         // Close popover by clicking trigger again
         await page.getByTestId('quick-filter-other-features').click();
@@ -222,11 +222,15 @@ test.describe('Task 003 (Revision) — Compact 5-Chip Quick Filter, 10-TWD Budge
         );
         await expect(
           page.getByTestId('filter-section-other-features').locator('button'),
-        ).toHaveCount(6);
+        ).toHaveCount(5);
 
-        // Slide budget to $180 in draft -> preview drops to 19, background map/list stays 35!
+        // Preview both budget rules without changing the map.
         await page.getByTestId('filter-budget-slider').fill('180');
-        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('29 間');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('47 間');
+        await page.getByTestId('filter-budget-slider').fill('100');
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('34 間');
+        await page.getByTestId('strict-budget').check();
+        await expect(page.getByTestId('filter-modal-apply-btn')).toContainText('15 間');
         await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
         await expect(mapShell).toHaveAttribute('data-rendered-restaurant-count', '58');
 
