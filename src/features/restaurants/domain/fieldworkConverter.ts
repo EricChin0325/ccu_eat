@@ -727,6 +727,16 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             target: `${targetName}.Google Maps 連結`,
             message: `Google Maps 連結必須以 https:// 開頭（收到：${nextUrl}）`,
           });
+        } else if (prod.coordinateSource === 'verified_place') {
+          warnings.push({
+            severity: 'warning',
+            code: 'PROTECTED_FIELD_SKIP',
+            workbookLabel: gmapEdit.workbookLabel,
+            sheet: FIELDWORK_SHEET_NAMES.RESTAURANTS,
+            row: gmapEdit.rowNumber,
+            target: targetName + '.Google Maps 連結',
+            message: '已確認商家地標，略過連結變更。',
+          });
         } else {
           diffs.push({
             category: 'restaurant_update',

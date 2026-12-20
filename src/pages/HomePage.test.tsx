@@ -390,12 +390,12 @@ describe('HomePage (production data, lazy WebGL fallback, bottom sheet temporary
       screen.getByTestId('filter-section-other-features').querySelectorAll('button'),
     ).toHaveLength(6);
 
-    // Adjust budget slider to $150 in draft -> live preview drops to 17, but HomePage STILL shows 35!
+    // Adjust budget slider to $150 in draft -> live preview drops to 27, while HomePage still shows 58.
     const modalSlider = screen.getByTestId('filter-budget-slider');
     expect(modalSlider).toHaveAttribute('data-unlimited', 'true');
     fireEvent.change(modalSlider, { target: { value: '150' } });
     expect(screen.getByTestId('filter-budget-value-label')).toHaveTextContent('$150 元以內');
-    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（26 間）');
+    expect(screen.getByTestId('filter-modal-apply-btn')).toHaveTextContent('套用篩選（27 間）');
     expect(screen.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
 
     // Clear All in draft only clears draft (preview back to 58, slider back to unlimited)

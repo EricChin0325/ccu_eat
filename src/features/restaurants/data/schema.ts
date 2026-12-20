@@ -481,6 +481,8 @@ export const RestaurantSchema = z.object({
   zoneAssignment: ZoneAssignmentSchema.nullable().optional(),
   address: z.string().min(1).nullable().optional(),
   coordinates: CoordinatesSchema,
+  // Storefront pins are maintained independently of addresses and bulk workbooks.
+  coordinateSource: z.literal('verified_place').optional(),
   contact: RestaurantContactSchema.optional().default({}),
   cuisineTypes: z.array(z.string().min(1)).default([]),
   featureTags: z.array(z.string().min(1)).default([]),

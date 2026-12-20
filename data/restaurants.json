@@ -17,18 +17,18 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路58號",
     "coordinates": {
-      "lng": 120.47195,
-      "lat": 23.55471
+      "lng": 120.4718514,
+      "lat": 23.5547543
     },
     "contact": {
       "phone": "05-272-2299",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F&query_place_id=ChIJDyirXs6_bjQRt3qvQ-9Tjb4",
       "officialUrl": "https://chiviens.blogspot.com/p/blog-page.html",
       "orderingUrl": "https://shop.ichefpos.com/store/9eQK1SwI/information",
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJDyirXs6_bjQRt3qvQ-9Tjb4",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F&query_place_id=ChIJDyirXs6_bjQRt3qvQ-9Tjb4",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["exotic", "healthy"],
     "featureTags": [],
@@ -282,6 +282,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%87%A1%EF%BC%88%E8%B5%B7%E9%BB%9E%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF58%E8%99%9F&query_place_id=ChIJDyirXs6_bjQRt3qvQ-9Tjb4",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -304,10 +312,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "iCHEF 官方資訊頁"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-8way",
@@ -327,18 +342,18 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路89號",
     "coordinates": {
-      "lng": 120.47152,
-      "lat": 23.55544
+      "lng": 120.4714502,
+      "lat": 23.5553379
     },
     "contact": {
       "phone": "05-272-3386",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F&query_place_id=ChIJ50i86E--bjQR73VI2jWVPis",
       "officialUrl": "https://www.8way.com.tw/store",
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJ50i86E--bjQR73VI2jWVPis",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F&query_place_id=ChIJ50i86E--bjQR73VI2jWVPis",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["taiwanese_snacks", "noodles"],
     "featureTags": [],
@@ -562,6 +577,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E6%96%B9%E9%9B%B2%E9%9B%86%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E5%A4%A7%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF89%E8%99%9F&query_place_id=ChIJ50i86E--bjQR73VI2jWVPis",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -585,10 +608,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "官方門市與公開平台一致"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-lamorning",
@@ -608,8 +638,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路129之3號",
     "coordinates": {
-      "lng": 120.47146,
-      "lat": 23.55645
+      "lng": 120.4714548,
+      "lat": 23.5565432
     },
     "contact": {
       "phone": "05-272-0073",
@@ -820,6 +850,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%99%A8%E9%96%93%E5%BB%9A%E6%88%BF%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129%E4%B9%8B3%E8%99%9F&query_place_id=ChIJgZdP62UwBhQREZpUTuwARTs",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%99%A8%E9%96%93%E5%BB%9A%E6%88%BF%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129%E4%B9%8B3%E8%99%9F&query_place_id=ChIJgZdP62UwBhQREZpUTuwARTs",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -842,10 +880,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-morninghill",
@@ -865,18 +910,18 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路135號",
     "coordinates": {
-      "lng": 120.47146,
-      "lat": 23.55695
+      "lng": 120.4714487,
+      "lat": 23.5570627
     },
     "contact": {
       "phone": "05-272-2392",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJ6ewIsgO_bjQRL7pPfbpbttw",
       "officialUrl": "http://www.morninghill.com.tw/news_view.php?id=614",
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJ6ewIsgO_bjQRL7pPfbpbttw",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJ6ewIsgO_bjQRL7pPfbpbttw",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["breakfast"],
     "featureTags": [],
@@ -1050,6 +1095,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%AE%89%E5%B1%B1%E4%B8%98%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJ6ewIsgO_bjQRL7pPfbpbttw",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -1073,10 +1126,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "官方公告"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-presotea",
@@ -1096,8 +1156,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路129之3號",
     "coordinates": {
-      "lng": 120.47146,
-      "lat": 23.55655
+      "lng": 120.4714548,
+      "lat": 23.5565432
     },
     "contact": {
       "phone": "05-272-0970",
@@ -1329,6 +1389,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E8%8C%B6%E9%81%93%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129%E4%B9%8B3%E8%99%9F&query_place_id=ChIJ9fDuGVC-bjQRq55l2mGRQmo",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E8%8C%B6%E9%81%93%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129%E4%B9%8B3%E8%99%9F&query_place_id=ChIJ9fDuGVC-bjQRq55l2mGRQmo",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -1352,10 +1420,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-luchu",
@@ -1375,8 +1450,8 @@
     },
     "address": "嘉義縣民雄鄉北斗村神農一街19號",
     "coordinates": {
-      "lng": 120.47263,
-      "lat": 23.55681
+      "lng": 120.4726372,
+      "lat": 23.5568157
     },
     "contact": {
       "phone": "05-272-2215",
@@ -3413,6 +3488,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%B9%BF%E5%88%9D%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88Lu%20Chu%20Brunch%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8C%97%E6%96%97%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9719%E8%99%9F&query_place_id=ChIJDXsmN1C-bjQRciKiaucWEiM",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%B9%BF%E5%88%9D%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88Lu%20Chu%20Brunch%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8C%97%E6%96%97%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9719%E8%99%9F&query_place_id=ChIJDXsmN1C-bjQRciKiaucWEiM",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -3435,10 +3518,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-haowei",
@@ -3458,18 +3548,18 @@
     },
     "address": "嘉義縣民雄鄉三興村神農二街7號",
     "coordinates": {
-      "lng": 120.47099,
-      "lat": 23.55664
+      "lng": 120.4709339,
+      "lat": 23.5566891
     },
     "contact": {
       "phone": "05-272-3636",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F&query_place_id=ChIJo2PiHFC-bjQR8jSdcqsXBOo",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJo2PiHFC-bjQR8jSdcqsXBOo",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F&query_place_id=ChIJo2PiHFC-bjQR8jSdcqsXBOo",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["noodles"],
     "featureTags": [],
@@ -3700,6 +3790,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E7%B7%AF%E9%BA%B5%E9%A3%9F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%977%E8%99%9F&query_place_id=ChIJo2PiHFC-bjQR8jSdcqsXBOo",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -3722,10 +3820,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "公開目錄"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-zhongchi-abao",
@@ -3745,8 +3850,8 @@
     },
     "address": "嘉義縣民雄鄉三興村裕農路189號",
     "coordinates": {
-      "lng": 120.46975,
-      "lat": 23.55796
+      "lng": 120.4697797,
+      "lat": 23.5579683
     },
     "contact": {
       "phone": "05-272-0677",
@@ -3954,6 +4059,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=A-bao%20%E9%98%BF%E5%AF%B6%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF189%E8%99%9F&query_place_id=ChIJE5_nm1q-bjQR0GiqoEiMNm8",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=A-bao%20%E9%98%BF%E5%AF%B6%E6%97%A9%E5%8D%88%E9%A4%90%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF189%E8%99%9F&query_place_id=ChIJE5_nm1q-bjQR0GiqoEiMNm8",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -3976,10 +4089,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-zhongchi-8guo",
@@ -3999,18 +4119,18 @@
     },
     "address": "嘉義縣民雄鄉三興村裕農路183號",
     "coordinates": {
-      "lng": 120.46975,
-      "lat": 23.55765
+      "lng": 120.4697535,
+      "lat": 23.5577241
     },
     "contact": {
       "phone": "05-272-0508",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F&query_place_id=ChIJxXS6mFq-bjQRgAIIOAo1Bs8",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJxXS6mFq-bjQRgAIIOAo1Bs8",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F&query_place_id=ChIJxXS6mFq-bjQRgAIIOAo1Bs8",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["hotpot"],
     "featureTags": [],
@@ -4227,6 +4347,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=8%E9%8D%8B%E8%87%AD%E8%87%AD%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF183%E8%99%9F&query_place_id=ChIJxXS6mFq-bjQRgAIIOAo1Bs8",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -4249,10 +4377,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "公開商家資訊"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-zhongchi-samira",
@@ -4272,18 +4407,18 @@
     },
     "address": "嘉義縣民雄鄉三興村裕農路195號",
     "coordinates": {
-      "lng": 120.46977,
-      "lat": 23.55827
+      "lng": 120.469735,
+      "lat": 23.5583516
     },
     "contact": {
       "phone": "05-272-1112",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F&query_place_id=ChIJcbmPWUW-bjQRYgAUOvw7unc",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJcbmPWUW-bjQRYgAUOvw7unc",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F&query_place_id=ChIJcbmPWUW-bjQRYgAUOvw7unc",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["exotic", "noodles"],
     "featureTags": [],
@@ -4439,6 +4574,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%89%E7%B1%B3%E8%97%8D%EF%BC%88Samira%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF195%E8%99%9F&query_place_id=ChIJcbmPWUW-bjQRYgAUOvw7unc",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -4461,10 +4604,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "公開商家資訊"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-caige",
@@ -4484,8 +4634,8 @@
     },
     "address": "嘉義縣民雄鄉三興村升學一街20號",
     "coordinates": {
-      "lng": 120.46869,
-      "lat": 23.55882
+      "lng": 120.4689422,
+      "lat": 23.5586417
     },
     "contact": {
       "phone": "0939-747-293",
@@ -4743,6 +4893,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%B2%A1%E5%93%A5%E9%B9%B9%E9%85%A5%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%8D%87%E5%AD%B8%E4%B8%80%E8%A1%9720%E8%99%9F&query_place_id=ChIJZU8-81q-bjQR18ATiFAUVvI",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%B2%A1%E5%93%A5%E9%B9%B9%E9%85%A5%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%8D%87%E5%AD%B8%E4%B8%80%E8%A1%9720%E8%99%9F&query_place_id=ChIJZU8-81q-bjQR18ATiFAUVvI",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -4765,10 +4923,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-123breakfast",
@@ -4788,8 +4953,8 @@
     },
     "address": "嘉義縣民雄鄉三興村大學路一段437號",
     "coordinates": {
-      "lng": 120.46906,
-      "lat": 23.55894
+      "lng": 120.4690905,
+      "lat": 23.5590273
     },
     "contact": {
       "phone": "05-272-4567",
@@ -4982,6 +5147,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=123%E6%B4%BB%E5%8A%9B%E6%97%A9%E9%A4%90%E5%B1%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5437%E8%99%9F&query_place_id=ChIJq6qqqlu-bjQRQ12E3nme3wU",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=123%E6%B4%BB%E5%8A%9B%E6%97%A9%E9%A4%90%E5%B1%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5437%E8%99%9F&query_place_id=ChIJq6qqqlu-bjQRQ12E3nme3wU",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -5004,10 +5177,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-maixiangbao",
@@ -5027,8 +5207,8 @@
     },
     "address": "嘉義縣民雄鄉三興村大學路一段423號",
     "coordinates": {
-      "lng": 120.46964,
-      "lat": 23.55866
+      "lng": 120.4696578,
+      "lat": 23.5587745
     },
     "contact": {
       "phone": "05-272-3486",
@@ -5245,6 +5425,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%BA%A5%E9%A6%99%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5423%E8%99%9F&query_place_id=ChIJoVsi9lK_bjQRFTYyWK4lyfQ",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%BA%A5%E9%A6%99%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5423%E8%99%9F&query_place_id=ChIJoVsi9lK_bjQRFTYyWK4lyfQ",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -5267,10 +5455,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-campus-louisa",
@@ -5290,18 +5485,18 @@
     },
     "address": "嘉義縣民雄鄉大學路一段168號（活動中心一樓）",
     "coordinates": {
-      "lng": 120.47216,
-      "lat": 23.56074
+      "lng": 120.4720341,
+      "lat": 23.5606259
     },
     "contact": {
       "phone": "05-272-2613",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F%EF%BC%88%E6%B4%BB%E5%8B%95%E4%B8%AD%E5%BF%83%E4%B8%80%E6%A8%93%EF%BC%89&query_place_id=ChIJjdLs7jO_bjQR-iGGIdYvxCE",
       "officialUrl": "https://www.louisacoffee.co/visit",
       "orderingUrl": "https://order.nidin.shop/menu/27391",
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-01",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJjdLs7jO_bjQR-iGGIdYvxCE",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F%EF%BC%88%E6%B4%BB%E5%8B%95%E4%B8%AD%E5%BF%83%E4%B8%80%E6%A8%93%EF%BC%89&query_place_id=ChIJjdLs7jO_bjQR-iGGIdYvxCE",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["cafe", "beverages"],
     "featureTags": [],
@@ -6354,6 +6549,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E5%92%96%E5%95%A1%EF%BC%88%E5%98%89%E7%BE%A9%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F%EF%BC%88%E6%B4%BB%E5%8B%95%E4%B8%AD%E5%BF%83%E4%B8%80%E6%A8%93%EF%BC%89&query_place_id=ChIJjdLs7jO_bjQR-iGGIdYvxCE",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -6376,10 +6579,17 @@
           "verificationStatus": "web_verified",
           "lastVerifiedAt": "2026-12-01",
           "sourceLabel": "路易莎官網"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-ext-dasixi",
@@ -6399,8 +6609,8 @@
     },
     "address": "嘉義縣民雄鄉三興村正義一街66號",
     "coordinates": {
-      "lng": 120.47525,
-      "lat": 23.55693
+      "lng": 120.4752391,
+      "lat": 23.5569896
     },
     "contact": {
       "phone": "05-272-2720",
@@ -6623,6 +6833,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%9B%9B%E5%96%9C%E7%89%9B%E8%82%89%E9%BA%B5%EF%BC%88%E6%97%97%E8%89%A6%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E6%AD%A3%E7%BE%A9%E4%B8%80%E8%A1%9766%E8%99%9F&query_place_id=ChIJK2-2kVG-bjQRzFV8KNPc5wE",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%9B%9B%E5%96%9C%E7%89%9B%E8%82%89%E9%BA%B5%EF%BC%88%E6%97%97%E8%89%A6%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E6%AD%A3%E7%BE%A9%E4%B8%80%E8%A1%9766%E8%99%9F&query_place_id=ChIJK2-2kVG-bjQRzFV8KNPc5wE",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -6646,10 +6864,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-honest-pot",
@@ -6669,8 +6894,8 @@
     },
     "address": "嘉義縣民雄鄉三興村大學路一段431號",
     "coordinates": {
-      "lng": 120.4693133,
-      "lat": 23.5588177
+      "lng": 120.4693471,
+      "lat": 23.5588792
     },
     "contact": {
       "phone": "05-272-0000",
@@ -7721,6 +7946,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%AA%A0%E7%9F%B3%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5431%E8%99%9F&query_place_id=ChIJSzJBMyK_bjQRDjfTapZt5zM",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%AA%A0%E7%9F%B3%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5431%E8%99%9F&query_place_id=ChIJSzJBMyK_bjQRDjfTapZt5zM",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -7743,10 +7976,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-banyan",
@@ -7766,8 +8006,8 @@
     },
     "address": "嘉義縣民雄鄉神農一街15號1樓",
     "coordinates": {
-      "lng": 120.4725013,
-      "lat": 23.5568087
+      "lng": 120.4725471,
+      "lat": 23.5568158
     },
     "contact": {
       "phone": "0912-183-190",
@@ -8215,6 +8455,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%A6%95%E6%A8%B9%E4%B8%8B%E5%8F%A4%E6%97%A9%E5%91%B3%E9%A6%99%E8%8F%87%E8%82%89%E7%BE%B9%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9715%E8%99%9F1%E6%A8%93&query_place_id=ChIJ3YxFN1C-bjQRU_Xxa0_Jbgc",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%A6%95%E6%A8%B9%E4%B8%8B%E5%8F%A4%E6%97%A9%E5%91%B3%E9%A6%99%E8%8F%87%E8%82%89%E7%BE%B9%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9715%E8%99%9F1%E6%A8%93&query_place_id=ChIJ3YxFN1C-bjQRU_Xxa0_Jbgc",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -8237,10 +8485,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-baitian",
@@ -8260,8 +8515,8 @@
     },
     "address": "嘉義縣民雄鄉三興村大學路一段427號",
     "coordinates": {
-      "lng": 120.4694655,
-      "lat": 23.558739
+      "lng": 120.4695197,
+      "lat": 23.5588306
     },
     "contact": {
       "phone": "05-272-4808",
@@ -8464,6 +8719,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E7%99%BE%E7%94%B0%E4%B8%AD%E8%A5%BF%E5%BC%8F%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5427%E8%99%9F&query_place_id=ChIJN2l5oYW_bjQRP306Tvvo6Qs",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E7%99%BE%E7%94%B0%E4%B8%AD%E8%A5%BF%E5%BC%8F%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5427%E8%99%9F&query_place_id=ChIJN2l5oYW_bjQRP306Tvvo6Qs",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -8486,10 +8749,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-a-steak",
@@ -8509,16 +8779,16 @@
     },
     "address": "嘉義縣民雄鄉北斗村神農路（近神農一街）",
     "coordinates": {
-      "lat": 23.556706,
-      "lng": 120.472099
+      "lng": 120.4721787,
+      "lat": 23.556691
     },
     "contact": {
       "phone": "05-272-0125",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF%E5%95%86%E5%9C%88%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%8C%E9%96%80%E7%89%8C%E5%BE%85%E7%A2%BA%E8%AA%8D%EF%BC%89&query_place_id=ChIJQdM0k72_bjQRvBnFvhcNgBo",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8C%97%E6%96%97%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%89&query_place_id=ChIJQdM0k72_bjQRvBnFvhcNgBo",
       "officialUrl": null,
       "orderingUrl": null,
       "googlePlaceId": "ChIJQdM0k72_bjQRvBnFvhcNgBo",
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF%E5%95%86%E5%9C%88%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%8C%E9%96%80%E7%89%8C%E5%BE%85%E7%A2%BA%E8%AA%8D%EF%BC%89&query_place_id=ChIJQdM0k72_bjQRvBnFvhcNgBo",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8C%97%E6%96%97%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%89&query_place_id=ChIJQdM0k72_bjQRvBnFvhcNgBo",
       "googleMapsVerifiedAt": "2026-12-20",
       "googleMapsVerificationStatus": "verified_place"
     },
@@ -8705,6 +8975,14 @@
           "label": "嘉義縣民雄鄉美食地圖（座標）",
           "url": "https://shaoweiwu088.pixnet.net/blog/posts/15339071161",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=a%E5%92%96%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8C%97%E6%96%97%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF%EF%BC%88%E8%BF%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97%EF%BC%89&query_place_id=ChIJQdM0k72_bjQRvBnFvhcNgBo",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -8727,10 +9005,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": ["香煎豬排與雞腿排單價待核。"]
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-sake",
@@ -8750,8 +9035,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路93號",
     "coordinates": {
-      "lng": 120.4715209,
-      "lat": 23.5555039
+      "lng": 120.47145,
+      "lat": 23.5554928
     },
     "contact": {
       "phone": "05-272-0886",
@@ -8931,6 +9216,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%96%A9%E5%85%8B%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F&query_place_id=ChIJwbyL5k--bjQRTqae3nsMRWI",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%96%A9%E5%85%8B%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F&query_place_id=ChIJwbyL5k--bjQRTqae3nsMRWI",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -8953,10 +9246,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-korean",
@@ -8976,8 +9276,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路71號",
     "coordinates": {
-      "lng": 120.4715452,
-      "lat": 23.5550632
+      "lng": 120.4714656,
+      "lat": 23.5550668
     },
     "contact": {
       "phone": "05-272-2729",
@@ -9168,6 +9468,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E3%84%8E%E3%84%8E%E9%9F%93%E9%A3%9F%EF%BC%88%E3%85%8B%E3%85%8B%ED%95%9C%EC%8B%9D%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF71%E8%99%9F&query_place_id=ChIJc-_egqO_bjQRaXgSMp3h_AQ",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E3%84%8E%E3%84%8E%E9%9F%93%E9%A3%9F%EF%BC%88%E3%85%8B%E3%85%8B%ED%95%9C%EC%8B%9D%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF71%E8%99%9F&query_place_id=ChIJc-_egqO_bjQRaXgSMp3h_AQ",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -9190,10 +9498,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-shennong",
@@ -9213,18 +9528,18 @@
     },
     "address": "嘉義縣民雄鄉神農路85號",
     "coordinates": {
-      "lng": 120.4715212,
-      "lat": 23.555343
+      "lng": 120.4714533,
+      "lat": 23.5553017
     },
     "contact": {
       "phone": "05-272-0030",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F&query_place_id=ChIJ2V_B50--bjQR5LCahN05XBk",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJ2V_B50--bjQR5LCahN05XBk",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F&query_place_id=ChIJ2V_B50--bjQR5LCahN05XBk",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["breakfast"],
     "featureTags": [],
@@ -9238,10 +9553,10 @@
       "currency": "TWD",
       "typicalMealRange": {
         "min": 40,
-        "max": 160,
+        "max": 100,
         "priceSource": "team_reviewed",
         "basis": "團隊整理的一般單人消費，依點餐組合而異",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "verificationStatus": "web_verified"
       },
       "priceNote": "團隊整理的一般單人消費，依點餐組合而異"
@@ -9441,6 +9756,21 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E8%BE%B2%E7%BE%8E%E9%A3%9F%E5%9D%8A%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF85%E8%99%9F&query_place_id=ChIJ2V_B50--bjQR5LCahN05XBk",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
+        },
+        {
+          "label": "團隊人工整理（產品負責人校正）",
+          "type": "po_override",
+          "targetField": "pricing",
+          "checkedAt": "2026-12-20",
+          "usageNote": "單人一餐參考區間 40～100 元，單品價格另計。"
         }
       ],
       "fieldSources": {
@@ -9455,18 +9785,25 @@
           "sourceLabel": "2025-12 門市訂購單，電話預訂時間不代表營業時段"
         },
         "pricing": {
-          "sourceLabel": "團隊人工整理（候補餐廳）",
-          "lastVerifiedAt": "2026-12-19",
+          "sourceLabel": "團隊人工整理（產品負責人校正）",
+          "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
         },
         "openingHours": {
           "sourceLabel": "團隊人工整理（候補餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-extended_area-veggie-house",
@@ -9486,8 +9823,8 @@
     },
     "address": "嘉義縣民雄鄉三興村三興路186號",
     "coordinates": {
-      "lng": 120.4684357,
-      "lat": 23.5543885
+      "lng": 120.4684665,
+      "lat": 23.5544797
     },
     "contact": {
       "phone": "0965-742-065",
@@ -9592,6 +9929,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E9%A6%99%E6%98%AF%E5%AE%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E4%B8%89%E8%88%88%E8%B7%AF186%E8%99%9F&query_place_id=ChIJob7Kwbm_bjQRSdISnRvIveQ",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E9%A6%99%E6%98%AF%E5%AE%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E4%B8%89%E8%88%88%E8%B7%AF186%E8%99%9F&query_place_id=ChIJob7Kwbm_bjQRSdISnRvIveQ",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -9609,10 +9954,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-pinwei",
@@ -9632,8 +9984,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路131號",
     "coordinates": {
-      "lng": 120.4714689,
-      "lat": 23.5568679
+      "lng": 120.4714489,
+      "lat": 23.556875
     },
     "contact": {
       "phone": "0985-766-337",
@@ -9761,6 +10113,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%93%81%E5%91%B3%E9%A6%99%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF131%E8%99%9F&query_place_id=ChIJZStnFlC-bjQR1bzsnV6LEpc",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%93%81%E5%91%B3%E9%A6%99%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF131%E8%99%9F&query_place_id=ChIJZStnFlC-bjQR1bzsnV6LEpc",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -9778,10 +10138,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-zhongchi-taro",
@@ -9801,8 +10168,8 @@
     },
     "address": "嘉義縣民雄鄉三興村裕農路193號",
     "coordinates": {
-      "lng": 120.4697542,
-      "lat": 23.5581697
+      "lng": 120.4697664,
+      "lat": 23.5582491
     },
     "contact": {
       "phone": "05-272-1778",
@@ -9912,6 +10279,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%8A%B1%E5%9C%93%E5%B7%A7%E8%8A%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF193%E8%99%9F&query_place_id=ChIJcbmPWUW-bjQRJ4F2GgFsK9w",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%8A%B1%E5%9C%93%E5%B7%A7%E8%8A%8B%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF193%E8%99%9F&query_place_id=ChIJcbmPWUW-bjQRJ4F2GgFsK9w",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -9929,10 +10304,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-yang",
@@ -9952,8 +10334,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路147號",
     "coordinates": {
-      "lng": 120.4714591,
-      "lat": 23.5572357
+      "lng": 120.4714759,
+      "lat": 23.5572453
     },
     "contact": {
       "phone": "05-272-2258",
@@ -10057,6 +10439,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%A5%8A%E5%AE%B6%E8%B1%86%E6%BC%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF147%E8%99%9F&query_place_id=ChIJKdKshbu_bjQR658h4nELMj4",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%A5%8A%E5%AE%B6%E8%B1%86%E6%BC%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF147%E8%99%9F&query_place_id=ChIJKdKshbu_bjQR658h4nELMj4",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -10074,10 +10464,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-igabi",
@@ -10097,18 +10494,18 @@
     },
     "address": "嘉義縣民雄鄉裕農一街5號",
     "coordinates": {
-      "lng": 120.4712138,
-      "lat": 23.5572464
+      "lng": 120.4711882,
+      "lat": 23.5572852
     },
     "contact": {
       "phone": "052723659",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F&query_place_id=ChIJ-2iBC1C-bjQRK7N896N0RII",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJ-2iBC1C-bjQRK7N896N0RII",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F&query_place_id=ChIJ-2iBC1C-bjQRK7N896N0RII",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["breakfast", "beverages"],
     "featureTags": [],
@@ -10265,6 +10662,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=i%E5%98%8E%E5%97%B6%E8%A4%87%E5%90%88%E5%BC%8F%E9%A4%90%E5%BB%B3%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%975%E8%99%9F&query_place_id=ChIJ-2iBC1C-bjQRK7N896N0RII",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -10287,10 +10692,17 @@
           "sourceLabel": "團隊人工整理（地圖上餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-xiaochi-haoji-small",
@@ -10310,16 +10722,16 @@
     },
     "address": "嘉義縣民雄鄉升學路（宿舍旁）",
     "coordinates": {
-      "lat": 23.5588765,
-      "lng": 120.4687201
+      "lng": 120.4687933,
+      "lat": 23.5588811
     },
     "contact": {
       "phone": null,
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E6%BB%B7%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E9%AD%AF%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
       "officialUrl": null,
       "orderingUrl": null,
       "googlePlaceId": "ChIJk71j81q-bjQRYMyVKK_2x7I",
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E6%BB%B7%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E9%AD%AF%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
       "googleMapsVerifiedAt": "2026-12-20",
       "googleMapsVerificationStatus": "verified_place"
     },
@@ -10505,6 +10917,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E6%BB%B7%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%B1%AA%E8%A8%98%E9%AD%AF%E5%91%B3%EF%BC%88%E5%B0%8F%E5%90%83%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E5%8D%87%E5%AD%B8%E8%B7%AF%EF%BC%88%E5%AE%BF%E8%88%8D%E6%97%81%EF%BC%89&query_place_id=ChIJk71j81q-bjQRYMyVKK_2x7I",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -10527,10 +10947,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-on_campus-lake",
@@ -10550,8 +10977,8 @@
     },
     "address": "嘉義縣民雄鄉豊收村大學路一段168號（校內活動中心旁棟靠後排，圖釘為活動中心周邊）",
     "coordinates": {
-      "lat": 23.56049,
-      "lng": 120.47318
+      "lng": 120.4716227,
+      "lat": 23.5611937
     },
     "contact": {
       "phone": "05-272-1676",
@@ -10763,6 +11190,14 @@
           "url": "https://www.openstreetmap.org/node/12326813801",
           "type": "osm",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%B9%96%E7%95%94%E5%92%96%E5%95%A1%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%B1%8A%E6%94%B6%E6%9D%91%E5%A4%A7%E5%AD%B8%E8%B7%AF%E4%B8%80%E6%AE%B5168%E8%99%9F%EF%BC%88%E6%A0%A1%E5%85%A7%E6%B4%BB%E5%8B%95%E4%B8%AD%E5%BF%83%E6%97%81%E6%A3%9F%E9%9D%A0%E5%BE%8C%E6%8E%92%EF%BC%8C%E5%9C%96%E9%87%98%E7%82%BA%E6%B4%BB%E5%8B%95%E4%B8%AD%E5%BF%83%E5%91%A8%E9%82%8A%EF%BC%89&query_place_id=ChIJhya291a-bjQRGOTRLZLFuR8",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -10785,10 +11220,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-don",
@@ -10808,18 +11250,18 @@
     },
     "address": "嘉義縣民雄鄉神農路148附1號",
     "coordinates": {
-      "lat": 23.5565594,
-      "lng": 120.4719031
+      "lng": 120.4718715,
+      "lat": 23.5565215
     },
     "contact": {
       "phone": "05-272-3085",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%BC%E9%A3%BD%E8%99%95%20%C3%97%20%E5%91%B3%E8%87%AA%E6%85%A2%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF148%E9%99%841%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%BC%E9%A3%BD%E8%99%95%20%C3%97%20%E5%91%B3%E8%87%AA%E6%85%A2%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF148%E9%99%841%E8%99%9F&query_place_id=ChIJYYTIfRi_bjQRnIKcpxA2Dhs",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%BC%E9%A3%BD%E8%99%95%20%C3%97%20%E5%91%B3%E8%87%AA%E6%85%A2%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF148%E9%99%841%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJYYTIfRi_bjQRnIKcpxA2Dhs",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%BC%E9%A3%BD%E8%99%95%20%C3%97%20%E5%91%B3%E8%87%AA%E6%85%A2%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF148%E9%99%841%E8%99%9F&query_place_id=ChIJYYTIfRi_bjQRnIKcpxA2Dhs",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["rice"],
     "featureTags": [],
@@ -11000,6 +11442,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%BC%E9%A3%BD%E8%99%95%20%C3%97%20%E5%91%B3%E8%87%AA%E6%85%A2%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF148%E9%99%841%E8%99%9F&query_place_id=ChIJYYTIfRi_bjQRnIKcpxA2Dhs",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -11017,10 +11467,17 @@
           "sourceLabel": "團隊人工整理（候補餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-med",
@@ -11040,8 +11497,8 @@
     },
     "address": "嘉義縣民雄鄉神農路（大吃市）",
     "coordinates": {
-      "lat": 23.556408,
-      "lng": 120.471527
+      "lng": 120.4714394,
+      "lat": 23.5563829
     },
     "contact": {
       "phone": "0911-196-137",
@@ -11233,6 +11690,14 @@
           "label": "嘉義縣民雄鄉美食地圖（座標）",
           "url": "https://shaoweiwu088.pixnet.net/blog/posts/15339071161",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%9C%B0%E4%B8%AD%E6%B5%B7%E7%BE%8E%E9%A3%9F%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF%EF%BC%88%E5%A4%A7%E5%90%83%E5%B8%82%EF%BC%89&query_place_id=ChIJk76cH1C-bjQRgsjXa8-pQOg",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -11255,10 +11720,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-master",
@@ -11278,18 +11750,18 @@
     },
     "address": "嘉義縣民雄鄉神農一街9號1樓",
     "coordinates": {
-      "lat": 23.5568038,
-      "lng": 120.4724215
+      "lng": 120.4723945,
+      "lat": 23.5568154
     },
     "contact": {
       "phone": "05-272-2819",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%EF%BC%88%E7%A5%9E%E8%BE%B2%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F1%E6%A8%93",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%EF%BC%88%E7%A5%9E%E8%BE%B2%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F1%E6%A8%93&query_place_id=ChIJkfwwt_yVbjQRTwC6JVLGt4A",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%EF%BC%88%E7%A5%9E%E8%BE%B2%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F1%E6%A8%93",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJkfwwt_yVbjQRTwC6JVLGt4A",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%EF%BC%88%E7%A5%9E%E8%BE%B2%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F1%E6%A8%93&query_place_id=ChIJkfwwt_yVbjQRTwC6JVLGt4A",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["taiwanese_snacks"],
     "featureTags": [],
@@ -11450,6 +11922,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%EF%BC%88%E7%A5%9E%E8%BE%B2%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F1%E6%A8%93&query_place_id=ChIJkfwwt_yVbjQRTwC6JVLGt4A",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -11467,10 +11947,17 @@
           "sourceLabel": "團隊人工整理（候補餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-hydra",
@@ -11490,18 +11977,18 @@
     },
     "address": "嘉義縣民雄鄉裕農一街3號",
     "coordinates": {
-      "lat": 23.5572494,
-      "lng": 120.4713536
+      "lng": 120.4712399,
+      "lat": 23.5572705
     },
     "contact": {
       "phone": "05-272-2889",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8D%93%E5%B3%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%973%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8D%93%E5%B3%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%973%E8%99%9F&query_place_id=ChIJb9H42g--bjQRD5yh0e1tV84",
       "officialUrl": null,
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8D%93%E5%B3%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%973%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJb9H42g--bjQRD5yh0e1tV84",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8D%93%E5%B3%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%973%E8%99%9F&query_place_id=ChIJb9H42g--bjQRD5yh0e1tV84",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["rice"],
     "featureTags": [],
@@ -11673,6 +12160,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8D%93%E5%B3%B6%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%973%E8%99%9F&query_place_id=ChIJb9H42g--bjQRD5yh0e1tV84",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -11690,10 +12185,17 @@
           "sourceLabel": "團隊人工整理（候補餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-simple-fit",
@@ -11713,18 +12215,18 @@
     },
     "address": "嘉義縣民雄鄉裕農一街9號",
     "coordinates": {
-      "lat": 23.5572372,
-      "lng": 120.471007
+      "lng": 120.4709822,
+      "lat": 23.5572713
     },
     "contact": {
       "phone": "0936-664-113",
-      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=Simple%20Fit%20%E7%B0%A1%E5%96%AE%E7%98%A6%EF%BC%8E%E5%81%A5%E8%BA%AB%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F",
+      "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=Simple%20Fit%20%E7%B0%A1%E5%96%AE%E7%98%A6%EF%BC%8E%E5%81%A5%E8%BA%AB%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F&query_place_id=ChIJ5VFUPVy-bjQRTD8QCnJzacg",
       "officialUrl": "https://linktr.ee/simplefitddn",
       "orderingUrl": null,
-      "googlePlaceId": null,
-      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Simple%20Fit%20%E7%B0%A1%E5%96%AE%E7%98%A6%EF%BC%8E%E5%81%A5%E8%BA%AB%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F",
-      "googleMapsVerifiedAt": "2026-12-19",
-      "googleMapsVerificationStatus": "query_fallback"
+      "googlePlaceId": "ChIJ5VFUPVy-bjQRTD8QCnJzacg",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Simple%20Fit%20%E7%B0%A1%E5%96%AE%E7%98%A6%EF%BC%8E%E5%81%A5%E8%BA%AB%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F&query_place_id=ChIJ5VFUPVy-bjQRTD8QCnJzacg",
+      "googleMapsVerifiedAt": "2026-12-20",
+      "googleMapsVerificationStatus": "verified_place"
     },
     "cuisineTypes": ["healthy"],
     "featureTags": [],
@@ -11887,6 +12389,14 @@
           "url": null,
           "type": "public_directory",
           "checkedAt": "2026-12-19"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=Simple%20Fit%20%E7%B0%A1%E5%96%AE%E7%98%A6%EF%BC%8E%E5%81%A5%E8%BA%AB%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E8%A3%95%E8%BE%B2%E4%B8%80%E8%A1%979%E8%99%9F&query_place_id=ChIJ5VFUPVy-bjQRTD8QCnJzacg",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -11904,10 +12414,17 @@
           "sourceLabel": "團隊人工整理（候補餐廳）",
           "lastVerifiedAt": "2026-12-19",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-six",
@@ -11927,8 +12444,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路135號",
     "coordinates": {
-      "lat": 23.5569403,
-      "lng": 120.4714637
+      "lng": 120.4714481,
+      "lat": 23.5570209
     },
     "contact": {
       "phone": "0933-277-542",
@@ -12138,6 +12655,14 @@
           "url": "https://www.openstreetmap.org/node/12649058209",
           "type": "osm",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%85%AD%E5%A6%B9%E7%9A%84%E5%BA%97%EF%BC%88%E7%82%92%E9%A3%AF%E7%82%92%E9%BA%B5%E5%B0%88%E8%B3%A3%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJKcPKFVC-bjQRTqnIMYor3yI",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12160,10 +12685,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-guozhen",
@@ -12183,8 +12715,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路93號",
     "coordinates": {
-      "lat": 23.5554933,
-      "lng": 120.4714766
+      "lng": 120.4722021,
+      "lat": 23.5571104
     },
     "contact": {
       "phone": "0958-165-067",
@@ -12288,6 +12820,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%9E%9C%E7%9C%9F%E7%8F%BE%E6%89%93%E7%9C%9F%E6%9E%9C%E6%B1%81%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F&query_place_id=ChIJO80OP1C-bjQRflAPtmDRvLI",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%9E%9C%E7%9C%9F%E7%8F%BE%E6%89%93%E7%9C%9F%E6%9E%9C%E6%B1%81%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF93%E8%99%9F&query_place_id=ChIJO80OP1C-bjQRflAPtmDRvLI",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12305,10 +12845,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-nanfang",
@@ -12328,8 +12875,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路135號",
     "coordinates": {
-      "lat": 23.5569403,
-      "lng": 120.4714637
+      "lng": 120.4718797,
+      "lat": 23.5570774
     },
     "contact": {
       "phone": null,
@@ -12442,6 +12989,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%8D%97%E6%96%B9%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJTwyQP1C-bjQRko5rA-Na61U",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%8D%97%E6%96%B9%E5%BF%AB%E7%82%92%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJTwyQP1C-bjQRko5rA-Na61U",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12459,10 +13014,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-inkhall",
@@ -12482,8 +13044,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農一街20號",
     "coordinates": {
-      "lat": 23.5566564,
-      "lng": 120.4726549
+      "lng": 120.472647,
+      "lat": 23.5566896
     },
     "contact": {
       "phone": "0915-156-830",
@@ -12609,6 +13171,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%9A%B1%E5%AE%A2%E5%BB%B3%EF%BC%88Ink%20Hall%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9720%E8%99%9F&query_place_id=ChIJbwNgolq-bjQRyk-ghXJ61Bo",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%9A%B1%E5%AE%A2%E5%BB%B3%EF%BC%88Ink%20Hall%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9720%E8%99%9F&query_place_id=ChIJbwNgolq-bjQRyk-ghXJ61Bo",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12626,10 +13196,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-extended_area-jin21",
@@ -12649,8 +13226,8 @@
     },
     "address": "嘉義縣民雄鄉三興村三興路103號",
     "coordinates": {
-      "lat": 23.5542418,
-      "lng": 120.4695903
+      "lng": 120.4698449,
+      "lat": 23.5542447
     },
     "contact": {
       "phone": "05-272-2121",
@@ -12792,6 +13369,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=21%E9%87%91%E5%B0%8F%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E4%B8%89%E8%88%88%E8%B7%AF103%E8%99%9F&query_place_id=ChIJl-_Nt_K_bjQRgx_fO3FvsI4",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=21%E9%87%91%E5%B0%8F%E7%81%AB%E9%8D%8B%EF%BC%88%E6%B0%91%E9%9B%84%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E4%B8%89%E8%88%88%E8%B7%AF103%E8%99%9F&query_place_id=ChIJl-_Nt_K_bjQRgx_fO3FvsI4",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12809,10 +13394,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-sufood",
@@ -12832,8 +13424,8 @@
     },
     "address": "嘉義縣民雄鄉神農路83號",
     "coordinates": {
-      "lat": 23.5552953,
-      "lng": 120.4714786
+      "lng": 120.4714548,
+      "lat": 23.5552093
     },
     "contact": {
       "phone": "0919-217-841",
@@ -12970,6 +13562,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E8%8A%99%20Sufood%20Salad%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF83%E8%99%9F&query_place_id=ChIJj4UW7pu_bjQRrISas7cb6uw",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%94%AC%E8%8A%99%20Sufood%20Salad%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF83%E8%99%9F&query_place_id=ChIJj4UW7pu_bjQRrISas7cb6uw",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -12987,10 +13587,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-zaosan",
@@ -13010,8 +13617,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路91號",
     "coordinates": {
-      "lat": 23.5554513,
-      "lng": 120.4714766
+      "lng": 120.4714514,
+      "lat": 23.5554182
     },
     "contact": {
       "phone": "05-272-0155",
@@ -13115,6 +13722,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%8F%84%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF91%E8%99%9F&query_place_id=ChIJ5T8o-ry_bjQRTQOdM9B9RDs",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E5%8F%84%E6%97%A9%E5%8D%88%E9%A4%90%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF91%E8%99%9F&query_place_id=ChIJ5T8o-ry_bjQRTQOdM9B9RDs",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -13132,10 +13747,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-saltchicken",
@@ -13155,8 +13777,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路135號",
     "coordinates": {
-      "lat": 23.5569403,
-      "lng": 120.4714637
+      "lng": 120.4714645,
+      "lat": 23.5573025
     },
     "contact": {
       "phone": "0906-646-998",
@@ -13307,6 +13929,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E9%B9%B9%E6%B0%B4%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJ5wfP6pu_bjQRnQL7IssKUIA",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E6%AD%A3%E9%B9%B9%E6%B0%B4%E9%9B%9E%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF135%E8%99%9F&query_place_id=ChIJ5wfP6pu_bjQRnQL7IssKUIA",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -13324,10 +13954,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-hongthai",
@@ -13347,8 +13984,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路186巷2之8號",
     "coordinates": {
-      "lat": 23.5572673,
-      "lng": 120.4720667
+      "lng": 120.4722061,
+      "lat": 23.5571269
     },
     "contact": {
       "phone": "0900-267-307",
@@ -13497,6 +14134,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%B4%AA%E5%AA%BD%E5%AA%BD%E6%B3%B0%E5%BC%8F%E7%B0%A1%E9%A4%90%EF%BC%88%E6%A3%8B%E9%A3%9F%E9%A5%97%E6%A8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72%E4%B9%8B8%E8%99%9F&query_place_id=ChIJlSxUR1C-bjQR8MCWdkNWCAQ",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%B4%AA%E5%AA%BD%E5%AA%BD%E6%B3%B0%E5%BC%8F%E7%B0%A1%E9%A4%90%EF%BC%88%E6%A3%8B%E9%A3%9F%E9%A5%97%E6%A8%82%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72%E4%B9%8B8%E8%99%9F&query_place_id=ChIJlSxUR1C-bjQR8MCWdkNWCAQ",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -13514,10 +14159,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-jianong",
@@ -13537,8 +14189,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農一街13號",
     "coordinates": {
-      "lat": 23.5568024,
-      "lng": 120.47247
+      "lng": 120.4725,
+      "lat": 23.5568169
     },
     "contact": {
       "phone": "05-272-2522",
@@ -13675,6 +14327,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%98%89%E8%BE%B2%E5%B0%8F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9713%E8%99%9F&query_place_id=ChIJCctIN1C-bjQR1VBGa7werYQ",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%98%89%E8%BE%B2%E5%B0%8F%E9%A4%A8%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9713%E8%99%9F&query_place_id=ChIJCctIN1C-bjQR1VBGa7werYQ",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -13692,10 +14352,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-camellia",
@@ -13715,8 +14382,8 @@
     },
     "address": "嘉義縣民雄鄉神農二街1-1號",
     "coordinates": {
-      "lat": 23.5566613,
-      "lng": 120.4712077
+      "lng": 120.4712324,
+      "lat": 23.5566682
     },
     "contact": {
       "phone": "0975-467-679",
@@ -13829,6 +14496,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E7%99%BD%E8%89%B2%E5%B1%B1%E8%8C%B6%20Coffee%20%26%20Tea%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%971-1%E8%99%9F&query_place_id=ChIJIWsBOBe_bjQRIE6frBdOPpY",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E7%99%BD%E8%89%B2%E5%B1%B1%E8%8C%B6%20Coffee%20%26%20Tea%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%BA%8C%E8%A1%971-1%E8%99%9F&query_place_id=ChIJIWsBOBe_bjQRIE6frBdOPpY",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -13846,10 +14521,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-zhongchi-cheese-fun",
@@ -13869,8 +14551,8 @@
     },
     "address": "嘉義縣民雄鄉三興村裕農路187號",
     "coordinates": {
-      "lat": 23.5578545,
-      "lng": 120.4697517
+      "lng": 120.4697702,
+      "lat": 23.5579156
     },
     "contact": {
       "phone": "05-272-3456",
@@ -13998,6 +14680,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%8D%B3%E9%A3%9F%E6%A8%82%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF187%E8%99%9F&query_place_id=ChIJs2dbhFq-bjQRRmCJ6Iq2XEI",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%8D%B3%E9%A3%9F%E6%A8%82%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E8%A3%95%E8%BE%B2%E8%B7%AF187%E8%99%9F&query_place_id=ChIJs2dbhFq-bjQRRmCJ6Iq2XEI",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -14015,10 +14705,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-haoji-large",
@@ -14234,8 +14931,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路129-1號",
     "coordinates": {
-      "lat": 23.5565982,
-      "lng": 120.4714586
+      "lng": 120.4714408,
+      "lat": 23.5566862
     },
     "contact": {
       "phone": "05-272-0321",
@@ -14399,6 +15096,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E7%9B%9B%E9%A3%9F%E5%A0%82%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-1%E8%99%9F&query_place_id=ChIJacIrXP6_bjQRlgc7hgAIjq8",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%AE%AE%E7%9B%9B%E9%A3%9F%E5%A0%82%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF129-1%E8%99%9F&query_place_id=ChIJacIrXP6_bjQRlgc7hgAIjq8",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -14416,10 +15121,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-lanjie",
@@ -14439,8 +15151,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路186巷2之8號",
     "coordinates": {
-      "lat": 23.5572673,
-      "lng": 120.4720667
+      "lng": 120.4722716,
+      "lat": 23.5572731
     },
     "contact": {
       "phone": "0965-733-222",
@@ -14577,6 +15289,14 @@
           "label": "團隊整理（Google Maps 門市查核）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E8%98%AD%E5%A7%90%E6%89%8B%E5%B7%A5%E6%B0%B4%E9%A4%83%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72%E4%B9%8B8%E8%99%9F&query_place_id=ChIJIUd6RlC-bjQR0p64GPiVvpg",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E8%98%AD%E5%A7%90%E6%89%8B%E5%B7%A5%E6%B0%B4%E9%A4%83%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72%E4%B9%8B8%E8%99%9F&query_place_id=ChIJIUd6RlC-bjQR0p64GPiVvpg",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -14594,10 +15314,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-qilixiang",
@@ -14802,8 +15529,8 @@
     },
     "address": "嘉義縣民雄鄉三興村富農路117附2號",
     "coordinates": {
-      "lat": 23.5572631,
-      "lng": 120.4732762
+      "lng": 120.4732762,
+      "lat": 23.5572631
     },
     "contact": {
       "phone": "05-272-2520",
@@ -14985,6 +15712,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%98%BF%E5%9F%BA%E9%8D%8B%E7%87%92%E9%BA%B5%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%AF%8C%E8%BE%B2%E8%B7%AF117%E9%99%842%E8%99%9F&query_place_id=ChIJk4jgLKC_bjQR6VN8vyV5OtE",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%98%BF%E5%9F%BA%E9%8D%8B%E7%87%92%E9%BA%B5%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%AF%8C%E8%BE%B2%E8%B7%AF117%E9%99%842%E8%99%9F&query_place_id=ChIJk4jgLKC_bjQR6VN8vyV5OtE",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15002,10 +15737,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-chillbowl",
@@ -15025,8 +15767,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路148-3號",
     "coordinates": {
-      "lat": 23.5564768,
-      "lng": 120.471894
+      "lng": 120.471894,
+      "lat": 23.5564768
     },
     "contact": {
       "phone": "05-272-1515",
@@ -15184,6 +15926,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=ChillBowl%20%E7%AC%91%E6%9D%AF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF148-3%E8%99%9F&query_place_id=ChIJmY3mPc-_bjQRNlZhUWSC_G4",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=ChillBowl%20%E7%AC%91%E6%9D%AF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF148-3%E8%99%9F&query_place_id=ChIJmY3mPc-_bjQRNlZhUWSC_G4",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15201,10 +15951,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-guoxu",
@@ -15224,8 +15981,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農路186巷2-7號",
     "coordinates": {
-      "lat": 23.5572127,
-      "lng": 120.472024
+      "lng": 120.472024,
+      "lat": 23.5572127
     },
     "contact": {
       "phone": "05-272-2525",
@@ -15362,6 +16119,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E9%8D%8B%E5%BA%8F%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72-7%E8%99%9F&query_place_id=ChIJbRB8vU--bjQR8DXcTySsk-w",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E9%8D%8B%E5%BA%8F%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E8%B7%AF186%E5%B7%B72-7%E8%99%9F&query_place_id=ChIJbRB8vU--bjQR8DXcTySsk-w",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15379,10 +16144,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-gangyin",
@@ -15402,8 +16174,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農一街10號附5號",
     "coordinates": {
-      "lat": 23.5566917,
-      "lng": 120.4724513
+      "lng": 120.4724513,
+      "lat": 23.5566917
     },
     "contact": {
       "phone": "0912-553-199",
@@ -15540,6 +16312,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%B8%AF%E9%A3%B2%E6%B8%AF%E9%A3%9F%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9710%E8%99%9F%E9%99%845%E8%99%9F&query_place_id=ChIJJV-DxTm9bjQRnyzEbLv8Ecc",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%B8%AF%E9%A3%B2%E6%B8%AF%E9%A3%9F%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9710%E8%99%9F%E9%99%845%E8%99%9F&query_place_id=ChIJJV-DxTm9bjQRnyzEbLv8Ecc",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15557,10 +16337,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-extended_area-haole",
@@ -15580,8 +16367,8 @@
     },
     "address": "嘉義縣民雄鄉三興村富農路89-3號",
     "coordinates": {
-      "lat": 23.5561151,
-      "lng": 120.4730444
+      "lng": 120.4730444,
+      "lat": 23.5561151
     },
     "contact": {
       "phone": "05-272-0273",
@@ -15713,6 +16500,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E9%A4%90%E5%A5%BD%E6%A8%82%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%AF%8C%E8%BE%B2%E8%B7%AF89-3%E8%99%9F&query_place_id=ChIJCTkw7KO_bjQR9eK9tfqJi1g",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E6%97%A9%E9%A4%90%E5%A5%BD%E6%A8%82%EF%BC%88%E4%B8%AD%E6%AD%A3%E5%A4%A7%E5%AD%B8%E5%BA%97%EF%BC%89%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E5%AF%8C%E8%BE%B2%E8%B7%AF89-3%E8%99%9F&query_place_id=ChIJCTkw7KO_bjQR9eK9tfqJi1g",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15730,10 +16525,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-amina",
@@ -15753,8 +16555,8 @@
     },
     "address": "嘉義縣民雄鄉三興村神農一街10號附5號",
     "coordinates": {
-      "lat": 23.5566917,
-      "lng": 120.4724514
+      "lng": 120.4724514,
+      "lat": 23.5566917
     },
     "contact": {
       "phone": "0965-294-690",
@@ -15907,6 +16709,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=Amina%E2%80%99s%20Kitchen%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9710%E8%99%9F%E9%99%845%E8%99%9F&query_place_id=ChIJ5f3DDBe_bjQRk96sZboHEzU",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=Amina%E2%80%99s%20Kitchen%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E4%B8%89%E8%88%88%E6%9D%91%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%9710%E8%99%9F%E9%99%845%E8%99%9F&query_place_id=ChIJ5f3DDBe_bjQRk96sZboHEzU",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -15924,10 +16734,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-haoweixuan",
@@ -15947,8 +16764,8 @@
     },
     "address": "嘉義縣民雄鄉神農一街139號",
     "coordinates": {
-      "lat": 23.556693,
-      "lng": 120.4724254
+      "lng": 120.4724254,
+      "lat": 23.556693
     },
     "contact": {
       "phone": "05-272-2318",
@@ -16093,6 +16910,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%A5%BD%E5%91%B3%E8%BB%92%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97139%E8%99%9F&query_place_id=ChIJ2xJxz5W_bjQRY8wkvkwdYOE",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%A5%BD%E5%91%B3%E8%BB%92%E5%BB%9A%E6%88%BF%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E4%B8%80%E8%A1%97139%E8%99%9F&query_place_id=ChIJ2xJxz5W_bjQRY8wkvkwdYOE",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -16110,10 +16935,17 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   },
   {
     "id": "ccu-dachi-fuchengwu",
@@ -16133,8 +16965,8 @@
     },
     "address": "嘉義縣民雄鄉神農路",
     "coordinates": {
-      "lat": 23.5567933,
-      "lng": 120.4720655
+      "lng": 120.4720655,
+      "lat": 23.5567933
     },
     "contact": {
       "phone": "0901-433-888",
@@ -16287,6 +17119,14 @@
           "label": "團隊整理（Google Maps 商家地標定位）",
           "url": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E6%88%90%E5%B1%8B%E6%8B%89%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF&query_place_id=ChIJg_rNO1C-bjQR9m7bGvUVXZ4",
           "checkedAt": "2026-12-20"
+        },
+        {
+          "type": "public_directory",
+          "label": "Google Maps 商家地標（團隊提供）",
+          "url": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E6%88%90%E5%B1%8B%E6%8B%89%E9%BA%B5%20%E5%98%89%E7%BE%A9%E7%B8%A3%E6%B0%91%E9%9B%84%E9%84%89%E7%A5%9E%E8%BE%B2%E8%B7%AF&query_place_id=ChIJg_rNO1C-bjQR9m7bGvUVXZ4",
+          "checkedAt": "2026-12-20",
+          "targetField": "coordinates",
+          "usageNote": "商家地標與 Place ID，非現場量測。"
         }
       ],
       "fieldSources": {
@@ -16304,9 +17144,16 @@
           "sourceLabel": "團隊整理（Google Maps 門市查核）",
           "lastVerifiedAt": "2026-12-20",
           "verificationStatus": "web_verified"
+        },
+        "coordinates": {
+          "sourceLabel": "Google Maps 商家地標（團隊提供）",
+          "lastVerifiedAt": "2026-12-20",
+          "verificationStatus": "web_verified",
+          "note": "按分店與 Place ID 核對，地址僅供顯示。"
         }
       },
       "conflictNotes": []
-    }
+    },
+    "coordinateSource": "verified_place"
   }
 ]

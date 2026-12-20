@@ -1146,3 +1146,33 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(updatedHaowei.displayName).toBeNull();
   });
 });
+
+it('地址可獨立維護，舊表不得覆蓋已校正的地標、座標與來源', () => {
+  const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+  const r = restaurants.find((r) => r.slug === 'chiviens-ccu')!;
+  const { workbook } = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+  const sheet = workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+  const row = findRowByFirstCol(sheet, r.id);
+  for (const [key, value] of Object.entries({
+    address: '嘉義縣民雄鄉神農路58號',
+    lng: 120.47195,
+    lat: 23.55471,
+    googlePlaceId: EXCEL_CLEAR_TOKEN,
+    googleMapsUrl: 'https://maps.google.com/?q=old',
+    googleMapsVerificationStatus: 'query_fallback',
+  })) {
+    row.getCell(findColumnIndex(sheet, key)).value = value;
+  }
+  const plan = planExcelWorkbookImport({
+    workbook,
+    existingRestaurants: restaurants,
+    existingCandidatesFile: candidatesFile,
+    diningZones,
+  });
+  expect(plan.canApply).toBe(true);
+  const updated = plan.mergedRestaurants.find((t) => t.id === r.id)!;
+  expect(updated.address).toBe('嘉義縣民雄鄉神農路58號');
+  expect(updated.coordinates).toEqual(r.coordinates);
+  expect(updated.contact).toEqual(r.contact);
+  expect(plan.warnings.filter((w) => w.code === 'PROTECTED_FIELD_SKIP')).toHaveLength(4);
+});

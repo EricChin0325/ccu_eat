@@ -1093,6 +1093,23 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     expect(summary.isEstimatedOrFallback).toBe(true);
   });
 
+  it('Simple Fit 步行接駁保留實際店面，避免繞至車道', () => {
+    const { graph } = loadRealCompiledGraph();
+    const gate = landmarks.find((l) => l.id === 'landmark-ccu-gate')!;
+    const shop = restaurants.find((r) => r.slug === 'simple-fit-ccu')!;
+    const original = { ...shop.coordinates };
+    const route = computeTravelEstimatesWithGraph(
+      graph,
+      gate.coordinates,
+      'walking',
+      'auto_nearest_reference',
+      [shop],
+    )[shop.id]!;
+    expect(route.distanceMeters).toBeGreaterThanOrEqual(route.straightLineMeters);
+    expect(route.distanceMeters).toBeLessThan(250);
+    expect(shop.coordinates).toEqual(original);
+  });
+
   it('6.2 verifies full 1218-combination matrix (7 landmarks × 3 modes × 58 formal restaurants) with zero sub-straight-line anomalies', () => {
     const realData = loadRealCompiledGraph();
     expect(landmarks).toHaveLength(7);

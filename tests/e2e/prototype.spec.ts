@@ -212,7 +212,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(mapShell).toHaveAttribute('data-selected-restaurant-id', 'ccu-dachi-chiviens');
     await expect
       .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 6_000 })
-      .toBe('120.47195,23.55471');
+      .toBe('120.47185,23.55475');
     await expect(mapShell).toHaveAttribute('data-marker-tier', 'detailed');
     await waitForMapIdle(page);
 
@@ -220,8 +220,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await maybeSaveScreenshot(page, 'task002_2_1_desktop_1280_regression.png');
     }
 
-    // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.47152, 23.55544])
-    const markerPtBefore = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
+    // Click 八方雲集 bottom-anchored Bézier teardrop pin on the WebGL canvas ([120.4714502, 23.5553379])
+    const markerPtBefore = await projectLngLatToCanvasPoint(page, 120.4714502, 23.5553379);
     await page.mouse.click(markerPtBefore.x, markerPtBefore.y);
     if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
       await page
@@ -803,8 +803,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
         expect(metrics.zoneTop).toBeGreaterThanOrEqual(48);
       };
 
-      // Tap first pin (食凡 at [120.47195, 23.55471])
-      const chiviensPt = await projectLngLatToCanvasPoint(page, 120.47195, 23.55471);
+      // Tap first pin (食凡 at [120.4718514, 23.5547543])
+      const chiviensPt = await projectLngLatToCanvasPoint(page, 120.4718514, 23.5547543);
       await page.mouse.click(chiviensPt.x, chiviensPt.y);
       if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
         await page
@@ -817,8 +817,8 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
       await waitForMapIdle(page);
       await assertHiddenSheetPreviewLayout();
 
-      // Consecutively tap second pin (八方雲集 at [120.47152, 23.55544]) -> sheet stays hidden, preview updates
-      const bafangPt = await projectLngLatToCanvasPoint(page, 120.47152, 23.55544);
+      // Consecutively tap second pin (八方雲集 at [120.4714502, 23.5553379]) -> sheet stays hidden, preview updates
+      const bafangPt = await projectLngLatToCanvasPoint(page, 120.4714502, 23.5553379);
       await page.mouse.click(bafangPt.x, bafangPt.y);
       if (await page.getByRole('dialog', { name: '附近餐廳' }).isVisible())
         await page
@@ -1006,7 +1006,8 @@ test('密集區逐店選取與單一命中', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: '附近餐廳' });
   for (const [query, lng, lat, names] of [
     ['神農一街10號附5號', 120.47245135, 23.5566917, ['Amina', '港飲港食']],
-    ['神農路135號', 120.47146, 23.55695, ['早安山丘', '六妹', '南方快炒', '中正鹹水雞']],
+    ['神農路129之3號', 120.4714548, 23.5565432, ['晨間廚房', '鮮茶道']],
+    ['神農路135號', 120.4714484, 23.5570418, ['早安山丘', '六妹']],
     ['神農一街', 120.472445, 23.556803, ['嘉農小館', '傻師傅']],
   ] as const) {
     await input.fill(query);
@@ -1016,7 +1017,7 @@ test('密集區逐店選取與單一命中', async ({ page }) => {
       const pt = await projectLngLatToCanvasPoint(page, lng, lat);
       await page.mouse.click(pt.x, pt.y);
       await expect(dialog).toBeVisible();
-      if (names.length === 4 || query.includes('附5'))
+      if (query.includes('附5') || query.includes('129之3'))
         await expect(dialog.getByRole('button')).toHaveCount(names.length + 1);
       if (name === 'Amina') await maybeSaveScreenshot(page, 'chooser.png');
       await dialog.getByRole('button', { name: new RegExp(name) }).click();
@@ -1025,6 +1026,20 @@ test('密集區逐店選取與單一命中', async ({ page }) => {
       await page.getByTestId('quick-preview-close').click();
       await page.waitForTimeout(600);
     }
+  }
+  for (const [name, lng, lat] of [
+    ['南方快炒', 120.4718797, 23.5570774],
+    ['中正鹹水雞', 120.4714645, 23.5573025],
+  ] as const) {
+    await input.fill(name);
+    await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');
+    await page.waitForTimeout(800);
+    await waitForMapIdle(page);
+    const pt = await projectLngLatToCanvasPoint(page, lng, lat);
+    await page.mouse.click(pt.x, pt.y - 12);
+    await expect(page.getByTestId('quick-preview-card')).toContainText(name);
+    await page.getByTestId('quick-preview-close').click();
+    await page.waitForTimeout(650);
   }
   await input.fill('港飲港食');
   await expect(shell).toHaveAttribute('data-rendered-restaurant-count', '1');

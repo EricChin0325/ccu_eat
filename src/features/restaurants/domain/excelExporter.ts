@@ -337,7 +337,7 @@ function styleTableSheet(
     for (const key of options.coordColumns ?? []) {
       const idx = colIndexByKey.get(key);
       if (idx) {
-        row.getCell(idx).numFmt = '0.00000';
+        row.getCell(idx).numFmt = '0.0000000';
       }
     }
     for (const key of options.currencyColumns ?? []) {
@@ -377,7 +377,7 @@ function styleTableSheet(
       }
       for (const key of options.coordColumns ?? []) {
         const idx = colIndexByKey.get(key);
-        if (idx) row.getCell(idx).numFmt = '0.00000';
+        if (idx) row.getCell(idx).numFmt = '0.0000000';
       }
       for (const key of options.currencyColumns ?? []) {
         const idx = colIndexByKey.get(key);
@@ -788,8 +788,18 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       width: 34,
       help: '[可編輯] 完整嘉義縣民雄鄉門牌地址',
     },
-    { header: '經度 (lng)', key: 'lng', width: 13, help: '[可編輯] 台灣東經約 120.46–120.49' },
-    { header: '緯度 (lat)', key: 'lat', width: 13, help: '[可編輯] 台灣北緯約 23.54–23.57' },
+    {
+      header: '經度 (lng)',
+      key: 'lng',
+      width: 17,
+      help: '商家地標已確認時不回寫。台灣東經約 120.46–120.49',
+    },
+    {
+      header: '緯度 (lat)',
+      key: 'lat',
+      width: 17,
+      help: '商家地標已確認時不回寫。台灣北緯約 23.54–23.57',
+    },
     {
       header: '電話 (phone)',
       key: 'phone',
