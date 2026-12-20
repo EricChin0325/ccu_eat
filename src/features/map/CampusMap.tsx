@@ -112,8 +112,9 @@ function densityData(map: maplibregl.Map, ...args: Parameters<typeof toRestauran
     (xy) => map.project(xy),
     map.getZoom(),
     map.getContainer().clientWidth,
+    map.getContainer().clientHeight - (map.getPadding().bottom ?? 0),
   );
-  for (const f of data.features) if (f.properties.tier === 'group') badge(map, f.properties.count);
+  for (const f of data.features) if (f.properties.showBadge) badge(map, f.properties.count);
   return data;
 }
 const INTERACTIVE_RESTAURANT_LAYERS = [
@@ -317,10 +318,10 @@ function attachIndependentOverlayLayers(
       id: 'ccu-dot',
       type: 'circle',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['==', ['get', 'tier'], 'dot'],
+      filter: ['!', ['get', 'pin']],
       paint: {
-        'circle-radius': 4.6,
-        'circle-stroke-width': 1.6,
+        'circle-radius': 3.4,
+        'circle-stroke-width': 1.2,
         'circle-color': isDark ? '#ff796b' : '#dc493e',
         'circle-stroke-color': '#fff',
       },
@@ -330,12 +331,13 @@ function attachIndependentOverlayLayers(
       id: 'ccu-group',
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['==', ['get', 'tier'], 'group'],
+      filter: ['get', 'showBadge'],
       layout: {
         'icon-image': ['concat', 'ccu-count-', ['to-string', ['get', 'count']]],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
-        'icon-size': 0.7,
+        'icon-size': 1,
+        'icon-offset': ['array', 'number', 2, ['get', 'badgeOffset']],
       },
     });
 
@@ -344,11 +346,11 @@ function attachIndependentOverlayLayers(
       id: RESTAURANTS_PIN_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['in', ['get', 'tier'], ['literal', ['detail', 'name']]],
+      filter: ['all', ['get', 'pin'], ['!', ['get', 'isSelected']]],
       layout: {
         'icon-image': buildPinSpriteId(theme, false),
         'icon-anchor': 'bottom',
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.74, 14.6, 0.92, 15.6, 1.0],
+        'icon-size': 0.8,
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'symbol-sort-key': 10,
@@ -363,17 +365,12 @@ function attachIndependentOverlayLayers(
       source: RESTAURANTS_SOURCE_ID,
       filter: ['==', ['get', 'tier'], 'name'],
       layout: {
-        'text-field': ['get', 'shortName'],
+        'text-field': ['get', 'title'],
         'text-font': ['Noto Sans Bold'],
         'text-size': 12.5,
-        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
-        'text-justify': 'auto',
-        'text-offset': [
-          'case',
-          ['get', 'leftSide'],
-          ['literal', [-1.26, -1.72]],
-          ['literal', [1.26, -1.72]],
-        ],
+        'text-anchor': 'center',
+        'text-justify': 'center',
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
         'text-max-width': 30,
         'text-padding': 3,
@@ -397,22 +394,17 @@ function attachIndependentOverlayLayers(
       layout: {
         'text-field': [
           'format',
-          ['get', 'displayName'],
+          ['get', 'title'],
           { 'font-scale': 1.0, 'text-color': labelPrimaryColor },
           ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+          { 'font-scale': 0.89, 'text-color': labelPriceColor },
         ],
         'text-font': ['Noto Sans Bold'],
         'text-size': 12.5,
         'text-line-height': 1.22,
-        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
-        'text-justify': 'auto',
-        'text-offset': [
-          'case',
-          ['get', 'leftSide'],
-          ['literal', [-1.26, -1.72]],
-          ['literal', [1.26, -1.72]],
-        ],
+        'text-anchor': 'center',
+        'text-justify': 'center',
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
         'text-max-width': 30,
         'text-padding': 4,
@@ -454,22 +446,18 @@ function attachIndependentOverlayLayers(
       layout: {
         'text-field': [
           'format',
-          ['get', 'displayName'],
+          ['get', 'title'],
           { 'font-scale': 1.0, 'text-color': labelSelectedColor },
           ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+          { 'font-scale': 0.89, 'text-color': labelPriceColor },
         ],
         'text-font': ['Noto Sans Bold'],
         'text-size': 13,
+        'text-max-width': 30,
         'text-line-height': 1.22,
-        'text-anchor': ['case', ['get', 'leftSide'], 'right', 'left'],
-        'text-justify': 'auto',
-        'text-offset': [
-          'case',
-          ['get', 'leftSide'],
-          ['literal', [-1.56, -2.22]],
-          ['literal', [1.56, -2.22]],
-        ],
+        'text-anchor': 'center',
+        'text-justify': 'center',
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
         'symbol-sort-key': 100,
@@ -875,12 +863,14 @@ export function CampusMap({
         (xy) => map.project(xy),
         map.getZoom(),
         map.getContainer().clientWidth,
+        map.getContainer().clientHeight - (map.getPadding().bottom ?? 0),
       );
       const ids = nearbyIds(data.features, (xy) => map.project(xy), event.point);
-      if (!ids.length) {
-        const label = map.queryRenderedFeatures(event.point, { layers: activeLayers })[0];
-        if (label?.properties.members) ids.push(...String(label.properties.members).split('|'));
-      }
+      const label = map
+        .queryRenderedFeatures(event.point, { layers: activeLayers })
+        .find((hit) => hit.layer.id.includes('label') || hit.layer.id === 'ccu-group');
+      if (label?.properties.members)
+        ids.splice(0, ids.length, ...String(label.properties.members).split('|'));
       const hits = visible.filter((shop) => ids.includes(shop.id));
       if (hits.length === 1) onSelectRef.current(hits[0]!.id, 'map');
       if (hits.length > 1) setChoices(hits);

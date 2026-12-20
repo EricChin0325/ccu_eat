@@ -52,3 +52,23 @@ it('共址篩選、選取優先與放大恢復名稱', () => {
     );
   expect(names(18.5).length).toBeGreaterThan(names(15).length);
 });
+
+it('視覺分離與觸控半徑分開，遠景保留可讀價格', () => {
+  const data = toRestaurantsGeoJson(shops.filter((s) => s.address?.includes('神農一街10號附5號')));
+  const project = ([lng]: [number, number]) => ({ x: lng > 120.47245135 ? 211 : 200, y: 200 });
+  const pins = layoutPins(data, project, 13, 400, 500).features;
+  expect(pins).toHaveLength(2);
+  expect(pins.every((f) => f.properties.tier === 'detail')).toBe(true);
+  expect(pins.some((f) => !f.properties.pin)).toBe(true);
+  expect(nearbyIds(pins, project, { x: 205, y: 200 })).toHaveLength(2);
+  const group = layoutPins(data, () => ({ x: 200, y: 200 }), 18.5, 400, 500).features;
+  expect(group).toHaveLength(1);
+  expect(group[0]!.properties).toMatchObject({ tier: 'detail', showBadge: true, count: 2 });
+});
+it('擁擠位置向上下方找空間，標籤不超出畫面', () => {
+  const data = toRestaurantsGeoJson(shops.filter((s) => s.id === 'ccu-dachi-gangyin'));
+  const p = layoutPins(data, () => ({ x: 60, y: 180 }), 16, 120, 360).features[0]!.properties;
+  expect(p.dx).toBe(0);
+  expect(p.dy).not.toBe(0);
+  expect(p.tier).toBe('detail');
+});
