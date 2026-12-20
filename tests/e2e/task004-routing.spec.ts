@@ -831,6 +831,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('detail-back-link').click();
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toHaveText(
       listEstimateText,
+      { useInnerText: true },
     );
 
     await page.getByTestId('sheet-drag-handle').focus();
@@ -977,7 +978,7 @@ test('校外可選目前位置，改選校內起點時回到學士班宿舍', as
   await expect(current).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
   await page.getByTestId('origin-locate-trigger').click();
-  await page.getByTestId('origin-landmark-landmark-ccu-library').click();
+  await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
   await toggle.click();
   await expect(current).toBeDisabled();
   await expect(dorm).toHaveAttribute('aria-checked', 'true');
