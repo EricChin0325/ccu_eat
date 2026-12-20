@@ -45,6 +45,20 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     vi.restoreAllMocks();
   });
 
+  it('defaults to the dorm and clears direct departure when the origin returns to campus', () => {
+    setTravelMode('scooter');
+    expect(getTravelSessionSnapshot().scooterParkingId).toBe('moto-lot-undergrad-dorm');
+    selectManualMapOrigin({ lng: 120.473, lat: 23.556 });
+    setScooterParkingId('auto_nearest_reference');
+    expect(getTravelSessionSnapshot().scooterParkingId).toBe('auto_nearest_reference');
+    selectLandmarkOrigin(landmarks.find((l) => l.id === 'landmark-ccu-library')!);
+    const snap = getTravelSessionSnapshot();
+    expect(snap.scooterParkingId).toBe('moto-lot-undergrad-dorm');
+    expect(snap.conditionKey).toBe(
+      buildTravelConditionKey(snap.origin, 'scooter', 'moto-lot-undergrad-dorm'),
+    );
+  });
+
   it('defaults to verified CCU main gate without requesting GPS on load and stores nothing in localStorage', () => {
     const snap = getTravelSessionSnapshot();
     expect(snap.origin.kind).toBe('landmark');

@@ -1,3 +1,4 @@
+import { menuPhotoDate } from './menuPhotoDate';
 import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -60,7 +61,7 @@ function Viewer({
             aria-live="polite"
             className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[95%] rounded-xl bg-black/75 px-3 py-2 text-center text-xs text-white"
           >
-            {index + 1} / {photos.length} · {current.alt} · {current.capturedAt ?? current.source}
+            {index + 1} / {photos.length} · {menuPhotoDate(current)}
           </div>
         ),
         ...(photos.length === 1 ? { buttonNext: () => null, buttonPrev: () => null } : {}),

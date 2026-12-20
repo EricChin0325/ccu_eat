@@ -49,7 +49,6 @@ import {
 import {
   CAMPUS_ZONE_LABELS,
   OPERATING_STATUS_LABELS,
-  PRICE_SOURCE_LABELS,
   VERIFICATION_STATUS_LABELS,
   type Restaurant,
   type RestaurantPhoto,
@@ -326,36 +325,12 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       {formatPriceRange(mealRange)}
                     </span>
                     <Badge variant="success" data-testid="detail-price-source-badge">
-                      {PRICE_SOURCE_LABELS[mealRange.priceSource]}
+                      參考價
                     </Badge>
-                    <span className="text-xs text-ink-muted">
-                      {restaurant.pricing?.consumptionType === 'drink'
-                        ? '單杯飲品參考'
-                        : restaurant.pricing?.consumptionType === 'dessert'
-                          ? '單份甜點參考'
-                          : '一般單人消費參考'}
-                    </span>
                   </div>
-                  {restaurant.pricing?.minItemPrice && (
-                    <p className="text-xs text-ink-secondary">
-                      最低餐點約 ${restaurant.pricing.minItemPrice} 起
-                    </p>
-                  )}
-                  {mealRange.basis && <p className="text-xs text-ink-muted">{mealRange.basis}</p>}
-                  {restaurant.pricing?.priceNote &&
-                    restaurant.pricing.priceNote !== mealRange.basis && (
-                      <p className="rounded-[var(--radius-md)] bg-subtle px-3 py-2 text-xs text-ink-secondary">
-                        {restaurant.pricing.priceNote}
-                      </p>
-                    )}
                 </div>
               ) : (
                 <div className="mt-2.5" data-testid="detail-price-unknown">
-                  {restaurant.pricing?.priceNote && (
-                    <p className="mb-2 text-sm text-ink-secondary">
-                      {restaurant.pricing.priceNote}
-                    </p>
-                  )}
                   <p className="text-sm font-medium text-ink">
                     {formatRestaurantPrice(restaurant)}
                   </p>

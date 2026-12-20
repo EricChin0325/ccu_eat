@@ -105,7 +105,10 @@ describe('RestaurantDetailPage', () => {
     );
 
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$60–$95');
-    expect(screen.getByTestId('detail-price-source-badge')).toHaveTextContent('實地拍攝店內菜單');
+    expect(screen.getByTestId('detail-price-source-badge')).toHaveTextContent(/^參考價$/);
+    expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent(
+      /一般單人消費參考|蛋餅加飲品/,
+    );
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('$45');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('大份 $60');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('加起司 +$15');
@@ -292,4 +295,13 @@ it.each([
   expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(note);
   expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(dish);
   expect(screen.getByTestId('detail-price-source-badge')).toBeInTheDocument();
+});
+
+it.each([
+  ['chiviens-ccu', '2025-10'],
+  ['lamorning-ccu', '近兩年'],
+])('shows only the photo date for %s', (slug, date) => {
+  renderDetailAt('/restaurant/' + slug, new Date());
+  const photos = screen.getAllByTestId(/^menu-photo-btn-/);
+  expect(photos[0]?.textContent).toBe(date);
 });

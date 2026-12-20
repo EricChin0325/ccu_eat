@@ -20,26 +20,18 @@ interface TravelModeSelectorProps {
 const MODE_OPTIONS: Array<{
   id: TravelMode;
   label: string;
-  shortLabel: string;
-  desc: string;
 }> = [
   {
     id: 'walking',
     label: '步行',
-    shortLabel: '步行',
-    desc: '人行道與校園步道',
   },
   {
     id: 'ebike',
     label: '電動自行車',
-    shortLabel: '電動車',
-    desc: '紅磚道牽行・需車證與安全帽',
   },
   {
     id: 'scooter',
     label: '機車',
-    shortLabel: '機車',
-    desc: '校內禁入・外圍停車轉乘',
   },
 ];
 
@@ -160,7 +152,7 @@ export function TravelModeSelector({
                     }
                   }}
                   className={cn(
-                    'flex w-full cursor-pointer items-start gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left transition-colors',
+                    'flex w-full cursor-pointer min-h-11 items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left transition-colors',
                     isSelected
                       ? 'bg-brand-soft text-brand'
                       : 'text-ink hover:bg-subtle/80 active:bg-subtle',
@@ -169,7 +161,7 @@ export function TravelModeSelector({
                   <ModeIcon
                     mode={opt.id}
                     className={cn(
-                      'mt-0.5 h-4 w-4 shrink-0',
+                      'h-4 w-4 shrink-0',
                       isSelected ? 'text-brand' : 'text-ink-secondary',
                     )}
                   />
@@ -178,7 +170,6 @@ export function TravelModeSelector({
                       <span className="text-[13px] font-semibold">{opt.label}</span>
                       {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
                     </div>
-                    <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">{opt.desc}</p>
                   </div>
                 </button>
               );
@@ -195,30 +186,27 @@ export function TravelModeSelector({
                 <ParkingCircle className="h-3.5 w-3.5 text-brand" />
                 <span>機車停放位置</span>
               </div>
-              {!isOriginInCampusZone && (
-                <p
-                  data-testid="scooter-offcampus-parking-hint"
-                  className="mb-1 px-1 text-[10.5px] leading-snug text-ink-muted"
-                >
-                  目前起點於校外，前往校外店家直接計算騎乘，前往校內店家時套用以下停車場。
-                </p>
-              )}
               <div className="flex flex-col gap-0.5">
                 <button
                   type="button"
-                  data-testid="parking-option-auto"
+                  data-testid="parking-option-current"
+                  disabled={isOriginInCampusZone}
+                  role="menuitemradio"
+                  aria-checked={scooterParkingId === 'auto_nearest_reference'}
                   onClick={() => {
                     onSelectScooterParking('auto_nearest_reference');
                     onClose();
                   }}
                   className={cn(
-                    'flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs transition-colors',
-                    scooterParkingId === 'auto_nearest_reference'
-                      ? 'bg-brand-soft font-semibold text-brand'
-                      : 'text-ink-secondary hover:bg-subtle/80 hover:text-ink',
+                    'flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs transition-colors',
+                    isOriginInCampusZone
+                      ? 'disabled:cursor-not-allowed text-ink-muted'
+                      : scooterParkingId === 'auto_nearest_reference'
+                        ? 'bg-brand-soft font-semibold text-brand'
+                        : 'text-ink-secondary hover:bg-subtle/80 hover:text-ink',
                   )}
                 >
-                  <span>不指定（X/Y/Z 通用區參考）</span>
+                  <span>目前位置{isOriginInCampusZone && '（校園內不適用）'}</span>
                   {scooterParkingId === 'auto_nearest_reference' && (
                     <Check className="h-3.5 w-3.5 shrink-0" />
                   )}
@@ -228,6 +216,8 @@ export function TravelModeSelector({
                   return (
                     <button
                       key={lot.id}
+                      role="menuitemradio"
+                      aria-checked={selected}
                       type="button"
                       data-testid={`parking-option-${lot.id}`}
                       onClick={() => {
@@ -235,18 +225,13 @@ export function TravelModeSelector({
                         onClose();
                       }}
                       className={cn(
-                        'flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs transition-colors',
+                        'flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs transition-colors',
                         selected
                           ? 'bg-brand-soft font-semibold text-brand'
                           : 'text-ink-secondary hover:bg-subtle/80 hover:text-ink',
                       )}
                     >
-                      <span className="truncate">
-                        {lot.shortName}
-                        <span className="ml-1 text-[10px] opacity-80">
-                          （{lot.permitTiers.join('/')}證）
-                        </span>
-                      </span>
+                      <span className="truncate">{lot.shortName}</span>
                       {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
                     </button>
                   );

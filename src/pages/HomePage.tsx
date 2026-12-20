@@ -653,7 +653,9 @@ export function HomePage({ theme }: HomePageProps) {
               isPickingMapOrigin={travelSession.isPickingMapOrigin}
               isOutOfServiceArea={travelSession.isOutOfServiceArea}
               outOfAreaDismissed={travelSession.outOfAreaDismissed}
-              onSelectTravelMode={setTravelMode}
+              onSelectTravelMode={(mode) =>
+                setTravelMode(mode, preferences.preferredScooterParkingId)
+              }
               onSelectScooterParking={setScooterParkingId}
               onRequestGps={() => requestUserGpsLocation('manual')}
               onSelectLandmarkOrigin={selectLandmarkOrigin}

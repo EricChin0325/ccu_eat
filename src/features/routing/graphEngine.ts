@@ -1546,7 +1546,7 @@ export function computeTravelEstimatesWithGraph(
           detailNote: `${
             isAssumedLot
               ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
-              : `經您指定的「${lot.shortName}」（${lot.permitTiers.join('/')}證）取車`
+              : `經您指定的「${lot.shortName}」取車`
           }：步行 ${walkM}m＋取車 ${pickupSec} 秒＋騎乘 ${rideM}m。`,
           parkingLotId: lot.id,
           parkingLotName: lot.name,
@@ -1637,7 +1637,7 @@ export function computeTravelEstimatesWithGraph(
         detailNote: `店家位於校內，${
           isAssumedLot
             ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
-            : `停放「${lot.shortName}」（${lot.permitTiers.join('/')}證）`
+            : `停放「${lot.shortName}」`
         }：騎乘 ${rideM}m＋停車 ${dropSec} 秒＋步行 ${walkM}m。`,
         parkingLotId: lot.id,
         parkingLotName: lot.name,

@@ -29,7 +29,7 @@ import type {
 } from '@/features/routing/types';
 import {
   haversineDistanceMeters,
-  isNearCampusBoundary,
+  isInsideCampusInterior,
   loadCampusRoutingOverlay,
 } from '@/features/routing/campusOverlay';
 import { CampusZoneNavigator } from './CampusZoneNavigator';
@@ -1288,11 +1288,7 @@ export function CampusMap({
             <TravelModeSelector
               mode={travelMode}
               scooterParkingId={scooterParkingId}
-              isOriginInCampusZone={isNearCampusBoundary(
-                origin.coordinates,
-                loadCampusRoutingOverlay(),
-                50,
-              )}
+              isOriginInCampusZone={isInsideCampusInterior(origin.coordinates)}
               isOpen={travelMenuOpen}
               maxMenuHeightPx={travelMaxMenuHeightPx}
               onToggleOpen={() => {

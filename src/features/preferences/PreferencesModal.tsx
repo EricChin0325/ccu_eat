@@ -1,3 +1,4 @@
+import { DEFAULT_SCOOTER_PARKING } from '../routing/types';
 import {
   useCallback,
   useEffect,
@@ -416,27 +417,9 @@ export function PreferencesModal({
                   <div className="mt-2.5 rounded-xl border border-line-subtle bg-subtle/50 p-2.5">
                     <p className="text-[11px] font-medium text-ink-secondary">預設機車停放位置</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            preferredScooterParkingId: 'auto_nearest_reference',
-                          }))
-                        }
-                        data-testid="prefs-parking-auto"
-                        className={cn(
-                          'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
-                          !draft.preferredScooterParkingId ||
-                            draft.preferredScooterParkingId === 'auto_nearest_reference'
-                            ? 'border-brand bg-brand text-brand-fg'
-                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
-                        )}
-                      >
-                        不指定（通用區參考）
-                      </button>
                       {overlay.motorcycleParkingLots.map((lot) => {
-                        const selected = draft.preferredScooterParkingId === lot.id;
+                        const selected =
+                          (draft.preferredScooterParkingId ?? DEFAULT_SCOOTER_PARKING) === lot.id;
                         return (
                           <button
                             key={lot.id}
@@ -455,7 +438,7 @@ export function PreferencesModal({
                                 : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                             )}
                           >
-                            {lot.shortName}（{lot.permitTiers.join('/')}證）
+                            {lot.shortName}
                           </button>
                         );
                       })}

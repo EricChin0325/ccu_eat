@@ -1,3 +1,4 @@
+import { menuPhotoDate } from './menuPhotoDate';
 import { normalizeSearchText } from '../../domain/searchEngine';
 import { BookOpen, Sparkles, ZoomIn } from 'lucide-react';
 
@@ -149,7 +150,7 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
           <p className="my-2 text-xs text-ink-secondary">品項及價格以門市現場為準</p>
           {photos.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {photos.map((p, i) => (
+              {photos.map((p) => (
                 <button
                   key={p.id}
                   className="relative text-left text-xs text-ink-secondary"
@@ -167,9 +168,7 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
                     className="absolute top-2 right-2 rounded-full bg-black/70 p-1 text-white"
                     size={25}
                   />
-                  <span className="mt-1 block">
-                    {i + 1} / {photos.length} · {p.capturedAt ?? p.source}
-                  </span>
+                  <span className="mt-1 block">{menuPhotoDate(p)}</span>
                 </button>
               ))}
             </div>
