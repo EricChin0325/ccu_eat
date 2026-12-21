@@ -56,6 +56,7 @@ export interface MapViewport {
 export type SelectionOrigin = 'map' | 'list';
 
 interface CampusMapProps {
+  radarMap?: React.RefObject<maplibregl.Map | null>;
   restaurants: readonly Restaurant[];
   landmarks: readonly Landmark[];
   diningZones?: readonly DiningZone[];
@@ -548,6 +549,7 @@ function attachIndependentOverlayLayers(
 }
 
 export function CampusMap({
+  radarMap,
   restaurants,
   landmarks,
   diningZones = [],
@@ -738,6 +740,7 @@ export function CampusMap({
     }
 
     mapRef.current = map;
+    if (radarMap) radarMap.current = map;
 
     if (bottomInsetRef.current > 0) {
       map.setPadding({ top: 0, right: 0, left: 0, bottom: bottomInsetRef.current });
@@ -834,6 +837,7 @@ export function CampusMap({
     };
 
     const handleMoveEnd = () => {
+      if (map.getContainer().hasAttribute('data-radar')) return;
       const nextViewport = syncDatasetAttributes(shellRef.current, map);
       viewportRef.current = nextViewport;
       onViewportChangeRef.current?.(nextViewport);
@@ -966,6 +970,7 @@ export function CampusMap({
     map.on('dragstart', handleDragStart);
     map.on('moveend', handleMoveEnd);
     map.on('moveend', () => {
+      if (map.getContainer().hasAttribute('data-radar')) return;
       const src = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       src?.setData(
         densityData(map, restaurantsRef.current, selectedIdRef.current, favoriteIdsRef.current),
@@ -1007,13 +1012,14 @@ export function CampusMap({
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      if (radarMap) radarMap.current = null;
       map.remove();
       mapRef.current = null;
       navControlRef.current = null;
       attribControlRef.current = null;
       lastGeoJsonKeyRef.current = null;
     };
-  }, [retryToken]);
+  }, [retryToken, radarMap]);
 
   // Dynamically add/remove bottom-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
   useEffect(() => {
@@ -1055,6 +1061,7 @@ export function CampusMap({
       lastOriginKeyRef.current = nextKey;
       // Defense in depth: never hijack camera pan while manual map-click picking is active
       if (
+        !map.getContainer().hasAttribute('data-radar') &&
         !isPickingMapOriginRef.current &&
         (origin.kind === 'gps' || origin.kind === 'manual_map' || origin.kind === 'landmark')
       ) {
@@ -1086,7 +1093,12 @@ export function CampusMap({
   const appliedBottomInsetRef = useRef<number>(bottomInsetPx);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || appliedBottomInsetRef.current === bottomInsetPx) return;
+    if (
+      !map ||
+      map.getContainer().hasAttribute('data-radar') ||
+      appliedBottomInsetRef.current === bottomInsetPx
+    )
+      return;
     appliedBottomInsetRef.current = bottomInsetPx;
     // Never interrupt an active restaurant selection focus flight (e.g., when QuickPreview ResizeObserver settles a few px)
     if (performance.now() < focusFlightUntilRef.current) return;
@@ -1120,7 +1132,7 @@ export function CampusMap({
   // Handle map hidden -> re-shown cleanly (Desktop list -> split/map) without blank canvas or camera reset
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isVisible) return;
+    if (!map || !isVisible || map.getContainer().hasAttribute('data-radar')) return;
 
     map.resize();
     const rafId = window.requestAnimationFrame(() => {
@@ -1159,7 +1171,7 @@ export function CampusMap({
   //    - Preserves current viewport & zoom on preview close (no forced reset to campus overview).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isVisible) return;
+    if (!map || !isVisible || map.getContainer().hasAttribute('data-radar')) return;
 
     if (!selectedRestaurantId) {
       lastEasedSelectionKeyRef.current = null;

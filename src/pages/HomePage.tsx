@@ -83,6 +83,7 @@ import {
 export type { HomeViewMode };
 
 // Lazy-load MapLibre GL JS chunk so direct visits to /restaurant/:slug download ZERO map engine code
+const RadarDialog = lazy(() => import('@/features/radar/RadarDialog'));
 const LazyCampusMap = lazy(() => import('@/features/map/CampusMap'));
 
 interface HomePageProps {
@@ -133,6 +134,8 @@ export function HomePage({ theme }: HomePageProps) {
   const [preferencesInitialTab, setPreferencesInitialTab] = useState<'settings' | 'favorites'>(
     'settings',
   );
+  const [radarOpen, setRadarOpen] = useState(false);
+  const radarMap = useRef<import('maplibre-gl').Map | null>(null);
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
@@ -563,6 +566,19 @@ export function HomePage({ theme }: HomePageProps) {
       data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
       data-filtered-count={String(filteredRestaurants.length)}
     >
+      {radarOpen && (
+        <Suspense fallback={null}>
+          <RadarDialog
+            initial={searchState}
+            restaurants={dataset.restaurants}
+            favorites={preferences.favorites}
+            estimates={validEstimatesById}
+            now={nowTick}
+            mapRef={radarMap}
+            onClose={() => setRadarOpen(false)}
+          />
+        </Suspense>
+      )}
       {/* Semantic page title preserved for screen readers without occupying visual banner space */}
       <h1 className="sr-only">中正吃什麼？｜CCU Eats 中正大學周邊美食探索</h1>
 
@@ -587,6 +603,7 @@ export function HomePage({ theme }: HomePageProps) {
       {/* Mobile: Slim Default-Collapsed Smart Meal Picker directly beneath Search & Quick Filter Bar */}
       {!isDesktop && (
         <WhatToEatPanel
+          onDraw={() => setRadarOpen(true)}
           allRestaurants={dataset.restaurants}
           searchState={deferredSearchState}
           preferences={preferences}
@@ -609,6 +626,7 @@ export function HomePage({ theme }: HomePageProps) {
         {/* Map Pane: lazy-loaded chunk kept continuously mounted once loaded */}
         <section
           aria-label="校園美食地圖區域"
+          data-campus-pane=""
           data-testid="map-pane"
           aria-hidden={!showDesktopMap}
           className={cn(
@@ -629,6 +647,7 @@ export function HomePage({ theme }: HomePageProps) {
             }
           >
             <LazyCampusMap
+              radarMap={radarMap}
               restaurants={filteredRestaurants}
               landmarks={landmarks}
               diningZones={diningZones}
@@ -792,6 +811,7 @@ export function HomePage({ theme }: HomePageProps) {
           >
             {/* Desktop: Slim Smart Meal Picker directly beneath top-left Search & Filter bar */}
             <WhatToEatPanel
+              onDraw={() => setRadarOpen(true)}
               allRestaurants={dataset.restaurants}
               searchState={deferredSearchState}
               preferences={preferences}

@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ChevronDown,
   Heart,
+  Radar,
   RefreshCw,
   Route,
   SlidersHorizontal,
@@ -45,6 +46,7 @@ interface WhatToEatPanelProps {
   forceClose?: boolean;
   onSelectRestaurant: (id: string) => void;
   onToggleFavorite: (id: string) => void;
+  onDraw: () => void;
   onOpenPreferences: () => void;
 }
 
@@ -74,6 +76,7 @@ export function WhatToEatPanel({
   forceClose = false,
   onSelectRestaurant,
   onToggleFavorite,
+  onDraw,
   onOpenPreferences,
 }: WhatToEatPanelProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -319,6 +322,22 @@ export function WhatToEatPanel({
             )}
           >
             <div className="mb-2 flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                data-testid="radar-entry"
+                onClick={() => {
+                  closeDrawer();
+                  rootRef.current
+                    ?.querySelector<HTMLButtonElement>('[aria-expanded]')
+                    ?.focus({ preventScroll: true });
+                  onDraw();
+                }}
+                className="mr-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-brand-fg hover:bg-brand-hover"
+              >
+                <Radar size={16} />
+                抽一間
+              </button>
               {result.hasMoreBatches && (
                 <button
                   type="button"

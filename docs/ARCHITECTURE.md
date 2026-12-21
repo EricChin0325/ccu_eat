@@ -191,3 +191,10 @@ ccu_eat/
 2. **OpenFreeMap 樣式圖層過濾精準度**：實際載入 `positron` / `dark`（或自訂樣式）後，哪些 `source-layer` 與 `layer id` 對應無關 POI，過濾後是否能同時保留道路與建築物清晰度？
 3. **本機測試環境 WebGL 渲染行為**：此開發環境已預裝 `/usr/bin/google-chrome`，需在 Phase D 實測 Playwright 無頭模式下 MapLibre WebGL 是否能正常渲染（或需啟用 SwiftShader / ANGLE 參數），以確保真實地圖畫面截圖驗證。
 4. **SPA 路由重新整理相容性**：部署至靜態主機後，直接開啟 `/restaurant/:slug` 時 SPA Fallback 行為是否正確（Cloudflare Pages 預設無根目錄 `404.html` 即自動 fallback 至 `index.html`，Workers Static Assets 則透過 `not_found_handling: "single-page-application"` 設定）。
+
+### Task 007 地圖雷達
+
+- HomePage 從手機與桌面的 WhatToEatPanel 開啟延遲載入的 RadarDialog。原生 dialog 負責鍵盤焦點與阻擋底層操作。抽選期間不卸載首頁地圖、清單或推薦。
+- src/features/radar/draw.ts 透過 filterAndSortRestaurants 與公開資料建立候選池，drawOne 接受亂數來源以便測試。候選 ID 排序後的集合識別不受排序權重影響。
+- RadarStage 只在掃描與揭曉期間借用 CampusMap 的地圖。用 project 將候選位置轉為畫面座標，依相對方位讓點位亮起，再以短距離鏡頭鎖定已選出的座標。暫時鏡頭不寫入首頁快照。關閉、修改條件及導頁時清理計時器、事件和 ResizeObserver，還原圖層與鏡頭。
+- 結果卡讀取首頁有效交通估算及既有價位、營業時間、特色、Google Maps 連結函式。未增加資料欄位、儲存鍵或外部服務。

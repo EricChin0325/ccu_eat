@@ -1,0 +1,379 @@
+.food-radar {
+  color: var(--text-primary);
+  border: 0;
+  padding: 0;
+  margin: auto;
+  background: var(--surface-elevated);
+  width: min(450px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 92dvh;
+  border-radius: 24px;
+  box-shadow: 0 16px 60px #070a1626;
+  overscroll-behavior: contain;
+}
+.food-radar::backdrop {
+  background: var(--surface-overlay);
+  backdrop-filter: blur(4px);
+}
+.food-radar button {
+  cursor: pointer;
+}
+.food-radar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.radar-options {
+  padding: 24px;
+}
+.radar-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-subtle);
+}
+.radar-chip,
+.radar-primary,
+.radar-again {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 14px;
+  min-height: 46px;
+  transition: background-color 0.15s;
+}
+.radar-chip {
+  border: 1px solid var(--border-default);
+  border-radius: 32px;
+  min-height: 38px;
+  padding: 6px 13px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.radar-chip[aria-pressed='true'],
+.radar-again {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+.radar-primary {
+  background: var(--brand-primary);
+  color: var(--brand-primary-fg);
+}
+@media (hover: hover) {
+  .radar-primary:hover {
+    background: var(--brand-primary-hover);
+  }
+  .radar-chip:hover,
+  .radar-again:hover,
+  .radar-close:hover {
+    box-shadow: inset 0 0 0 1px var(--brand-primary);
+  }
+}
+.food-radar[open]:not([data-phase='choose']) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) min(332px, 55dvh);
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.food-radar:not([data-phase='choose'])::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.food-radar:not([data-phase='choose']) .radar-close {
+  background: var(--surface-elevated);
+  box-shadow: 0 2px 10px #0002;
+  top: max(12px, env(safe-area-inset-top));
+}
+.radar-card {
+  position: relative;
+  overflow: auto;
+  padding: 18px 20px max(12px, env(safe-area-inset-bottom));
+  background: var(--surface-elevated);
+  box-shadow: 0 -4px 24px #070a1614;
+}
+.radar-card > * {
+  max-width: 500px;
+  margin-inline: auto;
+}
+.radar-card > button {
+  display: block;
+}
+.radar-stage {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--surface-canvas);
+  --side: min(76vw, 52dvh);
+}
+.radar-stage[data-live] {
+  background: transparent;
+}
+[data-radar-map] {
+  position: fixed !important;
+  display: block !important;
+  inset: 0 auto auto 0 !important;
+  z-index: 1000 !important;
+  width: var(--radar-width) !important;
+  height: var(--radar-height) !important;
+  pointer-events: none;
+}
+[data-radar-map] > :not([data-map-status]),
+[data-radar-map] [data-map-status] > :not([data-radar]),
+[data-radar-map] .maplibregl-ctrl-group {
+  display: none !important;
+}
+[data-radar-map] [data-radar] {
+  --map-bottom-inset: 0px;
+}
+.radar-grid,
+.radar-animation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.radar-grid {
+  background-image:
+    linear-gradient(to right, currentColor 1px, transparent 1px),
+    linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center;
+  opacity: 0.06;
+}
+.radar-stage[data-live] .radar-grid {
+  background: var(--surface-canvas);
+  opacity: 0.56;
+}
+.radar-stage[data-live][data-done='true'] .radar-grid {
+  opacity: 0;
+}
+.radar-rings,
+.radar-sweep {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+}
+.radar-rings {
+  width: var(--side);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  color: color-mix(in srgb, var(--brand-primary) 55%, transparent);
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 calc(var(--side) / 6 - 1px),
+    currentColor calc(var(--side) / 6 - 1px) calc(var(--side) / 6)
+  );
+}
+.radar-sweep {
+  background: conic-gradient(
+    transparent 0 270deg,
+    color-mix(in srgb, var(--brand-primary) 38%, transparent) 359deg,
+    var(--brand-primary)
+  );
+  animation: radar-spin calc(var(--cycle) * 0.62) linear forwards;
+}
+.radar-sweep::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  top: 0;
+  bottom: 50%;
+  background: var(--brand-primary);
+}
+.radar-point {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: radar-ping 0.24s ease-out both;
+}
+.radar-point::after,
+.radar-target::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  box-shadow: 0 1px 4px #3216;
+  transform: translate(-50%, -50%);
+}
+.radar-stage[data-lock] .radar-point,
+.radar-stage[data-lock] .radar-sweep,
+.radar-stage[data-done='true'] .radar-animation {
+  display: none;
+}
+.radar-status,
+.radar-target > span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  background: var(--surface-elevated);
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 14px #0002;
+  white-space: nowrap;
+}
+.radar-status {
+  top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.radar-status svg {
+  color: var(--brand-primary);
+}
+.radar-target {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.radar-target svg {
+  position: absolute;
+  bottom: -3px;
+  left: -22px;
+  filter: drop-shadow(0 3px 4px #0003);
+}
+.radar-target > span {
+  bottom: 45px;
+  max-width: 72vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radar-target::after {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 10px var(--brand-soft);
+}
+.radar-wait {
+  padding-block: 26px;
+  color: var(--text-primary);
+}
+.radar-track {
+  margin-top: 18px;
+  height: 4px;
+  background: var(--surface-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.radar-track span {
+  display: block;
+  background: var(--brand-primary);
+  height: 100%;
+  transform-origin: left;
+  animation: radar-fill var(--cycle) ease-out both;
+}
+@keyframes radar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.radar-stage[data-lock] .radar-rings {
+  animation: radar-lock calc(var(--cycle) * 0.37) ease-out forwards;
+}
+@keyframes radar-lock {
+  to {
+    transform: scale(0.16);
+    opacity: 0.88;
+    box-shadow: 0 0 0 14px var(--brand-soft);
+  }
+}
+.radar-stage[data-done='true'] .radar-target {
+  animation: radar-arrive 0.18s ease-out both;
+}
+@keyframes radar-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+.radar-stage:not([data-live]) .radar-grid {
+  background-color: var(--brand-soft);
+}
+@keyframes radar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes radar-ping {
+  0% {
+    opacity: 0.48;
+  }
+  50% {
+    filter: drop-shadow(0 0 7px var(--brand-primary));
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
+  .food-radar[open]:not([data-phase='choose']) {
+    grid-template-rows: 100%;
+    grid-template-columns: minmax(0, 1fr) min(390px, 47vw);
+  }
+  .radar-card {
+    padding: clamp(56px, 25dvh, 300px) 24px 12px;
+  }
+  .radar-stage {
+    --side: min(45vw, 72dvh);
+  }
+  .radar-target > span {
+    max-width: 45vw;
+  }
+}
+@media (max-width: 400px) {
+  .radar-options {
+    padding: 20px 16px;
+  }
+  .radar-chip {
+    padding: 6px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-radar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.radar-fallback {
+  position: absolute;
+  bottom: 14px;
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+}
+.radar-stage[data-live] .radar-fallback {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .radar-card {
+    padding: 54px 14px 8px;
+  }
+  .radar-options {
+    padding: 16px 20px;
+  }
+  .radar-options h2 {
+    margin-top: 4px;
+  }
+}
