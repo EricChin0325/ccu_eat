@@ -207,11 +207,13 @@ test('手機實機動畫順序：移動時先顯示 Scheme B 圓點、抵達後�
   });
   expect(handoffAudit.fallbackFlashes).toBe(0);
   expect(handoffAudit.sheetFlashes).toBe(0);
+  const beforeDrag = await shell.getAttribute('data-map-center');
   await page.mouse.move(195, 220);
   await page.mouse.down();
   await page.mouse.move(140, 260, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(250);
+  // MapLibre publishes the dragged center on moveend, after inertia settles.
+  await expect.poll(() => shell.getAttribute('data-map-center')).not.toBe(beforeDrag);
 
   const centerBeforeClose = parseCenter(await shell.getAttribute('data-map-center'));
   const zoomBeforeClose = Number(await shell.getAttribute('data-map-zoom'));
