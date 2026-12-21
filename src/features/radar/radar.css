@@ -121,22 +121,24 @@
 .radar-stage[data-live] {
   background: transparent;
 }
-[data-radar-map] {
-  position: fixed !important;
+[data-radar-map][aria-hidden='true'] {
   display: block !important;
-  inset: 0 auto auto 0 !important;
-  z-index: 1000 !important;
-  width: var(--radar-width) !important;
-  height: var(--radar-height) !important;
-  pointer-events: none;
-}
-[data-radar-map] > :not([data-map-status]),
-[data-radar-map] [data-map-status] > :not([data-radar]),
-[data-radar-map] .maplibregl-ctrl-group {
-  display: none !important;
+  position: absolute !important;
+  inset: 0;
 }
 [data-radar-map] [data-radar] {
-  --map-bottom-inset: 0px;
+  position: fixed !important;
+  inset: 0;
+  height: 100dvh;
+  width: 100vw;
+  pointer-events: none;
+  --map-bottom-inset: var(--radar-bottom);
+}
+[data-radar-map] .maplibregl-ctrl-bottom-right {
+  right: var(--radar-right) !important;
+}
+[data-radar-map] ~ [data-testid='list-pane'] {
+  z-index: 1;
 }
 .radar-grid,
 .radar-animation {
@@ -348,12 +350,12 @@
 }
 .food-radar[data-leaving][data-phase='choose'],
 .food-radar[data-leaving] .radar-card {
-  animation: radar-exit 220ms ease-in both;
+  animation: radar-exit 160ms ease-in both;
 }
 .food-radar[data-leaving]::backdrop,
 .food-radar[data-leaving] .radar-stage,
 .food-radar[data-leaving] .radar-close {
-  animation: radar-out 220ms ease-in both;
+  animation: radar-out 160ms ease-in both;
 }
 .radar-card {
   --lift: 26px;
@@ -391,8 +393,9 @@
   transform: scale(1);
 }
 .radar-stage[data-lock] .radar-rings {
-  opacity: 0;
-  transform: scale(1.06);
+  transition: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 .radar-point[data-passed] {
   opacity: 0;
@@ -524,24 +527,6 @@
   }
 }
 
-/* Crossfade through the canvas while MapLibre changes from the home pane
-   to the scan viewport. The list should never flash between the two. */
-.food-radar[data-phase='choose'][data-leaving='launch']::backdrop {
-  animation: radar-cover 220ms ease-in both;
-}
-.food-radar:not([data-phase='choose'])::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--surface-canvas);
-  pointer-events: none;
-  animation: radar-out 360ms ease-out both;
-}
-@keyframes radar-cover {
-  to {
-    background: var(--surface-canvas);
-  }
-}
 @keyframes radar-out {
   from {
     opacity: 1;
@@ -550,8 +535,63 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .food-radar:not([data-phase='choose'])::after {
-    display: none;
+
+.radar-stage[data-lock] .radar-sweep {
+  animation: radar-out 125ms ease-out both;
+}
+.food-radar[data-phase='scan']:not([data-leaving]) .radar-card,
+.food-radar[data-phase='scan']::before {
+  animation: radar-panel-in 340ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+.food-radar:not([data-phase='choose']) {
+  --panel-offset: 0 100%;
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
+  .food-radar:not([data-phase='choose']) {
+    --panel-offset: 100% 0;
   }
+}
+.food-radar[data-leaving='exit']:not([data-phase='choose']) .radar-card,
+.food-radar[data-leaving='exit']:not([data-phase='choose'])::before {
+  animation: radar-panel-out 340ms cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@keyframes radar-panel-in {
+  from {
+    translate: var(--panel-offset);
+  }
+}
+@keyframes radar-panel-out {
+  to {
+    translate: var(--panel-offset);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-radar:not([data-phase='choose'])::before {
+    animation: none !important;
+  }
+}
+
+.food-radar[data-departing] .radar-options {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(450px, calc(100vw - 24px));
+  max-height: 92dvh;
+  border-radius: 24px;
+  overflow: auto;
+  background: var(--surface-elevated);
+  box-shadow: 0 16px 60px #070a1626;
+  z-index: 5;
+  animation: radar-exit 220ms ease-in both;
+}
+.food-radar[data-departing]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface-overlay);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  z-index: 4;
+  animation: radar-out 220ms ease-out both;
 }

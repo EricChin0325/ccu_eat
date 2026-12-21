@@ -28,7 +28,7 @@ import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../restaurants/do
 import { formatCompactTravelSummary } from '../routing/formatters';
 import type { TravelEstimate } from '../routing/types';
 import { candidates, drawOne, poolKey, type Draw, type Round } from './draw';
-import { scanTiming } from './scan';
+import { phases, scanTiming } from './scan';
 import { RadarStage, type RadarMapRef } from './RadarStage';
 import './radar.css';
 
@@ -117,6 +117,9 @@ export default function RadarDialog({
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  const [departing, setDeparting] = useState(false);
+  const [returning, setReturning] = useState(false);
+  const { intro, settle, travel } = phases(duration);
   const exitTimer = useRef<number | undefined>(undefined);
   const reveal = useCallback(() => {
     busy.current = false;
@@ -129,18 +132,30 @@ export default function RadarDialog({
       return () => clearTimeout(id);
     }
   }, [reduced, scanning, reveal]);
+  useLayoutEffect(() => {
+    if (!departing) return;
+    const id = window.setTimeout(() => setDeparting(false), reduced ? 0 : 260);
+    return () => clearTimeout(id);
+  }, [departing, reduced]);
   function leave(action: () => void, mode: 'exit' | 'launch' = 'exit') {
+    if (returning) return;
     clearTimeout(exitTimer.current);
     if (reduced) {
       action();
       return;
     }
     const el = modal.current!;
+    const restoring = !!draw && mode === 'exit';
+    if (restoring) setReturning(true);
     el.dataset.leaving = mode;
-    exitTimer.current = window.setTimeout(() => {
-      delete el.dataset.leaving;
-      action();
-    }, 220);
+    exitTimer.current = window.setTimeout(
+      () => {
+        delete el.dataset.leaving;
+        setReturning(false);
+        action();
+      },
+      restoring ? scanTiming.restore : draw ? 130 : 160,
+    );
   }
   function close() {
     leave(onClose);
@@ -160,13 +175,19 @@ export default function RadarDialog({
     busy.current = true;
     const ms =
       reduced || next.eligible.length === 1 ? 0 : draw ? scanTiming.again : scanTiming.first;
-    leave(() => {
+    const begin = () => {
       round.current = next.round;
       setDraw(next);
       setDuration(ms);
       setScanning(ms > 0);
       if (!ms) busy.current = false;
-    }, 'launch');
+    };
+    if (draw) leave(begin, 'launch');
+    else {
+      // Keep the outgoing options mounted over the moving map for a crossfade.
+      setDeparting(!reduced && ms > 0);
+      begin();
+    }
   }
   const inherited = [
     ...(filters.query.trim()
@@ -202,18 +223,25 @@ export default function RadarDialog({
       onKeyDown={(e) => e.stopPropagation()}
       aria-label="餐廳雷達"
       className="food-radar"
+      data-departing={departing || undefined}
       data-phase={!draw ? 'choose' : scanning ? 'scan' : 'result'}
       style={
         {
-          '--cycle': duration + scanTiming.intro + scanTiming.settle + scanTiming.travel + 'ms',
+          '--cycle': duration + intro + settle + travel + 'ms',
         } as CSSProperties
       }
     >
       <button className="radar-close" onClick={close} aria-label="關閉抽選">
         <X size={19} />
       </button>
-      {!draw ? (
-        <section className="radar-options">
+      {(!draw || departing) && (
+        <section
+          className="radar-options"
+          inert={departing}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'radar-exit') setDeparting(false);
+          }}
+        >
           <div className="flex items-center gap-2 text-sm font-bold text-brand">
             <Radar size={21} />
             餐廳雷達
@@ -283,11 +311,13 @@ export default function RadarDialog({
             幫我抽一間
           </button>
         </section>
-      ) : (
+      )}
+      {draw && (
         <>
           <RadarStage
             draw={draw}
             onReveal={reveal}
+            returning={returning}
             duration={reduced ? 0 : duration}
             done={done}
             mapRef={mapRef}

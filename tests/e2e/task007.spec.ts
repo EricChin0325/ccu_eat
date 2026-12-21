@@ -78,8 +78,14 @@ test('雷達可中斷、重複觸發只抽一次，退出還原地圖', async ({
   await expect(dlg.getByTestId('radar-stage')).toHaveAttribute('data-live', 'true');
   await expect(dlg.getByTestId('radar-winner')).toBeVisible();
   await expect(dlg.getByRole('status')).toContainText('1 / 58');
+  const header = page.getByRole('search', { includeHidden: true });
+  const list = page.getByTestId('mobile-bottom-sheet');
+  for (const control of [header, list]) await expect(control).toHaveCSS('opacity', '0');
   await dlg.getByRole('button', { name: '關閉抽選' }).click();
   await expect(page.locator('[data-radar-map]')).toHaveCount(0);
+  for (const control of [header, list]) await expect(control).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('what-to-eat-toggle')).toBeVisible();
+  await expect(page.getByTestId('what-to-eat-section')).toHaveAttribute('data-expanded', 'false');
   const coordinates = (await shell.getAttribute('data-map-center'))!.split(',').map(Number);
   before!.split(',').forEach((v, i) => expect(coordinates[i]).toBeCloseTo(Number(v), 5));
   expect(errors).toEqual([]);
@@ -115,6 +121,11 @@ test('掃描圓包住全部點位，順時針淘汰後只留下中選店家', as
   await expect(remaining).toHaveCount(1);
   await expect(remaining).toHaveAttribute('data-winner', 'true');
   await expect(dlg.getByTestId('radar-winner')).toBeVisible();
+  const ring = stage.locator('.radar-rings');
+  const ratio = await ring.evaluate(
+    (node) => node.getBoundingClientRect().width / node.clientWidth,
+  );
+  expect(ratio).toBeLessThan(0.1);
   await dlg.getByText('再抽一間').click();
   await expect(stage).toHaveAttribute('data-done', 'false');
   await expect(stage.locator('.radar-point')).toHaveCount(57);

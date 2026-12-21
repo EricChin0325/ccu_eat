@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Map as CampusMap } from 'maplibre-gl';
 import { MapPin, Radar } from 'lucide-react';
 import { getRestaurantDisplayName } from '../restaurants/data/restaurantRepository';
-import { scanTiming, scanFrame, worldPoint, sweepFraction } from './scan';
+import { slideHome } from './homeMotion';
+import { phases, scanTiming, scanFrame, worldPoint, sweepFraction } from './scan';
 import type { Draw } from './draw';
 
 export type RadarMapRef = RefObject<CampusMap | null>;
@@ -34,6 +35,21 @@ function borrowMap(map: CampusMap, stage: HTMLElement) {
         (l.source === 'ccu-restaurants-source' || l.source === 'ccu-origin-source') &&
         l.layout?.visibility !== 'none',
     );
+  // Preserve the original screen projection when expanding the canvas.
+  // Only padding changes during the flight, avoiding per-frame WebGL resizes.
+  const original = pane.getBoundingClientRect();
+  const homePadding = () => {
+    const box = original.width ? pane.getBoundingClientRect() : original;
+    const p = camera.padding;
+    return box.width
+      ? {
+          left: (p.left ?? 0) + box.left,
+          top: (p.top ?? 0) + box.top,
+          right: (p.right ?? 0) + Math.max(0, container.clientWidth - box.right),
+          bottom: (p.bottom ?? 0) + Math.max(0, container.clientHeight - box.bottom),
+        }
+      : p;
+  };
   container.dataset.radar = 'true';
   pane.dataset.radarMap = 'true';
   stage.dataset.live = 'true';
@@ -44,21 +60,29 @@ function borrowMap(map: CampusMap, stage: HTMLElement) {
   }
   visibility(true);
   const resize = () => {
-    const box = stage.getBoundingClientRect();
-    pane.style.setProperty('--radar-width', box.width + 'px');
-    pane.style.setProperty('--radar-height', box.height + 'px');
     map.resize();
+    const right = Math.max(0, container.clientWidth - stage.clientWidth);
+    const bottom = Math.max(0, container.clientHeight - stage.clientHeight);
+    pane.style.setProperty('--radar-right', right + 'px');
+    pane.style.setProperty('--radar-bottom', bottom + 'px');
+    return { top: 0, left: 0, bottom, right };
   };
   resize();
+  map.jumpTo({ ...camera, padding: homePadding() });
   return {
     map,
     resize,
+    restore() {
+      map.stop();
+      map.easeTo({ ...camera, padding: homePadding(), duration: scanTiming.restore - 50 });
+      visibility(false);
+    },
     hideLayers: () => visibility(true),
     release() {
       map.stop();
       delete pane.dataset.radarMap;
-      pane.style.removeProperty('--radar-width');
-      pane.style.removeProperty('--radar-height');
+      pane.style.removeProperty('--radar-right');
+      pane.style.removeProperty('--radar-bottom');
       delete stage.dataset.live;
       visibility(false);
       map.resize();
@@ -74,15 +98,27 @@ export function RadarStage({
   duration,
   done,
   onReveal,
+  returning,
 }: {
   draw: Draw;
   mapRef: RadarMapRef;
   duration: number;
   done: boolean;
   onReveal: () => void;
+  returning: boolean;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const chrome = useRef<ReturnType<typeof slideHome> | undefined>(undefined);
   const session = useRef<ReturnType<typeof borrowMap>>(undefined);
+  useLayoutEffect(() => {
+    const home = stage.current?.closest<HTMLElement>('[data-testid=home-page]');
+    if (home && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      chrome.current = slideHome(home);
+    return () => {
+      chrome.current?.release();
+      chrome.current = undefined;
+    };
+  }, []);
   useLayoutEffect(() => {
     const map = mapRef.current;
     if (!map || !stage.current) return;
@@ -98,7 +134,13 @@ export function RadarStage({
   useLayoutEffect(() => {
     const el = stage.current!;
     const lease = session.current;
+    if (returning) {
+      chrome.current?.restore();
+      lease?.restore();
+      return;
+    }
     const map = lease?.map;
+    const rings = el.querySelector<HTMLElement>('.radar-rings')!;
     const dots = Array.from(el.querySelectorAll<HTMLElement>('.radar-point'));
     const sweep = el.querySelector<HTMLElement>('.radar-sweep')!;
     const points = draw.eligible.map(({ coordinates: c }) => [c.lng, c.lat] as [number, number]);
@@ -107,7 +149,7 @@ export function RadarStage({
     const target = points[selected]!;
     const winner = dots[selected]!;
     const turns: number[] = [];
-    const { intro, settle, travel } = scanTiming;
+    const { intro, settle, travel } = phases(duration);
     let w = 0,
       h = 0;
     let locked = !duration;
@@ -120,18 +162,19 @@ export function RadarStage({
       map?.easeTo({ center: target, zoom: 16.8, bearing: 0, pitch: 0, duration: ms });
     };
     const fit = (ms: number) => {
-      lease?.resize();
+      const padding = lease?.resize();
       w = el.clientWidth;
       h = el.clientHeight;
       map?.stop();
-      map?.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+
       if (locked) {
+        if (padding) map?.setPadding(padding);
         focus(0);
         move(winner, w / 2, h / 2);
         return;
       }
       const { x, y, center, zoom, radius } = scanFrame(world, w, h);
-      map?.easeTo({ center, zoom, bearing: 0, pitch: 0, duration: ms });
+      map?.easeTo({ center, zoom, padding, bearing: 0, pitch: 0, duration: ms });
       let reach = radius;
       world.forEach((p, i) => {
         const dx = (p.x - x) * 2 ** zoom,
@@ -183,6 +226,17 @@ export function RadarStage({
           y: h / 2 + (winnerStart.y - h / 2) * (1 - t) ** 3,
         };
         move(winner, pos.x, pos.y);
+        // First converge on the moving winner, then follow it into the pin.
+        const follow = 1 - (1 - Math.min(1, t * 1.65)) ** 3;
+        const scale = 0.045 + 0.955 * (1 - t) ** 2;
+        rings.style.transform =
+          'translate(' +
+          (pos.x - w / 2) * follow +
+          'px,' +
+          (pos.y - h / 2) * follow +
+          'px) scale(' +
+          scale +
+          ')';
         if (t === 1) {
           focus(0);
           move(winner, w / 2, h / 2);
@@ -200,7 +254,7 @@ export function RadarStage({
       delete el.dataset.lock;
       delete el.dataset.sweep;
     };
-  }, [draw, duration, onReveal]);
+  }, [draw, duration, onReveal, returning]);
   return (
     <div className="radar-stage" ref={stage} data-testid="radar-stage" data-done={done}>
       <div className="radar-grid" />

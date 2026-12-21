@@ -1,4 +1,9 @@
-export const scanTiming = { intro: 520, settle: 340, travel: 700, first: 2350, again: 1700 };
+export const scanTiming = { first: 1450, again: 930, restore: 500 };
+export function phases(duration: number) {
+  return duration === scanTiming.again
+    ? { intro: 320, settle: 150, travel: 390 }
+    : { intro: 610, settle: 180, travel: 510 };
+}
 
 type Point = { x: number; y: number };
 
