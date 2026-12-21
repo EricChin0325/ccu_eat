@@ -1,5 +1,5 @@
-import { layoutPins, nearbyIds } from './density';
-import { badge } from './badge';
+import { layoutPins, nearbyIds, type ScreenBox } from './density';
+import { getMapVisualPalette } from './mapVisualTheme';
 import { PinChooser } from './PinChooser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
@@ -107,23 +107,92 @@ export const RESTAURANTS_DETAILED_LABEL_LAYER_ID = 'ccu-restaurants-label-detail
 export const RESTAURANTS_SELECTED_PIN_LAYER_ID = 'ccu-restaurants-selected-pin';
 export const RESTAURANTS_SELECTED_LABEL_LAYER_ID = 'ccu-restaurants-selected-label';
 
-function densityData(map: maplibregl.Map, ...args: Parameters<typeof toRestaurantsGeoJson>) {
-  const data = layoutPins(
-    toRestaurantsGeoJson(...args),
+function buildMapLabelObstacles(
+  map: maplibregl.Map,
+  landmarks: readonly Landmark[],
+  diningZones: readonly DiningZone[],
+): ScreenBox[] {
+  const obstacles: ScreenBox[] = [];
+  const zoom = map.getZoom();
+
+  for (const lm of landmarks) {
+    const { x, y } = map.project([lm.coordinates.lng, lm.coordinates.lat]);
+    const halfW = Math.max(24, Array.from(lm.name).length * 5.8 + 4);
+    obstacles.push([x - halfW, y - 6, x + halfW, y + 26]);
+  }
+
+  if (zoom >= 13.5) {
+    for (const zone of diningZones) {
+      const { x, y } = map.project([zone.labelCoordinates.lng, zone.labelCoordinates.lat]);
+      const halfW = Math.max(18, Array.from(zone.name).length * 8.5 + 4);
+      obstacles.push([x - halfW, y - 11, x + halfW, y + 11]);
+    }
+  }
+
+  return obstacles;
+}
+
+function densityData(
+  map: maplibregl.Map,
+  restaurants: readonly Restaurant[],
+  selectedRestaurantId: string | null,
+  favoriteIds: readonly string[],
+  landmarks: readonly Landmark[] = [],
+  diningZones: readonly DiningZone[] = [],
+) {
+  const usableHeight = Math.max(
+    120,
+    map.getContainer().clientHeight - (map.getPadding().bottom ?? 0) - 24,
+  );
+  return layoutPins(
+    toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds),
     (xy) => map.project(xy),
     map.getZoom(),
     map.getContainer().clientWidth,
-    map.getContainer().clientHeight - (map.getPadding().bottom ?? 0),
+    usableHeight,
+    { obstacles: buildMapLabelObstacles(map, landmarks, diningZones) },
   );
-  for (const f of data.features) if (f.properties.showBadge) badge(map, f.properties.count);
-  return data;
 }
+
+function applySelectionSpotlight(map: maplibregl.Map, hasSelection: boolean): void {
+  const labelOpacity = hasSelection ? 0.42 : 1;
+  const dotOpacity = hasSelection ? 0.56 : 1;
+  const dotStrokeOpacity = hasSelection ? 0.62 : 1;
+  const stackOpacity = hasSelection ? 0.45 : 0.92;
+
+  if (map.getLayer('ccu-dot')) {
+    map.setPaintProperty('ccu-dot', 'circle-opacity', dotOpacity);
+    map.setPaintProperty('ccu-dot', 'circle-stroke-opacity', dotStrokeOpacity);
+  }
+  if (map.getLayer('ccu-dot-stack')) {
+    map.setPaintProperty('ccu-dot-stack', 'circle-opacity', stackOpacity);
+    map.setPaintProperty('ccu-dot-stack', 'circle-stroke-opacity', stackOpacity);
+  }
+  if (map.getLayer('ccu-restaurants-favorite-ring')) {
+    map.setPaintProperty(
+      'ccu-restaurants-favorite-ring',
+      'circle-opacity',
+      hasSelection ? 0.45 : 1,
+    );
+    map.setPaintProperty(
+      'ccu-restaurants-favorite-ring',
+      'circle-stroke-opacity',
+      hasSelection ? 0.45 : 1,
+    );
+  }
+  if (map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
+    map.setPaintProperty(RESTAURANTS_COMPACT_LABEL_LAYER_ID, 'text-opacity', labelOpacity);
+  }
+  if (map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
+    map.setPaintProperty(RESTAURANTS_DETAILED_LABEL_LAYER_ID, 'text-opacity', labelOpacity);
+  }
+}
+
 const INTERACTIVE_RESTAURANT_LAYERS = [
+  'ccu-dot-stack',
   'ccu-dot',
-  'ccu-group',
   RESTAURANTS_SELECTED_PIN_LAYER_ID,
   RESTAURANTS_SELECTED_LABEL_LAYER_ID,
-  RESTAURANTS_PIN_LAYER_ID,
   RESTAURANTS_DETAILED_LABEL_LAYER_ID,
   RESTAURANTS_COMPACT_LABEL_LAYER_ID,
 ] as const;
@@ -196,7 +265,14 @@ function attachIndependentOverlayLayers(
 
   const landmarkGeoJson = toLandmarksGeoJson(landmarks);
   const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
-  const restaurantGeoJson = densityData(map, restaurants, selectedRestaurantId, favoriteIds);
+  const restaurantGeoJson = densityData(
+    map,
+    restaurants,
+    selectedRestaurantId,
+    favoriteIds,
+    landmarks,
+    diningZones,
+  );
   const originGeoJson = toOriginGeoJson(origin);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
@@ -232,10 +308,9 @@ function attachIndependentOverlayLayers(
   }
 
   const isDark = theme === 'dark';
-  const labelPrimaryColor = isDark ? '#FF9A90' : '#B83329';
-  const labelSelectedColor = isDark ? '#FFD1CC' : '#9E1F17';
-  const labelPriceColor = isDark ? '#C5CEDB' : '#475569';
-  const labelHaloColor = isDark ? 'rgba(13, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+  const palette = getMapVisualPalette(theme);
+  const labelHaloColor = palette.haloColor;
+  const hasSelection = Boolean(selectedRestaurantId);
 
   // 1. Campus anchor landmarks (low-contrast reference dots + labels)
   if (!map.getLayer('ccu-landmarks-dot')) {
@@ -267,7 +342,7 @@ function attachIndependentOverlayLayers(
         'symbol-sort-key': 8,
       },
       paint: {
-        'text-color': isDark ? '#B7C4D6' : '#475569',
+        'text-color': isDark ? '#9BAAC0' : '#475569',
         'text-halo-color': isDark ? '#11161F' : '#F8FAFC',
         'text-halo-width': 1.6,
       },
@@ -291,74 +366,63 @@ function attachIndependentOverlayLayers(
         'symbol-sort-key': 5,
       },
       paint: {
-        'text-color': isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.76)',
-        'text-halo-color': isDark ? 'rgba(17, 22, 31, 0.92)' : 'rgba(248, 250, 252, 0.94)',
-        'text-halo-width': 2.2,
+        'text-color': isDark ? 'rgba(186, 199, 216, 0.62)' : 'rgba(71, 85, 105, 0.65)',
+        'text-halo-color': isDark ? 'rgba(17, 22, 31, 0.88)' : 'rgba(248, 250, 252, 0.92)',
+        'text-halo-width': 2,
       },
     });
   }
 
-  // 3.0. Subtle Favorite Halo Ring (renders purely in WebGL beneath favorited restaurant pins)
+  // 3.0. Subtle Favorite Halo Ring (renders purely in WebGL beneath favorited restaurant dots)
   if (!map.getLayer('ccu-restaurants-favorite-ring')) {
     map.addLayer({
       id: 'ccu-restaurants-favorite-ring',
       type: 'circle',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['==', ['get', 'isFavorite'], true],
+      filter: ['all', ['==', ['get', 'isFavorite'], true], ['!', ['get', 'isSelected']]],
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 6, 15.6, 8],
-        'circle-color': isDark ? 'rgba(255, 107, 94, 0.24)' : 'rgba(223, 71, 61, 0.2)',
-        'circle-stroke-width': 1.5,
-        'circle-stroke-color': isDark ? '#FF8B7E' : '#DF473D',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 6.2, 16, 7.6],
+        'circle-color': palette.favoriteHaloFill,
+        'circle-stroke-width': 1.3,
+        'circle-stroke-color': palette.favoriteHaloStroke,
       },
     });
   }
 
-  if (!map.getLayer('ccu-dot'))
+  // 3.1. Subtle stacked back-dot cue for truly overlapping / co-located restaurants (replaces loud +1/+2 boxes)
+  if (!map.getLayer('ccu-dot-stack')) {
+    map.addLayer({
+      id: 'ccu-dot-stack',
+      type: 'circle',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['all', ['==', ['get', 'isStacked'], true], ['!', ['get', 'isSelected']]],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.2, 15.5, 3.7, 17.5, 4.2],
+        'circle-translate': [3.4, 2.0],
+        'circle-color': palette.stackDotFill,
+        'circle-stroke-width': 1.2,
+        'circle-stroke-color': palette.stackDotStroke,
+      },
+    });
+  }
+
+  // 3.2. Uniform small brand-coral dot for all general (unselected) restaurants
+  if (!map.getLayer('ccu-dot')) {
     map.addLayer({
       id: 'ccu-dot',
       type: 'circle',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['!', ['get', 'pin']],
+      filter: ['!', ['get', 'isSelected']],
       paint: {
-        'circle-radius': 3.4,
-        'circle-stroke-width': 1.2,
-        'circle-color': isDark ? '#ff796b' : '#dc493e',
-        'circle-stroke-color': '#fff',
-      },
-    });
-  if (!map.getLayer('ccu-group'))
-    map.addLayer({
-      id: 'ccu-group',
-      type: 'symbol',
-      source: RESTAURANTS_SOURCE_ID,
-      filter: ['get', 'showBadge'],
-      layout: {
-        'icon-image': ['concat', 'ccu-count-', ['to-string', ['get', 'count']]],
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-        'icon-size': 1,
-        'icon-offset': ['array', 'number', 2, ['get', 'badgeOffset']],
-      },
-    });
-
-  if (!map.getLayer(RESTAURANTS_PIN_LAYER_ID)) {
-    map.addLayer({
-      id: RESTAURANTS_PIN_LAYER_ID,
-      type: 'symbol',
-      source: RESTAURANTS_SOURCE_ID,
-      filter: ['all', ['get', 'pin'], ['!', ['get', 'isSelected']]],
-      layout: {
-        'icon-image': buildPinSpriteId(theme, false),
-        'icon-anchor': 'bottom',
-        'icon-size': 0.8,
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-        'symbol-sort-key': 10,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.6, 15.5, 4.2, 17.5, 4.8],
+        'circle-color': palette.dotFill,
+        'circle-stroke-width': 1.35,
+        'circle-stroke-color': palette.dotStroke,
       },
     });
   }
 
+  // 3.3. Single-line restaurant name label (when 2-line price would collide)
   if (!map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_COMPACT_LABEL_LAYER_ID,
@@ -368,24 +432,25 @@ function attachIndependentOverlayLayers(
       layout: {
         'text-field': ['get', 'title'],
         'text-font': ['Noto Sans Bold'],
-        'text-size': 12.5,
-        'text-anchor': 'center',
-        'text-justify': 'center',
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11.5, 15.5, 12, 17, 12.5],
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
         'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
-        'text-max-width': 30,
-        'text-padding': 3,
+        'text-ignore-placement': true,
+        'text-max-width': 24,
         'symbol-sort-key': 20,
       },
       paint: {
-        'text-color': labelPrimaryColor,
+        'text-color': palette.titleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.2,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 1.75,
+        'text-halo-blur': 0.35,
       },
     });
   }
 
+  // 3.4. Two-line restaurant name (Bold) + subordinate price (Regular, softer contrast)
   if (!map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_DETAILED_LABEL_LAYER_ID,
@@ -396,31 +461,35 @@ function attachIndependentOverlayLayers(
         'text-field': [
           'format',
           ['get', 'title'],
-          { 'font-scale': 1.0, 'text-color': labelPrimaryColor },
-          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.89, 'text-color': labelPriceColor },
+          { 'font-scale': 1.0, 'text-color': palette.titleColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'mapPriceLabel']], ''],
+          {
+            'font-scale': 0.84,
+            'text-color': palette.priceColor,
+            'text-font': ['literal', ['Noto Sans Regular']],
+          },
         ],
         'text-font': ['Noto Sans Bold'],
-        'text-size': 12.5,
-        'text-line-height': 1.22,
-        'text-anchor': 'center',
-        'text-justify': 'center',
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11.5, 15.5, 12, 17, 12.5],
+        'text-line-height': 1.18,
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
         'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
-        'text-max-width': 30,
-        'text-padding': 4,
+        'text-ignore-placement': true,
+        'text-max-width': 24,
         'symbol-sort-key': 30,
       },
       paint: {
-        'text-color': labelPrimaryColor,
+        'text-color': palette.titleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.2,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 1.75,
+        'text-halo-blur': 0.35,
       },
     });
   }
 
-  // 3d. Active Selected Restaurant Pin: Enlarged highlighted teardrop still strictly bottom-anchored on [lng, lat]
+  // 3.5. Active Selected Restaurant Pin: Full @3x teardrop bottom-anchored on [lng, lat]
   if (!map.getLayer(RESTAURANTS_SELECTED_PIN_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_SELECTED_PIN_LAYER_ID,
@@ -437,7 +506,7 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3e. Active Selected Restaurant Right-Side Label: Always readable beside selected pin without covering pin tip
+  // 3.6. Active Selected Restaurant Label: Always legible beside selected teardrop
   if (!map.getLayer(RESTAURANTS_SELECTED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_SELECTED_LABEL_LAYER_ID,
@@ -448,29 +517,35 @@ function attachIndependentOverlayLayers(
         'text-field': [
           'format',
           ['get', 'title'],
-          { 'font-scale': 1.0, 'text-color': labelSelectedColor },
-          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.89, 'text-color': labelPriceColor },
+          { 'font-scale': 1.0, 'text-color': palette.selectedTitleColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'mapPriceLabel']], ''],
+          {
+            'font-scale': 0.85,
+            'text-color': palette.selectedPriceColor,
+            'text-font': ['literal', ['Noto Sans Regular']],
+          },
         ],
         'text-font': ['Noto Sans Bold'],
         'text-size': 13,
-        'text-max-width': 30,
-        'text-line-height': 1.22,
-        'text-anchor': 'center',
-        'text-justify': 'center',
+        'text-max-width': 24,
+        'text-line-height': 1.2,
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
         'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
         'symbol-sort-key': 100,
       },
       paint: {
-        'text-color': labelSelectedColor,
+        'text-color': palette.selectedTitleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.5,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 2.2,
+        'text-halo-blur': 0.35,
       },
     });
   }
+
+  applySelectionSpotlight(map, hasSelection);
 
   // 4. Origin Marker Layers (strictly distinguishes real GPS vs manual map pick vs campus landmark)
   if (!map.getLayer('ccu-origin-accuracy-halo')) {
@@ -862,17 +937,18 @@ export function CampusMap({
       if (activeLayers.length === 0) return;
 
       const visible = restaurantsRef.current;
-      const data = layoutPins(
-        toRestaurantsGeoJson(visible, selectedIdRef.current, favoriteIdsRef.current),
-        (xy) => map.project(xy),
-        map.getZoom(),
-        map.getContainer().clientWidth,
-        map.getContainer().clientHeight - (map.getPadding().bottom ?? 0),
+      const data = densityData(
+        map,
+        visible,
+        selectedIdRef.current,
+        favoriteIdsRef.current,
+        landmarksRef.current,
+        diningZonesRef.current,
       );
       const ids = nearbyIds(data.features, (xy) => map.project(xy), event.point);
       const label = map
         .queryRenderedFeatures(event.point, { layers: activeLayers })
-        .find((hit) => hit.layer.id.includes('label') || hit.layer.id === 'ccu-group');
+        .find((hit) => hit.layer.id.includes('label'));
       if (label?.properties.members)
         ids.splice(0, ids.length, ...String(label.properties.members).split('|'));
       const hits = visible.filter((shop) => ids.includes(shop.id));
@@ -973,7 +1049,14 @@ export function CampusMap({
       if (map.getContainer().hasAttribute('data-radar')) return;
       const src = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       src?.setData(
-        densityData(map, restaurantsRef.current, selectedIdRef.current, favoriteIdsRef.current),
+        densityData(
+          map,
+          restaurantsRef.current,
+          selectedIdRef.current,
+          favoriteIdsRef.current,
+          landmarksRef.current,
+          diningZonesRef.current,
+        ),
       );
     });
     map.on('error', handleMapError);
@@ -1161,7 +1244,17 @@ export function CampusMap({
     if (source) {
       setChoices([]);
       lastGeoJsonKeyRef.current = nextKey;
-      source.setData(densityData(map, restaurants, selectedRestaurantId, favoriteIds));
+      source.setData(
+        densityData(
+          map,
+          restaurants,
+          selectedRestaurantId,
+          favoriteIds,
+          landmarksRef.current,
+          diningZonesRef.current,
+        ),
+      );
+      applySelectionSpotlight(map, Boolean(selectedRestaurantId));
     }
   }, [favoriteIds, restaurants, selectedRestaurantId]);
 

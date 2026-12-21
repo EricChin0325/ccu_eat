@@ -239,7 +239,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByTestId('quick-preview-card')).toContainText('八方雲集');
     await expect(page.getByTestId('quick-preview-card')).not.toContainText('（嘉義中大店）');
 
-    await page.waitForTimeout(450);
+    await expect
+      .poll(async () => mapShell.getAttribute('data-map-center'), { timeout: 6_000 })
+      .toContain('120.47145,23.5553');
+    await waitForMapIdle(page);
     const savedCenter = await mapShell.getAttribute('data-map-center');
     const savedZoom = await mapShell.getAttribute('data-map-zoom');
 

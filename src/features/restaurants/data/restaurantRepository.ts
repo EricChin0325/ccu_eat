@@ -11,6 +11,7 @@ import {
   type RestaurantDatasetResult,
 } from './schema';
 import { formatMapRestaurantName } from '@/features/map/markerRules';
+import { formatMapPriceLabel, getMapRestaurantNames } from '@/features/map/mapLabels';
 import {
   isPublicMenuItemPrice,
   getPublicMealRange,
@@ -30,12 +31,15 @@ export interface RestaurantGeoJsonFeature {
     name: string;
     shortName: string;
     displayName: string;
+    mapName: string;
+    mapShortName: string;
     zone: string;
     isMockData: boolean;
     hasPrice: boolean;
     priceMin: number | null;
     priceMax: number | null;
     priceLabel: string;
+    mapPriceLabel: string;
     isSelected: boolean;
     isFavorite: boolean;
   };
@@ -277,6 +281,7 @@ export function toRestaurantsGeoJson(
       const range = getEffectiveMealRange(restaurant);
       const hasPrice = Boolean(range);
       const conciseName = getRestaurantDisplayName(restaurant);
+      const mapNames = getMapRestaurantNames(restaurant);
       return {
         type: 'Feature',
         geometry: {
@@ -289,6 +294,8 @@ export function toRestaurantsGeoJson(
           name: restaurant.name,
           shortName: formatMapRestaurantName(conciseName, 10),
           displayName: formatMapRestaurantName(conciseName, 14),
+          mapName: mapNames.primary,
+          mapShortName: mapNames.compact,
           zone: restaurant.zone,
           isMockData: restaurant.isMockData,
           hasPrice,
@@ -296,6 +303,7 @@ export function toRestaurantsGeoJson(
           priceMax: range?.max ?? null,
           // Strictly omit second line when verified in-store price is unavailable (never show delivery or AI prices)
           priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '') : '',
+          mapPriceLabel: hasPrice ? formatMapPriceLabel(restaurant) : '',
           isSelected: restaurant.id === selectedRestaurantId,
           isFavorite: favSet ? favSet.has(restaurant.id) : false,
         },
