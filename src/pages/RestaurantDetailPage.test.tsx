@@ -36,7 +36,7 @@ describe('RestaurantDetailPage', () => {
     expect(screen.getByTestId('restaurant-detail-page')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A-bao 阿寶早午餐');
     // Team review resolved closing time to 16:00.
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
     // In-Store Actual Price Policy: delivery prices removed from public UI; shows 店內價格待更新
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$75–$120');
     expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent('$55–$110');
@@ -118,7 +118,7 @@ describe('RestaurantDetailPage', () => {
     renderDetailAt('/restaurant/maixiangbao-ccu', new Date('2026-12-01T12:00:00+08:00'));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('麥香堡早午餐');
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$50–$100');
     expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052723486');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('印尼炒麵');
@@ -146,7 +146,7 @@ describe('RestaurantDetailPage', () => {
     renderDetailAt('/restaurant/caige-fried-chicken', new Date('2026-11-30T01:15:00+08:00'));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('財哥鹹酥雞');
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
     expect(screen.getByTestId('detail-opening-hours')).toHaveTextContent('18:00–隔日 02:00');
     expect(screen.getByTestId('restaurant-detail-page')).toHaveTextContent('升學一街20號');
     expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:0939747293');

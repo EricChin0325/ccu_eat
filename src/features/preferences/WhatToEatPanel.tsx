@@ -54,7 +54,7 @@ const DRAWER_DURATION_MS = 240;
 const DRAWER_EASING = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
 
 const OPENING_SHORT_LABELS: Record<string, string> = {
-  open_estimated: '推算營業中',
+  open_estimated: '營業中',
   closing_soon: '即將打烊',
   conflict: '時段待核對',
   unknown: '營業時間待確認',

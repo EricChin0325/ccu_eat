@@ -78,6 +78,7 @@ describe('openingHours engine (Asia/Taipei)', () => {
       taipeiDate('2026-12-01T11:00:00'),
     );
     expect(atOpen.state).toBe('open_estimated');
+    expect(atOpen.badgeLabel).toBe('營業中');
     expect(atOpen.isEstimatedFromSchedule).toBe(true);
 
     // 20 minutes before 14:30 -> closing_soon
@@ -93,6 +94,7 @@ describe('openingHours engine (Asia/Taipei)', () => {
       taipeiDate('2026-12-01T14:30:00'),
     );
     expect(atClose.state).toBe('closed_estimated');
+    expect(atClose.badgeLabel).toBe('休息中');
     expect(atClose.detailText).toContain('17:00');
   });
 
@@ -122,6 +124,7 @@ describe('openingHours engine (Asia/Taipei)', () => {
       taipeiDate('2026-11-30T01:15:00'),
     );
     expect(mondayEarly.state).toBe('open_estimated');
+    expect(mondayEarly.badgeLabel).toBe('營業中');
     expect(mondayEarly.detailText).toContain('02:00');
 
     // Monday 01:45 -> closing soon (15 mins left)
