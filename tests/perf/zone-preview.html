@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CCU Eats — Dev-Only Dining Zone Geometry Preview</title>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', sans-serif;
+        background: #f8fafc;
+      }
+      #map {
+        width: 100%;
+        height: 100%;
+      }
+      .legend {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        border-radius: 14px;
+        padding: 10px 14px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        font-size: 12px;
+        color: #0f172a;
+      }
+      .legend h1 {
+        margin: 0 0 6px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .legend-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 2px solid;
+      }
+      .note {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="legend" data-testid="zone-preview-legend">
+      <h1>開發／驗收專用：中正生活圈幾何對照圖</h1>
+      <div class="legend-row">
+        <span
+          class="swatch"
+          style="background: rgba(37, 99, 235, 0.2); border-color: #2563eb"
+        ></span>
+        <span>小吃（藍）：升學路 ＋ 大學路一段南側廊帶</span>
+      </div>
+      <div class="legend-row">
+        <span
+          class="swatch"
+          style="background: rgba(220, 38, 38, 0.2); border-color: #dc2626"
+        ></span>
+        <span>中吃（紅）：裕農路北段（至文學路口）</span>
+      </div>
+      <div class="legend-row">
+        <span
+          class="swatch"
+          style="background: rgba(234, 88, 12, 0.2); border-color: #ea580c"
+        ></span>
+        <span>大吃（橘）：神農路主軸 ＋ 公園路／神農一、二街至三興路</span>
+      </div>
+      <div class="note">僅供開發與產品負責人對照使用，絕不納入正式首頁或 dist/ 建置。</div>
+    </div>
+    <div id="map" data-testid="zone-preview-map"></div>
+    <script type="module" src="/tests/perf/zone-preview.ts"></script>
+  </body>
+</html>

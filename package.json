@@ -18,7 +18,14 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "validate:data": "node scripts/validate-data.ts",
+    "build:routing": "node scripts/build-road-graph.ts",
+    "import:data": "node scripts/import-restaurants.ts",
+    "export:data:xlsx": "node scripts/export-data-xlsx.ts",
+    "import:data:xlsx": "node scripts/import-data-xlsx.ts",
+    "export:data:fieldwork": "node scripts/export-fieldwork-xlsx.ts",
+    "convert:data:fieldwork": "node scripts/convert-fieldwork-xlsx.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -29,6 +36,7 @@
     "react-dom": "^19.1.0",
     "react-router": "^7.6.1",
     "tailwind-merge": "^3.3.0",
+    "yet-another-react-lightbox": "^3.33.2",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -45,6 +53,7 @@
     "eslint": "^9.27.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
+    "exceljs": "^4.4.0",
     "globals": "^16.2.0",
     "jsdom": "^26.1.0",
     "prettier": "^3.5.3",

@@ -122,11 +122,21 @@ flowchart TD
   4. 連續圖磚請求失敗超過門檻（圖磚服務持續無法載入）。
   5. 瀏覽器偵測為離線（`navigator.onLine === false`）或網路連線異常。
 
-### 4. 交通距離與時間計算（零付費 API 方案）`[暫定方案]`
+### 4. 交通距離與時間計算（零持續營運成本靜態道路網路方案）`[已確認]`
 
-OpenFreeMap 不提供路線規劃（Routing）API，且商業 Routing API 有計費風險。首版預計於 Week 3 實作**混合靜態估算方案**：
-- 以 Haversine 球面距離計算基準點到餐廳之直線距離，再乘以校園周邊實測道路曲折係數與步行／電動腳踏車／機車平均移動速率推估時間，並支援每筆資料填寫人工查證覆寫值。
-- 詳情頁提供外部地圖導航連結，不產生任何 API 費用，亦絕不儲存使用者 GPS 移動軌跡。
+OpenFreeMap 僅提供地圖向量圖磚而不含路線規劃服務，商業 Routing API 亦有長期計費風險。經 Task 004 技術可行性評估與產品負責人審核後，正式採用 **「預建置在地靜態路網 ＋ 校園交通規則疊加層 ＋ 瀏覽器端路徑計算 ＋ 誠實標示降級估算」**：
+
+1. **原始 OSM 道路萃取與建置期路網（`scripts/build-road-graph.ts`）**：
+   - 直接自 `api.openstreetmap.org/api/0.6/map` 取得中正大學校園、大吃／中吃／小吃、豐收、松山與民雄車站（約 `8.6 km × 5.5 km`）之原始 OSM 道路拓樸、權限標籤、單向道、階梯、`surface=bricks`、門禁與轉向限制（保存於 `data/routing/osm-highway-extract.json`；目前原始範圍內僅存在 1 筆上游殘缺 relation `13768668`，管線已記錄於含 `skippedReasons` 之 `restrictionDiagnostics`，並支援一般與運具特定限制並存、`no_u_turn` 同路段迴轉語意，以及誠實跳過記錄 `via=way`／時段條件等未支援形式）。
+   - 壓縮為分米單位相對整數座標之靜態 JSON 圖資 `public/routing/ccu-road-graph.v1.json`（`9,186` 節點 / `10,086` 路段；約 `324.8 KB` raw / `111.8 KB` gzip / `77.8 KB` Brotli）。
+2. **三種交通方式、邊狀態轉向限制與合法接駁（`data/campus-routing-overlay.json`、`src/features/routing/`）**：
+   - **邊狀態 Dijkstra、交會節點出發／抵達與合法吸附**：採用「有向路段狀態」Dijkstra，支援起迄點精確或經分米反算位於單雙向交會節點時由所有合法出射／入射路段接駁而不受任意單向吸附段封鎖，並於非節點交會時完整執行 `no_turn`、`only_turn` 與運具例外規則；車輛直附限制於 `50m` 且禁止跨越階梯（`steps`）、上鎖／私人路段（`IS_PRIVATE_OR_BLOCKED`）或深層步行區。
+   - **步行**：納入人行道、紅磚道、階梯（`walkingStepsFactor: 0.7`）與校園步行捷徑，不受汽機車單向限制（`4.5 km/h`）。
+   - **電動自行車**：單一 UI 選項涵蓋電動輔助自行車與微型電動二輪車（附車證、掛牌／保險與安全帽提示；校外 `20 km/h`／校內慢車道 `15 km/h`）；嚴禁逆向與階梯，校內紅磚道與步行區依規範改採牽行速率（`4.5 km/h`），並維持一般限制與電動慢車合法保守原則。
+   - **機車**：嚴禁進入校內道路與人行道（校外幹道 `35`／支道 `30`／巷弄 `22 km/h`，停取車緩衝各 `60` 秒），實作四種起迄情境並於轉乘段計入場內步行／機車出入口接駁距離；路網降級估算同樣尊重使用者指定停車場，校內步行覆寫仍明確標為 `rough_estimate`，未指定車證時僅以 `X/Y/Z` 全車證通用場站作參考。
+3. **Web Worker 計算隔離、條件一致性與隱私保護（`routing.worker.ts`、`travelSessionStore.ts`）**：
+   - 使用者主動點擊定位控制元件後才請求 GPS，且座標與自訂起點僅存活於本次記憶體（絕不寫入 `LocalStorage`／`IndexedDB`）；預設基準為已查證之「中正大學校門口」，並以單調遞增 `originRequestSeq`、`calcSeq` 與 `conditionKey`/`estimatesConditionKey` 契約確保切換起點／運具／停車場期間過時計算不冒充新條件結果。
+   - 路網查詢於背景 Web Worker 執行（若瀏覽器不支援則安全降級至主執行緒或無路網轉乘粗估），清單、快速預覽、詳情頁與 `durationSeconds`／`exactDistanceMeters` 排序同步維持版面穩定更新狀態。
 
 ---
 
@@ -136,19 +146,30 @@ OpenFreeMap 不提供路線規劃（Routing）API，且商業 Routing API 有計
 
 ```text
 ccu_eat/
-├── docs/                         # 產品與技術規格文件
+├── docs/                         # 產品與技術規格文件（含 DATA_COLLECTION_GUIDE.md）
+├── scripts/                      # Node 22 原生 CLI 工具（validate-data.ts、build-road-graph.ts、import/export）
 ├── data/
-│   ├── fixtures/                 # 明確標示之原型測試資料（不可混入正式資料）
-│   ├── dining-zones.json         # 小吃／中吃／大吃結構化區域座標與範圍定義
-│   ├── landmarks.json            # 中正大學必要參考地標
-│   └── restaurants.json          # 正式餐廳資料（第 2 週起由產品負責人查證填入）
-├── public/                       # 靜態公開檔案（favicon 等）
+│   ├── candidates/               # 待實地查證、衝突或邊界待確認候選餐廳（不進正式首頁）
+│   ├── fixtures/                 # 自動化測試與原型降級用模擬資料（不進 dist/）
+│   ├── routing/                  # 原始 OSM 道路萃取資料（osm-highway-extract.json）
+│   ├── templates/                # CSV / JSON 餐廳與菜單維護範本
+│   ├── campus-routing-overlay.json # 服務範圍、校園禁行區多邊形、4 座外圍機車停車場與模式參數
+│   ├── dining-zones.json         # 小吃／中吃／大吃三層地理定義（Camera / Geometry / Label）
+│   ├── landmarks.json            # 中正大學與民雄車站出發地標（已查證出入口）
+│   └── restaurants.json          # 正式已查證餐廳資料（SSOT）
+├── public/
+│   └── routing/                  # 建置期靜態路網產物（ccu-road-graph.v1.json，執行期按需 fetch）
 ├── src/
 │   ├── app/                      # 應用程式進入點、Router、Theme Provider
 │   ├── features/
-│   │   ├── map/                  # MapLibre 封裝、極簡樣式、WebGL 精靈圖示、降級 UI
-│   │   ├── restaurants/          # 清單、卡片、快速預覽、詳情頁、資料驗證與 Repository
-│   │   └── preferences/          # 本機偏好、收藏、同意紀錄與 LocalStorage 管理（後續）
+│   │   ├── map/                  # 懶載入 MapLibre 封裝、極簡樣式、WebGL 精靈、TravelModeSelector、OriginControlButton
+│   │   ├── search/               # 精簡搜尋／單行快速篩選列、全螢幕草稿態篩選面板與距離／時間排序
+│   │   ├── routing/              # 靜態路網引擎（graphEngine）、Web Worker、降級估算與記憶體出發點狀態
+│   │   ├── restaurants/
+│   │   │   ├── components/       # 清單（含 5 類誠實空結果診斷）、快速預覽與詳情頁模組（detail/* 含 Lightbox）
+│   │   │   ├── data/             # Zod 正式 Schema、cuisineTaxonomy、tagDictionary、單例快取 Repository
+│   │   │   └── domain/           # 純函式引擎（searchEngine、pricePolicy、zoneClassification、openingHours、freshness）
+│   │   └── preferences/          # 本機偏好、收藏、「不知道吃什麼？」推薦引擎（Task 005，首版不含行為紀錄）
 │   ├── shared/
 │   │   ├── components/ui/        # shadcn/ui 基礎元件
 │   │   ├── hooks/                # 系統主題、MediaQuery 等共用語意 Hooks
@@ -156,8 +177,8 @@ ccu_eat/
 │   └── styles/
 │       └── globals.css           # Tailwind v4、Apple/Airbnb Design Tokens、深淺色變數
 ├── tests/
-│   ├── e2e/                      # Playwright 跨尺寸、主題、連動與錯誤降級測試
-│   └── perf/                     # 獨立隔離之 30/50/100 點位效能壓測腳本（不進入 dist/）
+│   ├── e2e/                      # Playwright 跨尺寸、主題、連動、路徑計算、詳情頁與錯誤降級測試
+│   └── perf/                     # 隔離之 30/50/100 壓測與開發專用生活圈邊界對照頁（不進入 dist/）
 ├── AGENTS.md
 └── README.md
 ```
@@ -170,3 +191,12 @@ ccu_eat/
 2. **OpenFreeMap 樣式圖層過濾精準度**：實際載入 `positron` / `dark`（或自訂樣式）後，哪些 `source-layer` 與 `layer id` 對應無關 POI，過濾後是否能同時保留道路與建築物清晰度？
 3. **本機測試環境 WebGL 渲染行為**：此開發環境已預裝 `/usr/bin/google-chrome`，需在 Phase D 實測 Playwright 無頭模式下 MapLibre WebGL 是否能正常渲染（或需啟用 SwiftShader / ANGLE 參數），以確保真實地圖畫面截圖驗證。
 4. **SPA 路由重新整理相容性**：部署至靜態主機後，直接開啟 `/restaurant/:slug` 時 SPA Fallback 行為是否正確（Cloudflare Pages 預設無根目錄 `404.html` 即自動 fallback 至 `index.html`，Workers Static Assets 則透過 `not_found_handling: "single-page-application"` 設定）。
+
+### Task 007 地圖雷達
+
+- HomePage 從手機與桌面的 WhatToEatPanel 開啟延遲載入的 RadarDialog。原生 dialog 負責鍵盤焦點與阻擋底層操作。抽選期間不卸載首頁地圖、清單或推薦。
+- src/features/radar/draw.ts 透過 filterAndSortRestaurants 與公開資料建立候選池，drawOne 接受亂數來源以便測試。候選 ID 排序後的集合識別不受排序權重影響。
+- RadarStage 只在掃描與揭曉期間借用 CampusMap 的地圖。用 project 將候選位置轉為畫面座標，依相對方位讓點位亮起，再以短距離鏡頭鎖定已選出的座標。暫時鏡頭不寫入首頁快照。關閉、修改條件及導頁時清理計時器、事件和 ResizeObserver，還原圖層與鏡頭。
+- 結果卡讀取首頁有效交通估算及既有價位、營業時間、特色、Google Maps 連結函式。未增加資料欄位、儲存鍵或外部服務。
+- Task 007.1 由 scan.ts 以 Web Mercator 平面最遠點距離決定圓形取景。RadarStage 於鏡頭就定位後重新投影，使用同一動畫幀的指針角度判定各點退場，鎖定時追蹤中選位置。揭曉由掃描完成事件驅動，離開時取消動畫幀及轉場計時器。
+- Task 007.2 在借用地圖前保存首頁鏡頭，將原地圖框位移折算為全螢幕畫布的 padding。取景與返回時以同一地圖實例內插 padding 和鏡頭，避免逐幀重設畫布大小。homeMotion.ts 用獨立的 translate 控制收合及還原，保留底部面板拖曳與清單捲動狀態。

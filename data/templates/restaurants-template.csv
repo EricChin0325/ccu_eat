@@ -1,0 +1,2 @@
+id,slug,name,zone,address,lng,lat,phone,cuisineTagIds,occasionTagIds,typicalPriceMin,typicalPriceMax,priceBasis,hoursSummary,operatingStatus,verificationStatus,lastVerifiedAt,sourceLabel,sourceUrl
+ccu-dachi-example,example-store-ccu,範例店家名稱（請勿直接發布）,unclassified,嘉義縣民雄鄉三興村神農路XX號,120.4718,23.5562,05-272-XXXX,noodles|rice,lunch|dinner,90,150,現場菜單觀察估算,週二至週日 11:00–14:00、17:00–20:00（週一公休）,open,field_verified,2026-12-01,實地造訪記錄,

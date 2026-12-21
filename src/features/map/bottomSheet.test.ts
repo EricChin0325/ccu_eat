@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeMobileMapBottomInset,
   computeSheetSnapOffsets,
   getNextModeOnHandleTap,
+  getSheetHiddenTranslateY,
   getSheetVisibleHeight,
   resolveNextSheetMode,
+  shouldTemporarilyHideBottomSheet,
 } from './bottomSheet';
 
 describe('bottomSheet snap-point state machine', () => {
@@ -91,5 +94,63 @@ describe('bottomSheet snap-point state machine', () => {
     expect(getNextModeOnHandleTap('map')).toBe('split');
     expect(getNextModeOnHandleTap('split')).toBe('list');
     expect(getNextModeOnHandleTap('list')).toBe('split');
+  });
+
+  it('temporarily hides bottom sheet ONLY on mobile when a restaurant is selected (Task 002.2.1-A)', () => {
+    expect(shouldTemporarilyHideBottomSheet({ isDesktop: false, hasSelection: true })).toBe(true);
+    expect(shouldTemporarilyHideBottomSheet({ isDesktop: false, hasSelection: false })).toBe(false);
+    expect(shouldTemporarilyHideBottomSheet({ isDesktop: true, hasSelection: true })).toBe(false);
+    expect(shouldTemporarilyHideBottomSheet({ isDesktop: true, hasSelection: false })).toBe(false);
+
+    expect(getSheetHiddenTranslateY(containerHeight)).toBeGreaterThan(containerHeight);
+    expect(getSheetHiddenTranslateY(200)).toBeGreaterThan(320);
+  });
+
+  it('computes mobile map bottom inset above QuickPreviewCard when sheet is hidden and above sheet otherwise', () => {
+    expect(
+      computeMobileMapBottomInset({
+        isDesktop: true,
+        viewMode: 'split',
+        isSheetTemporarilyHidden: false,
+        containerHeight,
+      }),
+    ).toBe(0);
+
+    // Sheet temporarily hidden -> attribution & camera padding clear the QuickPreviewCard
+    expect(
+      computeMobileMapBottomInset({
+        isDesktop: false,
+        viewMode: 'split',
+        isSheetTemporarilyHidden: true,
+        containerHeight,
+        quickPreviewHeight: 192,
+      }),
+    ).toBe(208);
+
+    // Sheet visible -> matches snap mode visible height
+    expect(
+      computeMobileMapBottomInset({
+        isDesktop: false,
+        viewMode: 'map',
+        isSheetTemporarilyHidden: false,
+        containerHeight,
+      }),
+    ).toBe(56);
+    expect(
+      computeMobileMapBottomInset({
+        isDesktop: false,
+        viewMode: 'split',
+        isSheetTemporarilyHidden: false,
+        containerHeight,
+      }),
+    ).toBe(getSheetVisibleHeight('split', containerHeight));
+    expect(
+      computeMobileMapBottomInset({
+        isDesktop: false,
+        viewMode: 'list',
+        isSheetTemporarilyHidden: false,
+        containerHeight,
+      }),
+    ).toBe(0);
   });
 });

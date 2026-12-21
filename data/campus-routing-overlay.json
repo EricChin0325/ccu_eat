@@ -1,0 +1,134 @@
+{
+  "version": "1.0.0",
+  "verifiedAt": "2026-12-06",
+  "serviceArea": {
+    "bbox": {
+      "west": 120.418,
+      "south": 23.532,
+      "east": 120.502,
+      "north": 23.582
+    },
+    "campusCenter": {
+      "lng": 120.47186,
+      "lat": 23.55852
+    },
+    "maxServiceRadiusMeters": 6500,
+    "description": "涵蓋國立中正大學校區、大吃／中吃／小吃生活圈、豐收村、松山村、民雄車站（前／後站）與周邊道路繞行緩衝區（約 8.6 km × 5.5 km）。"
+  },
+  "campusInteriorPolygon": [
+    [120.4687, 23.5598],
+    [120.4718, 23.55868],
+    [120.4762, 23.5573],
+    [120.4805, 23.5574],
+    [120.4808, 23.5606],
+    [120.4805, 23.5658],
+    [120.4775, 23.568],
+    [120.47, 23.5678],
+    [120.46865, 23.56375],
+    [120.46855, 23.56045],
+    [120.4687, 23.5598]
+  ],
+  "campusZoneNotes": {
+    "walking": "可使用校園人行道、紅磚道、階梯與合法步行出入口；不受汽機車單向道限制。",
+    "ebike": "單一選項涵蓋電動輔助自行車（免掛牌）與微型電動二輪車（須依法掛牌與投保強制險）。依中正校規：入校須辦理通行證（50元/年）並配戴安全帽；校內紅磚道與無障礙坡道禁騎，改以步行牽引速率（4.5 km/h）計算；階梯與禁行路段不予通行，單向道採保守禁止逆向。",
+    "scooter": "依中正大學車輛管理要點與駐警隊規範，機車一律禁止進入校園內部道路，須停放於外圍指定機車停車場（依 X/Y/Z 車證分區）。校內外往返改採「外圍停車場步行轉乘」兩段式計算。"
+  },
+  "motorcycleParkingLots": [
+    {
+      "id": "moto-lot-main-gate",
+      "name": "大門口東側機車停車場",
+      "shortName": "大門口東側",
+      "permitTiers": ["X", "Y"],
+      "permitNote": "開放 X 證與 Y 證停放（來源：中正大學總務處車管業務）",
+      "center": {
+        "lng": 120.47306,
+        "lat": 23.55819
+      },
+      "scooterAccessPoint": {
+        "lng": 120.47346,
+        "lat": 23.55761
+      },
+      "walkAccessPoint": {
+        "lng": 120.47316,
+        "lat": 23.55836
+      },
+      "source": "中正大學總務處車管業務 + OpenStreetMap way 268238168 / 268238170 / 734537173"
+    },
+    {
+      "id": "moto-lot-undergrad-dorm",
+      "name": "學士班宿舍機車停車場",
+      "shortName": "學士班宿舍",
+      "permitTiers": ["X"],
+      "permitNote": "僅限 X 證停放（來源：中正大學總務處車管業務；位於校區西側宿舍旁）",
+      "center": {
+        "lng": 120.46819,
+        "lat": 23.56009
+      },
+      "scooterAccessPoint": {
+        "lng": 120.46764,
+        "lat": 23.56023
+      },
+      "walkAccessPoint": {
+        "lng": 120.46843,
+        "lat": 23.56049
+      },
+      "source": "中正大學總務處車管業務 + OpenStreetMap node 4524904345 / way 1257874756 / way 556614677"
+    },
+    {
+      "id": "moto-lot-sw-gate",
+      "name": "西南側門（近碩博士班宿舍）停車場",
+      "shortName": "西南側門",
+      "permitTiers": ["X", "Y", "Z"],
+      "permitNote": "開放 X、Y、Z 證停放（來源：中正大學總務處車管業務）",
+      "center": {
+        "lng": 120.46895,
+        "lat": 23.56308
+      },
+      "scooterAccessPoint": {
+        "lng": 120.46826,
+        "lat": 23.56305
+      },
+      "walkAccessPoint": {
+        "lng": 120.4687,
+        "lat": 23.56379
+      },
+      "source": "中正大學總務處車管業務 + OpenStreetMap way 293502302 / way 813658397 / node 667595356"
+    },
+    {
+      "id": "moto-lot-east-gate",
+      "name": "東側門（近工學院／學人宿舍）停車場",
+      "shortName": "東側門",
+      "permitTiers": ["X", "Y", "Z"],
+      "permitNote": "開放 X、Y、Z 證停放（來源：中正大學總務處車管業務）",
+      "center": {
+        "lng": 120.48143,
+        "lat": 23.56052
+      },
+      "scooterAccessPoint": {
+        "lng": 120.48226,
+        "lat": 23.56055
+      },
+      "walkAccessPoint": {
+        "lng": 120.48143,
+        "lat": 23.56106
+      },
+      "source": "中正大學總務處車管業務 + OpenStreetMap way 275865400 / way 277801011 / way 1257874761"
+    }
+  ],
+  "modelParameters": {
+    "isCalibratedFieldTiming": false,
+    "disclaimer": "時間估算為依據平均移動速度與轉乘緩衝之模型推估（非即時交通路況，尚未進行大量實地計時校準）。",
+    "walkingKmh": 4.5,
+    "walkingStepsFactor": 0.7,
+    "ebikeOutsideKmh": 20,
+    "ebikeCampusLaneKmh": 15,
+    "ebikeDismountKmh": 4.5,
+    "scooterPrimaryKmh": 35,
+    "scooterTertiaryKmh": 30,
+    "scooterMinorKmh": 22,
+    "scooterParkingPickupSeconds": 60,
+    "scooterParkingDropSeconds": 60,
+    "roughFallbackDetourFactor": 1.25,
+    "maxSnapDistanceMeters": 200
+  }
+}

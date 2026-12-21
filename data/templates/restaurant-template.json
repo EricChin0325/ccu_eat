@@ -1,0 +1,125 @@
+{
+  "id": "ccu-dachi-example",
+  "slug": "example-store-ccu",
+  "isMockData": false,
+  "name": "範例餐廳名稱（範本，請勿直接複製進正式清單）",
+  "aliases": ["選填別名或英文名"],
+  "operatingStatus": "open",
+  "zone": "dachi",
+  "zoneAssignment": {
+    "zoneId": "dachi",
+    "method": "geometry_match",
+    "status": "verified",
+    "overrideReason": null,
+    "verifiedAt": "2026-12-01"
+  },
+  "address": "嘉義縣民雄鄉三興村神農路XX號",
+  "coordinates": {
+    "lng": 120.4718,
+    "lat": 23.5562
+  },
+  "contact": {
+    "phone": "05-272-XXXX",
+    "externalMapUrl": "https://www.google.com/maps/search/?api=1&query=23.5562,120.4718",
+    "officialUrl": null,
+    "orderingUrl": null
+  },
+  "cuisineTypes": ["noodles"],
+  "featureTags": [],
+  "tags": {
+    "cuisines": ["noodles"],
+    "flavors": [],
+    "occasions": ["lunch", "dinner"]
+  },
+  "typicalMealPrice": {
+    "min": 90,
+    "max": 150,
+    "currency": "TWD"
+  },
+  "pricing": {
+    "currency": "TWD",
+    "minItemPrice": 60,
+    "typicalMealRange": {
+      "min": 90,
+      "max": 150,
+      "isEstimated": true,
+      "basis": "現場菜單觀察（主食＋小菜）",
+      "updatedAt": "2026-12-01"
+    },
+    "priceNote": "價格依現場菜單為準"
+  },
+  "hoursSummary": "週二至週日 11:00–14:00、17:00–20:00（週一公休）",
+  "openingHours": {
+    "timezone": "Asia/Taipei",
+    "status": "verified",
+    "regular": {
+      "0": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ],
+      "1": [],
+      "2": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ],
+      "3": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ],
+      "4": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ],
+      "5": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ],
+      "6": [
+        { "open": "11:00", "close": "14:00" },
+        { "open": "17:00", "close": "20:00" }
+      ]
+    },
+    "closedDaysLabel": "週一公休",
+    "specialDates": [],
+    "temporaryClosure": null,
+    "seasonalNote": "寒暑假營業時間可能調整，建議出發前確認",
+    "verifiedAt": "2026-12-01",
+    "sourceNote": "實地菜單與招牌確認"
+  },
+  "signatureDishes": [],
+  "menu": {
+    "items": [],
+    "menuPhotos": [],
+    "lastVerifiedAt": null,
+    "sourceNote": null
+  },
+  "groupDiningSuitable": null,
+  "groupDining": {
+    "status": "unknown",
+    "hint": null,
+    "source": null
+  },
+  "servesLateNight": false,
+  "travelSummary": null,
+  "transport": {
+    "walk": { "accessibility": "unknown", "note": null },
+    "ebike": { "accessibility": "unknown", "note": null },
+    "scooter": { "accessibility": "unknown", "note": null }
+  },
+  "photos": [],
+  "provenance": {
+    "sourceLabel": "實地造訪記錄 + OpenStreetMap",
+    "verificationStatus": "field_verified",
+    "lastVerifiedAt": "2026-12-01",
+    "fetchedAt": "2026-12-01",
+    "sources": [
+      {
+        "label": "實地走訪確認",
+        "url": null,
+        "type": "field_visit",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "conflictNotes": []
+  }
+}

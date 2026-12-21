@@ -28,6 +28,8 @@ function generateSyntheticRestaurants(count: number): Restaurant[] {
       slug: `synth-${i + 1}`,
       isMockData: true,
       name: `[合成壓測] 點位 ${i + 1}`,
+      aliases: [],
+      operatingStatus: 'unverified',
       zone: 'dachi',
       address: null,
       coordinates: {
@@ -43,9 +45,13 @@ function generateSyntheticRestaurants(count: number): Restaurant[] {
       groupDiningSuitable: null,
       servesLateNight: null,
       travelSummary: null,
+      photos: [],
       provenance: {
         sourceLabel: '隔離效能壓力測試合成資料（非真實店家）',
+        verificationStatus: 'unverified',
         lastVerifiedAt: null,
+        sources: [],
+        conflictNotes: [],
       },
     });
   }
@@ -83,6 +89,28 @@ export function PerfHarnessApp() {
           viewportRef.current = next;
         }}
         onSwitchToListMode={() => {}}
+        origin={{
+          kind: 'landmark',
+          landmarkId: 'landmark-ccu-gate',
+          label: '中正大學校門口',
+          coordinates: { lng: 120.47186, lat: 23.55852 },
+        }}
+        travelMode="walking"
+        scooterParkingId="auto_nearest_reference"
+        gpsStatus="idle"
+        gpsMessage={null}
+        isPickingMapOrigin={false}
+        isOutOfServiceArea={false}
+        outOfAreaDismissed={false}
+        onSelectTravelMode={() => {}}
+        onSelectScooterParking={() => {}}
+        onRequestGps={() => {}}
+        onSelectLandmarkOrigin={() => {}}
+        onSetMapPickOriginMode={() => {}}
+        onPickMapOriginCoordinates={() => {}}
+        onConfirmSwitchToGateOrigin={() => {}}
+        onDismissOutOfArea={() => {}}
+        onDismissGpsMessage={() => {}}
       />
     </div>
   );

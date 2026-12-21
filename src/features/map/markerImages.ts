@@ -1,94 +1,39 @@
 import type maplibregl from 'maplibre-gl';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
-import { formatPriceRange } from '@/features/restaurants/data/restaurantRepository';
-import type { Restaurant } from '@/features/restaurants/data/schema';
+import { buildPinSpriteId, parsePinSpriteId } from './markerRules';
 import {
-  buildSharedIconSpriteId,
-  formatMapRestaurantName,
-  parseMarkerSpriteId,
-} from './markerRules';
+  buildTeardropPinGeometry,
+  getPinPalette,
+  PIN_SPRITE_PIXEL_RATIO,
+  type TeardropPinGeometry,
+} from './pinVector';
 
-interface MarkerPalette {
-  fill: string;
-  stroke: string;
-  strokeWidth: number;
-  accentColor: string;
-  titleColor: string;
-  priceColor: string;
-  shadowColor: string;
-}
-
-function getMarkerPalette(theme: ResolvedTheme, selected: boolean): MarkerPalette {
-  if (theme === 'dark') {
-    return selected
-      ? {
-          fill: '#FF6B5E',
-          stroke: '#0D1117',
-          strokeWidth: 3,
-          accentColor: '#111318',
-          titleColor: '#111318',
-          priceColor: 'rgba(17, 19, 24, 0.84)',
-          shadowColor: 'rgba(0, 0, 0, 0.56)',
-        }
-      : {
-          fill: '#161C24',
-          stroke: 'rgba(255, 255, 255, 0.24)',
-          strokeWidth: 2,
-          accentColor: '#FF6B5E',
-          titleColor: '#F3F5F8',
-          priceColor: '#AEB7C5',
-          shadowColor: 'rgba(0, 0, 0, 0.46)',
-        };
-  }
-
-  return selected
-    ? {
-        fill: '#DF473D',
-        stroke: '#FFFFFF',
-        strokeWidth: 3,
-        accentColor: '#FFFFFF',
-        titleColor: '#FFFFFF',
-        priceColor: 'rgba(255, 255, 255, 0.88)',
-        shadowColor: 'rgba(15, 23, 42, 0.32)',
-      }
-    : {
-        fill: '#FFFFFF',
-        stroke: 'rgba(15, 23, 42, 0.16)',
-        strokeWidth: 2,
-        accentColor: '#DF473D',
-        titleColor: '#14171C',
-        priceColor: '#525B68',
-        shadowColor: 'rgba(15, 23, 42, 0.18)',
-      };
-}
-
-function drawRoundedRectPath(
+/**
+ * Traces the single closed C1-continuous 4-segment cubic Bézier teardrop path at the given scale.
+ * Zero circle+triangle splice — smooth uniform curvature from circular head down to geographic tip.
+ */
+function traceTeardropPinPath(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
+  geom: TeardropPinGeometry,
+  scale: number,
 ): void {
-  const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.arcTo(x + w, y, x + w, y + radius, radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
-  ctx.lineTo(x + radius, y + h);
-  ctx.arcTo(x, y + h, x, y + h - radius, radius);
-  ctx.lineTo(x, y + radius);
-  ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.moveTo(geom.start.x * scale, geom.start.y * scale);
+  for (const seg of geom.segments) {
+    ctx.bezierCurveTo(
+      seg.cp1.x * scale,
+      seg.cp1.y * scale,
+      seg.cp2.x * scale,
+      seg.cp2.y * scale,
+      seg.end.x * scale,
+      seg.end.y * scale,
+    );
+  }
   ctx.closePath();
 }
 
-const FONT_STACK =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
-
 /**
- * Draws a crisp minimalist fork & knife glyph centered inside the simplified restaurant circle icon.
+ * Draws a crisp, optically centered minimalist fork & knife glyph inside the teardrop head.
  */
 function drawUtensilsGlyph(
   ctx: CanvasRenderingContext2D,
@@ -96,60 +41,80 @@ function drawUtensilsGlyph(
   cy: number,
   size: number,
   color: string,
+  scale: number,
 ): void {
-  const s = size / 24;
+  const s = (size / 24) * scale;
+  const tineStroke = Math.max(1.05 * scale, 1.45 * s);
+  const handleStroke = Math.max(1.25 * scale, 1.75 * s);
+
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx * scale, cy * scale);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(2, 2.2 * s);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Fork (left)
-  const fx = -4.2 * s;
+  // Fork (left) — separated 3 tines + slightly bolder handle
+  const fx = -4.3 * s;
+  ctx.lineWidth = tineStroke;
   ctx.beginPath();
-  ctx.moveTo(fx - 2 * s, -7 * s);
-  ctx.lineTo(fx - 2 * s, -1.5 * s);
-  ctx.moveTo(fx, -7 * s);
+  ctx.moveTo(fx - 2.4 * s, -6.8 * s);
+  ctx.lineTo(fx - 2.4 * s, -1.5 * s);
+  ctx.moveTo(fx, -6.8 * s);
   ctx.lineTo(fx, -1.5 * s);
-  ctx.moveTo(fx + 2 * s, -7 * s);
-  ctx.lineTo(fx + 2 * s, -1.5 * s);
-  ctx.moveTo(fx - 2 * s, -1.5 * s);
-  ctx.quadraticCurveTo(fx, 1 * s, fx + 2 * s, -1.5 * s);
-  ctx.moveTo(fx, 0.2 * s);
-  ctx.lineTo(fx, 7.2 * s);
+  ctx.moveTo(fx + 2.4 * s, -6.8 * s);
+  ctx.lineTo(fx + 2.4 * s, -1.5 * s);
+  ctx.moveTo(fx - 2.4 * s, -1.5 * s);
+  ctx.quadraticCurveTo(fx, 1.3 * s, fx + 2.4 * s, -1.5 * s);
+  ctx.stroke();
+
+  ctx.lineWidth = handleStroke;
+  ctx.beginPath();
+  ctx.moveTo(fx, 0.1 * s);
+  ctx.lineTo(fx, 7.0 * s);
   ctx.stroke();
 
   // Knife (right)
-  const kx = 4.2 * s;
+  const kx = 4.1 * s;
   ctx.beginPath();
-  ctx.moveTo(kx, -7 * s);
-  ctx.quadraticCurveTo(kx + 3.4 * s, -3.5 * s, kx + 2.4 * s, 1 * s);
-  ctx.lineTo(kx, 1 * s);
+  ctx.moveTo(kx - 0.5 * s, -6.8 * s);
+  ctx.bezierCurveTo(kx + 2.5 * s, -5.1 * s, kx + 2.7 * s, -1.4 * s, kx + 2.0 * s, 1.1 * s);
+  ctx.lineTo(kx - 0.5 * s, 1.1 * s);
   ctx.closePath();
   ctx.fill();
 
+  ctx.lineWidth = handleStroke;
   ctx.beginPath();
-  ctx.moveTo(kx + 0.6 * s, -6.5 * s);
-  ctx.lineTo(kx + 0.6 * s, 7.2 * s);
+  ctx.moveTo(kx + 0.25 * s, -6.0 * s);
+  ctx.lineTo(kx + 0.25 * s, 7.0 * s);
   ctx.stroke();
 
   ctx.restore();
 }
 
 /**
- * Tier 1: Simplified circular restaurant icon (`24px` default, `30px` selected) for zoomed-out / dense states.
+ * Renders the single closed cubic Bézier teardrop pin sprite onto an offscreen Canvas at `@2x` or `@3x`.
+ *
+ * Visual & geometric guarantees:
+ * - Outer white border is stroked BEFORE the coral fill using `2 * borderWidth` + `lineJoin: 'round'`,
+ *   yielding a perfectly uniform, smooth outer contour without eating into the coral interior.
+ * - Selected halo traces the exact same teardrop contour with a vertical alpha fade + Gaussian shadowBlur
+ *   so the glow hugs the teardrop organically, fades cleanly before the tip (zero flat clip edge),
+ *   and locks `icon-anchor: 'bottom'` strictly on `[lng, lat]` across default & selected states.
  */
-function createSimplifiedIconImageData(theme: ResolvedTheme, selected: boolean): ImageData | null {
+export function createTeardropPinImageData(
+  theme: ResolvedTheme,
+  selected: boolean,
+  pixelRatio: number = PIN_SPRITE_PIXEL_RATIO,
+): ImageData | null {
   if (typeof document === 'undefined') return null;
 
-  const scale = 2;
-  const palette = getMarkerPalette(theme, selected);
-  const diameter = (selected ? 30 : 24) * scale;
-  const pad = 7 * scale;
-  const width = diameter + pad * 2;
-  const height = diameter + pad * 2;
+  const scale = pixelRatio;
+  const geom = buildTeardropPinGeometry(theme, selected);
+  const palette = getPinPalette(theme, selected);
+
+  const width = Math.ceil(geom.logicalWidth * scale);
+  const height = Math.ceil(geom.logicalHeight * scale);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -157,239 +122,120 @@ function createSimplifiedIconImageData(theme: ResolvedTheme, selected: boolean):
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const cx = width / 2;
-  const cy = height / 2;
-  const radius = diameter / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
+  // 1. Organic teardrop-contoured selection glow (fades smoothly to 0 alpha near tip — zero hard clip or banding)
+  if (selected) {
+    ctx.save();
+    const haloGrad = ctx.createLinearGradient(
+      0,
+      (geom.headCy - geom.headRadius - 4) * scale,
+      0,
+      (geom.tipOuterY - 0.5) * scale,
+    );
+    const rgb = theme === 'dark' ? '255, 107, 94' : '223, 71, 61';
+    haloGrad.addColorStop(0, `rgba(${rgb}, ${theme === 'dark' ? 0.34 : 0.26})`);
+    haloGrad.addColorStop(0.65, `rgba(${rgb}, ${theme === 'dark' ? 0.24 : 0.18})`);
+    haloGrad.addColorStop(0.92, `rgba(${rgb}, 0.05)`);
+    haloGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+    ctx.shadowColor = palette.selectionHaloInner;
+    ctx.shadowBlur = 4.6 * scale;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    traceTeardropPinPath(ctx, geom, scale);
+    ctx.strokeStyle = haloGrad;
+    ctx.lineWidth = (geom.borderWidth + 4.4) * 2 * scale;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Subtle elliptical ground contact shadow at exact tip anchor
+  ctx.beginPath();
+  ctx.ellipse(
+    geom.cx * scale,
+    (geom.tipOuterY - 0.3) * scale,
+    (selected ? 4.2 : 3.1) * scale,
+    1.25 * scale,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fillStyle = palette.groundShadowColor;
+  ctx.fill();
+
+  // 3. Uniform smooth outer white border + soft elevation drop shadow
   ctx.save();
   ctx.shadowColor = palette.shadowColor;
-  ctx.shadowBlur = (selected ? 9 : 6) * scale;
+  ctx.shadowBlur = (selected ? 5.2 : 4.0) * scale;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = (selected ? 2.5 : 1.5) * scale;
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = palette.fill;
+  ctx.shadowOffsetY = (selected ? 1.8 : 1.3) * scale;
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.fillStyle = palette.stroke;
   ctx.fill();
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = geom.borderWidth * 2 * scale;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
   ctx.restore();
 
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = palette.strokeWidth;
-  ctx.stroke();
+  // 4. Seamless coral-red brand fill on top of white base (preserves exact uniform outer border)
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.fillStyle = palette.fill;
+  ctx.fill();
 
-  drawUtensilsGlyph(ctx, cx, cy, (selected ? 15 : 12.5) * scale, palette.accentColor);
+  // 5. Subtle upper specular polish clipped cleanly inside teardrop silhouette
+  ctx.save();
+  traceTeardropPinPath(ctx, geom, scale);
+  ctx.clip();
+  const highlightGrad = ctx.createRadialGradient(
+    geom.cx * scale,
+    (geom.headCy - geom.headRadius * 0.55) * scale,
+    geom.headRadius * 0.1 * scale,
+    geom.cx * scale,
+    geom.headCy * scale,
+    geom.headRadius * 1.35 * scale,
+  );
+  highlightGrad.addColorStop(0, palette.fillHighlight);
+  highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = highlightGrad;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+
+  // 6. Optically centered fork & knife utensils glyph
+  drawUtensilsGlyph(ctx, geom.cx, geom.glyphCy, geom.glyphSize, palette.glyphColor, scale);
 
   return ctx.getImageData(0, 0, width, height);
 }
 
 /**
- * Tier 2: Compact single-line restaurant name pill (`27px` tall) for medium zoom (`14.6 <= zoom < 15.4`).
+ * Pre-registers the 2 shared @3x teardrop pin sprites (default + selected) for the active theme.
+ * Total sprites across the entire app = 4 (O(1) startup regardless of restaurant count).
  */
-function createCompactNameImageData(
-  restaurant: Restaurant,
-  theme: ResolvedTheme,
-  selected: boolean,
-): ImageData | null {
-  if (typeof document === 'undefined') return null;
-
-  const scale = 2;
-  const palette = getMarkerPalette(theme, selected);
-  const label = formatMapRestaurantName(restaurant.name, 10);
-  const fontSize = (selected ? 12 : 11.5) * scale;
-  const font = `700 ${fontSize}px ${FONT_STACK}`;
-
-  const canvas = document.createElement('canvas');
-  const measureCtx = canvas.getContext('2d');
-  if (!measureCtx) return null;
-
-  measureCtx.font = font;
-  const textWidth = Math.ceil(measureCtx.measureText(label).width);
-
-  const shadowPadX = 6 * scale;
-  const shadowPadTop = 4 * scale;
-  const shadowPadBottom = 7 * scale;
-  const padLeft = 9 * scale;
-  const dotRadius = 3 * scale;
-  const dotGap = 5.5 * scale;
-  const padRight = 9.5 * scale;
-  const pillH = (selected ? 29 : 27) * scale;
-  const pillW = Math.max(54 * scale, padLeft + dotRadius * 2 + dotGap + textWidth + padRight);
-
-  canvas.width = Math.ceil(pillW + shadowPadX * 2);
-  canvas.height = Math.ceil(pillH + shadowPadTop + shadowPadBottom);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  const x = shadowPadX;
-  const y = shadowPadTop;
-  const centerY = y + pillH / 2;
-
-  ctx.save();
-  ctx.shadowColor = palette.shadowColor;
-  ctx.shadowBlur = (selected ? 10 : 6.5) * scale;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = (selected ? 3 : 2) * scale;
-  drawRoundedRectPath(ctx, x, y, pillW, pillH, pillH / 2);
-  ctx.fillStyle = palette.fill;
-  ctx.fill();
-  ctx.restore();
-
-  drawRoundedRectPath(ctx, x, y, pillW, pillH, pillH / 2);
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = palette.strokeWidth;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(x + padLeft + dotRadius, centerY, dotRadius, 0, Math.PI * 2);
-  ctx.fillStyle = palette.accentColor;
-  ctx.fill();
-
-  ctx.font = font;
-  ctx.fillStyle = palette.titleColor;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(label, x + padLeft + dotRadius * 2 + dotGap, centerY + 1);
-
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-/**
- * Tier 3: Detailed two-line Apple x Airbnb card marker (`zoom >= 15.4` & active selected state):
- * Line 1 = Restaurant Name (primary bold)
- * Line 2 = Price Range (secondary compact)
- */
-function createDetailedMarkerImageData(
-  restaurant: Restaurant,
-  theme: ResolvedTheme,
-  selected: boolean,
-): ImageData | null {
-  if (typeof document === 'undefined') return null;
-
-  const scale = 2;
-  const palette = getMarkerPalette(theme, selected);
-  const nameLabel = formatMapRestaurantName(restaurant.name, 14);
-  const priceLabel = formatPriceRange(restaurant.typicalMealPrice);
-
-  const titleFont = `700 ${(selected ? 12.5 : 12) * scale}px ${FONT_STACK}`;
-  const priceFont = `600 ${(selected ? 10.5 : 10) * scale}px ${FONT_STACK}`;
-
-  const canvas = document.createElement('canvas');
-  const measureCtx = canvas.getContext('2d');
-  if (!measureCtx) return null;
-
-  measureCtx.font = titleFont;
-  const titleW = Math.ceil(measureCtx.measureText(nameLabel).width);
-  measureCtx.font = priceFont;
-  const priceW = Math.ceil(measureCtx.measureText(priceLabel).width);
-
-  const shadowPadX = 7 * scale;
-  const shadowPadTop = 4 * scale;
-  const shadowPadBottom = 8 * scale;
-
-  const padLeft = 9 * scale;
-  const dotRadius = 3 * scale;
-  const dotGap = 6 * scale;
-  const padRight = 10 * scale;
-  const textBlockW = Math.max(titleW, priceW);
-  const cardW = Math.max(66 * scale, padLeft + dotRadius * 2 + dotGap + textBlockW + padRight);
-  const cardH = (selected ? 43 : 41) * scale;
-  const radius = 12 * scale;
-
-  canvas.width = Math.ceil(cardW + shadowPadX * 2);
-  canvas.height = Math.ceil(cardH + shadowPadTop + shadowPadBottom);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  const x = shadowPadX;
-  const y = shadowPadTop;
-  const textX = x + padLeft + dotRadius * 2 + dotGap;
-  const line1Y = y + cardH * 0.34;
-  const line2Y = y + cardH * 0.72;
-
-  ctx.save();
-  ctx.shadowColor = palette.shadowColor;
-  ctx.shadowBlur = (selected ? 11 : 7) * scale;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = (selected ? 3 : 2) * scale;
-  drawRoundedRectPath(ctx, x, y, cardW, cardH, radius);
-  ctx.fillStyle = palette.fill;
-  ctx.fill();
-  ctx.restore();
-
-  drawRoundedRectPath(ctx, x, y, cardW, cardH, radius);
-  ctx.strokeStyle = palette.stroke;
-  ctx.lineWidth = palette.strokeWidth;
-  ctx.stroke();
-
-  // Accent circular dot aligned cleanly with primary restaurant name
-  ctx.beginPath();
-  ctx.arc(x + padLeft + dotRadius, line1Y, dotRadius, 0, Math.PI * 2);
-  ctx.fillStyle = palette.accentColor;
-  ctx.fill();
-
-  // Line 1: Restaurant name (primary)
-  ctx.font = titleFont;
-  ctx.fillStyle = palette.titleColor;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(nameLabel, textX, line1Y + 0.5);
-
-  // Line 2: Price range (secondary smaller)
-  ctx.font = priceFont;
-  ctx.fillStyle = palette.priceColor;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(priceLabel, textX, line2Y + 0.5);
-
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-/**
- * Pre-registers the 2 shared simplified circular restaurant icons (default + selected) for the active theme.
- */
-export function ensureSharedIconSprites(map: maplibregl.Map, theme: ResolvedTheme): void {
+export function ensureSharedPinSprites(map: maplibregl.Map, theme: ResolvedTheme): void {
   for (const selected of [false, true] as const) {
-    const iconId = buildSharedIconSpriteId(theme, selected);
-    if (map.hasImage(iconId)) continue;
-    const imgData = createSimplifiedIconImageData(theme, selected);
+    const pinId = buildPinSpriteId(theme, selected);
+    if (map.hasImage(pinId)) continue;
+    const imgData = createTeardropPinImageData(theme, selected, PIN_SPRITE_PIXEL_RATIO);
     if (imgData) {
-      map.addImage(iconId, imgData, { pixelRatio: 2 });
+      map.addImage(pinId, imgData, { pixelRatio: PIN_SPRITE_PIXEL_RATIO });
     }
   }
 }
 
 /**
- * Lazily generates and caches any missing marker sprite requested by MapLibre's `styleimagemissing` event.
- * Keeps startup O(1) even with 100+ restaurants by only rasterizing visible viewport sprites on demand.
+ * Fallback handler for MapLibre's `styleimagemissing` event if a theme pin sprite is ever requested lazily.
  */
-export function registerMissingMarkerSprite(
-  map: maplibregl.Map,
-  spriteId: string,
-  restaurantsById: ReadonlyMap<string, Restaurant>,
-): void {
+export function registerMissingPinSprite(map: maplibregl.Map, spriteId: string): void {
   if (map.hasImage(spriteId)) return;
-  const parsed = parseMarkerSpriteId(spriteId);
+  const parsed = parsePinSpriteId(spriteId);
   if (!parsed) return;
-
-  if (parsed.tier === 'icon') {
-    const imgData = createSimplifiedIconImageData(parsed.theme, parsed.selected);
-    if (imgData) {
-      map.addImage(spriteId, imgData, { pixelRatio: 2 });
-    }
-    return;
-  }
-
-  if (!parsed.restaurantId) return;
-  const restaurant = restaurantsById.get(parsed.restaurantId);
-  if (!restaurant) return;
-
-  const imgData =
-    parsed.tier === 'detailed'
-      ? createDetailedMarkerImageData(restaurant, parsed.theme, parsed.selected)
-      : createCompactNameImageData(restaurant, parsed.theme, parsed.selected);
-
+  const imgData = createTeardropPinImageData(parsed.theme, parsed.selected, PIN_SPRITE_PIXEL_RATIO);
   if (imgData) {
-    map.addImage(spriteId, imgData, { pixelRatio: 2 });
+    map.addImage(spriteId, imgData, { pixelRatio: PIN_SPRITE_PIXEL_RATIO });
   }
 }

@@ -115,3 +115,43 @@ describe('MapErrorTracker', () => {
     expect(styleFail.reason).toBe('style_load_failed');
   });
 });
+
+describe('computeRestaurantFocusCamera', () => {
+  it('zooms overview camera smoothly to street-readable 16.5 while never zooming out closer views', async () => {
+    const { computeRestaurantFocusCamera, FOCUS_MIN_ZOOM, FOCUS_DURATION_MS } =
+      await import('./focusCamera');
+
+    const overviewPlan = computeRestaurantFocusCamera({
+      currentZoom: 14.6,
+      isDesktop: false,
+      mapHeightPx: 550,
+      bottomInsetPx: 264,
+      reducedMotion: false,
+    });
+    expect(overviewPlan.zoom).toBe(FOCUS_MIN_ZOOM);
+    expect(overviewPlan.duration).toBe(FOCUS_DURATION_MS);
+    expect(overviewPlan.padding.bottom).toBeGreaterThanOrEqual(240);
+    expect(overviewPlan.padding.top).toBeGreaterThanOrEqual(48);
+
+    const alreadyZoomedPlan = computeRestaurantFocusCamera({
+      currentZoom: 17.3,
+      isDesktop: true,
+      mapHeightPx: 747,
+      bottomInsetPx: 0,
+      reducedMotion: false,
+    });
+    // Preserves higher user zoom instead of zooming back out
+    expect(alreadyZoomedPlan.zoom).toBe(17.3);
+    // Accounts for bottom desktop QuickPreviewCard clearance
+    expect(alreadyZoomedPlan.padding.bottom).toBe(250);
+
+    const reducedPlan = computeRestaurantFocusCamera({
+      currentZoom: 14.6,
+      isDesktop: false,
+      mapHeightPx: 550,
+      bottomInsetPx: 250,
+      reducedMotion: true,
+    });
+    expect(reducedPlan.duration).toBe(0);
+  });
+});

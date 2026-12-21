@@ -1,15 +1,5 @@
 [
   {
-    "id": "landmark-ccu-campus",
-    "name": "國立中正大學",
-    "category": "campus",
-    "coordinates": {
-      "lng": 120.47512,
-      "lat": 23.56295
-    },
-    "note": "來源：OpenStreetMap college/university 節點"
-  },
-  {
     "id": "landmark-ccu-gate",
     "name": "中正大學校門口",
     "category": "campus_gate",
@@ -18,6 +8,80 @@
       "lat": 23.55852
     },
     "isDefaultOrigin": true,
-    "note": "來源：OpenStreetMap 中正大道與大學路一段／神農路交叉口"
+    "isOriginOption": true,
+    "isInsideCampus": false,
+    "note": "來源：OpenStreetMap node 667595315（中正大道與大學路一段／神農路交叉口，校門入口）"
+  },
+  {
+    "id": "landmark-ccu-campus",
+    "name": "國立中正大學",
+    "category": "campus",
+    "coordinates": {
+      "lng": 120.47512,
+      "lat": 23.56295
+    },
+    "isOriginOption": true,
+    "isInsideCampus": true,
+    "note": "來源：OpenStreetMap college/university 節點（近中正大道行政／共同教室行人軸線 node 667361859）"
+  },
+  {
+    "id": "landmark-ccu-library",
+    "name": "圖書資訊大樓（圖書館正門）",
+    "category": "campus",
+    "coordinates": {
+      "lng": 120.47428,
+      "lat": 23.56295
+    },
+    "isOriginOption": true,
+    "isInsideCampus": true,
+    "note": "來源：OpenStreetMap node 667361851（圖書資訊大樓南側步行廣場入口 way 52143618）"
+  },
+  {
+    "id": "landmark-ccu-activity-center",
+    "name": "學生活動中心（正門步道）",
+    "category": "campus",
+    "coordinates": {
+      "lng": 120.47219,
+      "lat": 23.56069
+    },
+    "isOriginOption": true,
+    "isInsideCampus": true,
+    "note": "來源：OpenStreetMap node 13283144788（學生活動中心入口步道 way 1447722608）"
+  },
+  {
+    "id": "landmark-ccu-undergrad-dorm",
+    "name": "學士班宿舍（南側出口）",
+    "category": "dormitory",
+    "coordinates": {
+      "lng": 120.46888,
+      "lat": 23.55982
+    },
+    "isOriginOption": true,
+    "isInsideCampus": true,
+    "note": "來源：OpenStreetMap node 2735868698（近大學部宿舍管理中心南側步道 way 268232240）"
+  },
+  {
+    "id": "landmark-ccu-grad-dorm",
+    "name": "碩博士班宿舍（E棟通道）",
+    "category": "dormitory",
+    "coordinates": {
+      "lng": 120.47101,
+      "lat": 23.56118
+    },
+    "isOriginOption": true,
+    "isInsideCampus": true,
+    "note": "來源：OpenStreetMap node 2735868741（研究生宿舍 E 棟旁人行通道 way 268232250）"
+  },
+  {
+    "id": "landmark-minxiong-station",
+    "name": "民雄車站（前站）",
+    "category": "transit_hub",
+    "coordinates": {
+      "lng": 120.43152,
+      "lat": 23.55549
+    },
+    "isOriginOption": true,
+    "isInsideCampus": false,
+    "note": "來源：OpenStreetMap node 12640062109（民雄車站前站出口，接和平路 way 99540293）"
   }
 ]
