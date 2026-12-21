@@ -38,7 +38,11 @@ function createDefaultSnapshot(): HomeViewSnapshot {
       zoom: CCU_DEFAULT_VIEWPORT.zoom,
     },
     selectedRestaurantId: null,
-    viewMode: 'split',
+    viewMode:
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(max-width: 767px) and (orientation: portrait)').matches
+        ? 'map'
+        : 'split',
     activeZoneId: null,
     listScrollTop: 0,
     searchState: createDefaultSearchState(),

@@ -815,6 +815,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     const handle = page.getByTestId('sheet-drag-handle');
     await handle.focus();
+    await handle.press('ArrowUp'); // portrait starts collapsed, expand to split first
     await handle.press('ArrowUp');
     await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
       'data-sheet-mode',

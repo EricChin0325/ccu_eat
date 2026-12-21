@@ -446,6 +446,11 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
 
       await page.goto('/');
       await expect(page.getByTestId('home-page')).toBeVisible();
+      await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
+        'data-sheet-mode',
+        'map',
+      );
+      await page.getByTestId('sheet-drag-handle').press('ArrowUp');
       // Task 001.2 regression: no top 3-segment tabs on mobile
       await expect(page.getByTestId('view-mode-switcher')).toHaveCount(0);
       await expect(page.getByTestId('mobile-bottom-sheet')).toHaveAttribute(
