@@ -146,6 +146,40 @@ test('手機實機動畫順序：移動時先顯示 Scheme B 圓點、抵達後�
     )
     .toBeGreaterThan(0.5);
 
+  // Start per-frame monitor across lock -> handoff -> QuickPreview to verify zero black fallback flash
+  // and zero MobileBottomSheet bounce-up / bounce-down flash.
+  await page.evaluate(() => {
+    const win = window as unknown as {
+      __handoffAudit?: { fallbackFlashes: number; sheetFlashes: number; stop: () => void };
+    };
+    let active = true;
+    const audit = {
+      fallbackFlashes: 0,
+      sheetFlashes: 0,
+      stop: () => {
+        active = false;
+      },
+    };
+    win.__handoffAudit = audit;
+    const check = () => {
+      if (!active) return;
+      const fallback = document.querySelector<HTMLElement>('.radar-fallback');
+      if (fallback && getComputedStyle(fallback).display !== 'none') {
+        audit.fallbackFlashes += 1;
+      }
+      const sheet = document.querySelector<HTMLElement>('[data-testid="mobile-bottom-sheet"]');
+      if (sheet) {
+        const rect = sheet.getBoundingClientRect();
+        const opacity = Number(getComputedStyle(sheet).opacity);
+        if (opacity > 0.05 && rect.top < window.innerHeight - 4) {
+          audit.sheetFlashes += 1;
+        }
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+
   // 3. Scan finishes into normal map UI + native QuickPreviewCard with 再抽一間
   await expect(dlg).toHaveCount(0, { timeout: 15000 });
   await expect(page.locator('[data-radar-map]')).toHaveCount(0);
@@ -155,8 +189,20 @@ test('手機實機動畫順序：移動時先顯示 Scheme B 圓點、抵達後�
   await expect(page.getByTestId('search-input')).toBeVisible();
   await expect(page.getByTestId('what-to-eat-toggle')).toBeVisible();
 
-  // Wait briefly for mobile QuickPreview enter transition to settle, then drag map slightly
+  // Wait briefly for mobile QuickPreview enter transition to settle, then verify zero flashes occurred
   await page.waitForTimeout(350);
+  const handoffAudit = await page.evaluate(() => {
+    const win = window as unknown as {
+      __handoffAudit?: { fallbackFlashes: number; sheetFlashes: number; stop: () => void };
+    };
+    win.__handoffAudit?.stop();
+    return {
+      fallbackFlashes: win.__handoffAudit?.fallbackFlashes ?? -1,
+      sheetFlashes: win.__handoffAudit?.sheetFlashes ?? -1,
+    };
+  });
+  expect(handoffAudit.fallbackFlashes).toBe(0);
+  expect(handoffAudit.sheetFlashes).toBe(0);
   await page.mouse.move(195, 220);
   await page.mouse.down();
   await page.mouse.move(140, 260, { steps: 6 });

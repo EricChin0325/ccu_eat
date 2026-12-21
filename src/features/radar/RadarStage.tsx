@@ -144,7 +144,6 @@ function borrowMap(map: CampusMap, stage: HTMLElement): MapLease | undefined {
       delete pane.dataset.radarMap;
       pane.style.removeProperty('--radar-right');
       pane.style.removeProperty('--radar-bottom');
-      delete stage.dataset.live;
       visibility(false);
       map.resize();
       // Remove data-radar BEFORE final jumpTo so CampusMap's moveend listener syncs viewportRef & labels
@@ -168,6 +167,7 @@ function borrowMap(map: CampusMap, stage: HTMLElement): MapLease | undefined {
       } else {
         map.jumpTo(camera);
       }
+      map.triggerRepaint();
     },
   };
 }
@@ -194,6 +194,7 @@ export function RadarStage({
   const stage = useRef<HTMLDivElement>(null);
   const chrome = useRef<ReturnType<typeof slideHome> | undefined>(undefined);
   const session = useRef<MapLease | undefined>(undefined);
+  const completedCameraRef = useRef<FinalCamera | null>(null);
   const onRevealRef = useRef(onReveal);
   const quickPreviewHeightRef = useRef(quickPreviewHeight);
   onRevealRef.current = onReveal;
@@ -218,7 +219,12 @@ export function RadarStage({
     const lease = borrowMap(map, stage.current);
     session.current = lease;
     return () => {
-      if (canvas.isConnected) lease?.release({ keepCamera: false });
+      // Atomic handoff: runs inside the exact same synchronous React unmount commit as dialog.close(),
+      // MobileBottomSheet instant-hide, and QuickPreviewCard mount — zero black flash frames.
+      if (canvas.isConnected) {
+        const finalCamera = completedCameraRef.current;
+        lease?.release(finalCamera ? { keepCamera: true, finalCamera } : { keepCamera: false });
+      }
       session.current = undefined;
     };
   }, [mapRef]);
@@ -227,7 +233,7 @@ export function RadarStage({
     const el = stage.current!;
     const lease = session.current;
     if (returning) {
-      chrome.current?.restore();
+      chrome.current?.restore({ keepBottomSheetHidden: false });
       lease?.restore();
       return;
     }
@@ -278,8 +284,7 @@ export function RadarStage({
     // Instant completion for reduced-motion or single-candidate draws
     if (!duration) {
       const timerId = window.setTimeout(() => {
-        const finalCam = computeFinalCamera();
-        lease?.release({ keepCamera: true, finalCamera: finalCam });
+        completedCameraRef.current = computeFinalCamera();
         onRevealRef.current();
       }, 0);
       return () => window.clearTimeout(timerId);
@@ -458,7 +463,7 @@ export function RadarStage({
         const t = Math.min(1, Math.max(0, (time - lockStart) / travel));
         if (t >= 0.25 && !chromeRestored) {
           chromeRestored = true;
-          chrome.current?.restore();
+          chrome.current?.restore({ keepBottomSheetHidden: true });
         }
         if (map) {
           syncDotSize(map.getZoom());
@@ -472,7 +477,7 @@ export function RadarStage({
         }
 
         if (t >= 1) {
-          lease?.release({ keepCamera: true, finalCamera: finalCam ?? computeFinalCamera() });
+          completedCameraRef.current = finalCam ?? computeFinalCamera();
           onRevealRef.current();
           return;
         }

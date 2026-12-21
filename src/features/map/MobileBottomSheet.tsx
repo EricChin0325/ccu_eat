@@ -22,6 +22,8 @@ interface MobileBottomSheetProps {
   hasSelection: boolean;
   /** Temporarily hides the sheet off-screen while QuickPreviewCard is active, preserving `mode` & scrollTop. */
   isTemporarilyHidden?: boolean;
+  /** Skip hide animation when sheet is already off-screen (e.g. direct handoff from radar scan to QuickPreview). */
+  skipHideTransition?: boolean;
   /** Coordinated mobile preview transition lifecycle phase (`closed` / `opening` / `open` / `closing`). */
   previewPhase?: MobilePreviewPhase;
   /** Invoked when the bottom sheet finishes gliding back into view during a `closing` transition. */
@@ -54,6 +56,7 @@ export function MobileBottomSheet({
   isFiltered = false,
   hasSelection,
   isTemporarilyHidden = false,
+  skipHideTransition = false,
   previewPhase = 'closed',
   onRestoreTransitionEnd,
   initialScrollTop = 0,
@@ -290,12 +293,15 @@ export function MobileBottomSheet({
   // Keep list body layout height derived from `mode` even while temporarily hidden so scrollTop never resets to 0
   const layoutTranslateY = isTemporarilyHidden ? offsets[mode] : clampedTranslateY;
   const visibleSheetHeight = Math.max(56, containerHeight - layoutTranslateY);
-  const transitionValue = getBottomSheetTransitionValue({
-    isDragging,
-    isTemporarilyHidden,
-    previewPhase,
-    reducedMotion: prefersReducedMotion,
-  });
+  const transitionValue =
+    skipHideTransition && isTemporarilyHidden
+      ? 'none'
+      : getBottomSheetTransitionValue({
+          isDragging,
+          isTemporarilyHidden,
+          previewPhase,
+          reducedMotion: prefersReducedMotion,
+        });
 
   return (
     <section

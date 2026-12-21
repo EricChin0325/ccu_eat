@@ -283,8 +283,11 @@
 .radar-status svg {
   color: var(--brand-primary);
 }
-.radar-stage[data-lock] .radar-status {
+.radar-stage[data-lock] .radar-status,
+.food-radar:has(.radar-stage[data-lock]) .radar-close {
   opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
 }
 
 .radar-fallback {
@@ -325,7 +328,7 @@
 .food-radar[data-phase='choose']::backdrop,
 .radar-close,
 .radar-status {
-  animation: radar-fade 220ms ease both;
+  animation: radar-fade 220ms ease backwards;
 }
 .food-radar[data-leaving][data-phase='choose'] {
   animation: radar-exit 150ms ease-in both;

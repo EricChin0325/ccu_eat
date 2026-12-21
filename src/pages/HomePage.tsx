@@ -465,10 +465,12 @@ export function HomePage({ theme }: HomePageProps) {
     [dataset.restaurants, mobilePreviewState.renderedRestaurantId],
   );
 
-  const isSheetTemporarilyHidden = shouldTemporarilyHideBottomSheet({
-    isDesktop,
-    hasSelection: Boolean(selectedRestaurant),
-  });
+  const isSheetTemporarilyHidden =
+    shouldTemporarilyHideBottomSheet({
+      isDesktop,
+      hasSelection: Boolean(selectedRestaurant),
+    }) ||
+    (!isDesktop && radarModal?.mode === 'scan');
 
   // Measure live mobile QuickPreviewCard height via offsetHeight (immune to CSS translate3d)
   // so MapLibre attribution & camera padding stay cleanly above the card without jitter.
@@ -872,6 +874,7 @@ export function HomePage({ theme }: HomePageProps) {
             isFiltered={isFiltered}
             hasSelection={Boolean(selectedRestaurant)}
             isTemporarilyHidden={isSheetTemporarilyHidden}
+            skipHideTransition={selectionOrigin === 'radar' || radarModal?.mode === 'scan'}
             previewPhase={mobilePreviewState.phase}
             onRestoreTransitionEnd={handleBottomSheetRestoreTransitionEnd}
             initialScrollTop={initialSnapshot.listScrollTop}
