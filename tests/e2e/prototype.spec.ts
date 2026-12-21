@@ -338,7 +338,7 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     await expect(page.getByTestId('detail-menu-section')).toContainText('泡菜蛋餅');
     await expect(page.getByTestId('detail-menu-section')).not.toContainText('$55');
     await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
-    await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–15:30');
+    await expect(page.getByTestId('detail-opening-hours')).toContainText('06:30–16:00');
     await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
 
     // Task 002.1-C: Official Google Maps Directions + Business Search links (zero raw lat,lng)
@@ -374,11 +374,11 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     }
     await page.emulateMedia({ colorScheme: 'light' });
 
-    // 2. Partial/missing fields real restaurant (麥香堡早午餐)
+    // 2. 麥香堡 has a confirmed phone. 南方快炒 still has no contact details.
     await page.goto('/restaurant/maixiangbao-ccu');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('麥香堡早午餐');
     await expect(page.getByTestId('detail-pricing-card')).toBeVisible();
-    await expect(page.getByTestId('detail-contact-empty')).toBeVisible();
+    await expect(page.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052723486');
     await expect(page.getByTestId('restaurant-detail-page')).not.toContainText('$0');
     const mxbDirectionsHref = await page.getByTestId('detail-directions-link').getAttribute('href');
     expect(mxbDirectionsHref).toMatch(
@@ -389,6 +389,10 @@ test.describe('CCU Eats E2E (Task 001.2 Regression + Task 002 Production Data & 
     if (browserName === 'chromium') {
       await maybeSaveScreenshot(page, 'task002-mobile-375-detail-partial-light.png', true);
     }
+
+    await page.goto('/restaurant/nanfang-ccu');
+    await expect(page.getByTestId('detail-contact-empty')).toBeVisible();
+    await expect(page.getByTestId('detail-phone-link')).toHaveCount(0);
 
     // 3. Direct reload on cross-midnight restaurant (財哥鹹酥雞) + doorplate/contact conflict badges
     await page.goto('/restaurant/caige-fried-chicken');
