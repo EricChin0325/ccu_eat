@@ -343,3 +343,10 @@
   2. **地圖專用簡稱與字重層級（[`mapLabels.ts`](../src/features/map/mapLabels.ts)、[`mapVisualTheme.ts`](../src/features/map/mapVisualTheme.ts)）**：僅於地圖標籤移除分店括號與雙語重複（正式資料、詳情頁與搜尋不變）；一般店名採舒適中性墨色／暖白 `Noto Sans Bold`，價格降權為次要灰 `Noto Sans Regular`（`0.84x`，地圖採 `$min–$max` 精簡格式），品牌珊瑚色保留予圓點與選取高亮。
   3. **四向緊貼排版、地標避讓與選取降噪（[`density.ts`](../src/features/map/density.ts)）**：改採右／左／下／上四向對齊緊貼圓點（取消斜向漂浮），將校園地標、生活圈標籤與底部署名納入障礙避讓，選取餐廳時自動淡退周圍未選取標記以聚焦目標。
 
+### Task 007.3｜隨機抽選動畫銜接與原生快速預覽整合
+
+- **動畫順序與低階裝置防護（[`RadarStage.tsx`](../src/features/radar/RadarStage.tsx)、[`scan.ts`](../src/features/radar/scan.ts)）**：按下「幫我抽一間」後立即投影全部符合條件的餐廳圓點，鏡頭移動縮放至掃描視角期間圓點持續貼合真實街道座標移動，不再出現空白地圖或同時湧現；鏡頭抵達後雷達環與掃描指針才自然淡入並順時針淘汰非中選點；確認結果後雷達淡出，鏡頭平滑聚焦至中選店家並恢復首頁控制列（首抽約 2.64 秒、重抽約 1.94 秒，採階段相對計時避免低效能裝置跳過掃描）。
+- **圓點視覺統一（[`radar.css`](../src/features/radar/radar.css)、[`mapVisualTheme.ts`](../src/features/map/mapVisualTheme.ts)）**：抽選圓點直接沿用方案 B 淺／深色調盤（`#DF473D`/`#FFFFFF` 與 `#FF7466`/`#141A24`、`1.35px` 外框）與依縮放倍率插值之直徑（`7.2px–9.6px`），掃描期間僅保留純圓點與掃過高亮／中選脈衝，不顯示全部店名與價格。
+- **統一結果介面與關閉零跳動（[`QuickPreviewCard.tsx`](../src/features/restaurants/components/QuickPreviewCard.tsx)、[`HomePage.tsx`](../src/pages/HomePage.tsx)、[`CampusMap.tsx`](../src/features/map/CampusMap.tsx)、[`homeViewState.ts`](../src/features/map/homeViewState.ts)）**：移除獨立抽選結果抽屜，結束後直接交接原生探索地圖（含水滴圖釘與周圍餐廳）與共用 `QuickPreviewCard`，僅於抽選結果左下角新增精簡次要按鈕「再抽一間」（單店隱藏、同輪抽完顯示「重新開始」），一般手動點擊不顯示。聚焦目標改以 `computeUnpaddedFocusCenter` 計算無 padding 中心點，且關閉抽選預覽（`×`）時完整保留當下地圖中心與縮放倍率（含使用者手動拖曳／縮放後的視角），不自動飛回抽選前位置或校園全景；僅中途取消掃描（`Esc`／關閉鈕）時才還原掃描前視角。進入詳情頁再返回亦於記憶體層保留當次抽選狀態與重抽能力。
+
+

@@ -23,8 +23,13 @@ import {
   type HomeViewMode,
 } from '@/features/map/bottomSheet';
 import type { MapViewport, SelectionOrigin } from '@/features/map/CampusMap';
-import { getHomeViewSnapshot, updateHomeViewSnapshot } from '@/features/map/homeViewState';
+import {
+  getHomeViewSnapshot,
+  updateHomeViewSnapshot,
+  type ActiveRadarSession,
+} from '@/features/map/homeViewState';
 import { MobileBottomSheet } from '@/features/map/MobileBottomSheet';
+import { candidates, drawOne, poolKey, type Draw } from '@/features/radar/draw';
 import {
   PREVIEW_TRANSITION_FALLBACK_MS,
   createInitialMobilePreviewState,
@@ -134,12 +139,25 @@ export function HomePage({ theme }: HomePageProps) {
   const [preferencesInitialTab, setPreferencesInitialTab] = useState<'settings' | 'favorites'>(
     'settings',
   );
-  const [radarOpen, setRadarOpen] = useState(false);
+  const [radarModal, setRadarModal] = useState<
+    | null
+    | { mode: 'choose'; filters: RestaurantSearchState }
+    | { mode: 'scan'; filters: RestaurantSearchState; draw: Draw }
+  >(null);
+  const [activeRadarSession, setActiveRadarSession] = useState<ActiveRadarSession | null>(
+    () => initialSnapshot.radarSession,
+  );
+  const lastRedrawTapRef = useRef(-Infinity);
   const radarMap = useRef<import('maplibre-gl').Map | null>(null);
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
-  const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
+  const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(() =>
+    initialSnapshot.radarSession &&
+    initialSnapshot.selectedRestaurantId === initialSnapshot.radarSession.winnerId
+      ? 'radar'
+      : null,
+  );
   const [mobilePreviewState, dispatchPreviewTransition] = useReducer(
     reduceMobilePreviewState,
     initialSnapshot.selectedRestaurantId,
@@ -282,8 +300,9 @@ export function HomePage({ theme }: HomePageProps) {
 
   const handleSearchStateChange = useCallback((next: RestaurantSearchState) => {
     const cloned = cloneSearchState(next);
+    setActiveRadarSession(null);
     setSearchStateInternal(cloned);
-    updateHomeViewSnapshot({ searchState: cloned });
+    updateHomeViewSnapshot({ searchState: cloned, radarSession: null });
   }, []);
 
   const handleResetAllFilters = useCallback(() => {
@@ -291,9 +310,10 @@ export function HomePage({ theme }: HomePageProps) {
   }, [handleSearchStateChange]);
 
   const handleApplyRelaxPatch = useCallback((patch: Partial<RestaurantSearchState>) => {
+    setActiveRadarSession(null);
     setSearchStateInternal((prev) => {
       const next = cloneSearchState({ ...prev, ...patch });
-      updateHomeViewSnapshot({ searchState: next });
+      updateHomeViewSnapshot({ searchState: next, radarSession: null });
       return next;
     });
   }, []);
@@ -398,9 +418,13 @@ export function HomePage({ theme }: HomePageProps) {
     handleApplyRelaxPatch({ favoritesOnly: true });
   }, [handleApplyRelaxPatch]);
 
-  // If currently selected restaurant is filtered out, safely clear selection & close QuickPreview
+  const isShowingRadarWinner = Boolean(
+    activeRadarSession && selectedId && activeRadarSession.winnerId === selectedId,
+  );
+
+  // If currently selected restaurant is filtered out (and NOT an independent radar draw winner), safely clear selection
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId || isShowingRadarWinner) return;
     const stillMatches = filteredRestaurants.some((item) => item.id === selectedId);
     if (!stillMatches) {
       setSelectedId(null);
@@ -411,12 +435,27 @@ export function HomePage({ theme }: HomePageProps) {
         reducedMotion: prefersReducedMotion,
       });
     }
-  }, [filteredRestaurants, prefersReducedMotion, selectedId]);
+  }, [filteredRestaurants, isShowingRadarWinner, prefersReducedMotion, selectedId]);
 
-  const selectedRestaurant = useMemo(
-    () => filteredRestaurants.find((item) => item.id === selectedId) ?? null,
-    [filteredRestaurants, selectedId],
-  );
+  const selectedRestaurant = useMemo(() => {
+    if (!selectedId) return null;
+    if (isShowingRadarWinner) {
+      return dataset.restaurants.find((item) => item.id === selectedId) ?? null;
+    }
+    return filteredRestaurants.find((item) => item.id === selectedId) ?? null;
+  }, [dataset.restaurants, filteredRestaurants, isShowingRadarWinner, selectedId]);
+
+  // Ensure an independently drawn radar winner renders its pin on CampusMap even when HomePage filters differ
+  const mapRestaurants = useMemo(() => {
+    if (
+      isShowingRadarWinner &&
+      selectedRestaurant &&
+      !filteredRestaurants.some((item) => item.id === selectedRestaurant.id)
+    ) {
+      return [...filteredRestaurants, selectedRestaurant];
+    }
+    return filteredRestaurants;
+  }, [filteredRestaurants, isShowingRadarWinner, selectedRestaurant]);
 
   // Kept mounted across `opening`, `open`, and `closing` so exit slide-down animation completes cleanly
   const mobileRenderedRestaurant = useMemo(
@@ -454,6 +493,10 @@ export function HomePage({ theme }: HomePageProps) {
 
   const handleSelectRestaurant = useCallback(
     (id: string | null, origin: SelectionOrigin) => {
+      if (origin !== 'radar') {
+        setActiveRadarSession(null);
+        updateHomeViewSnapshot({ radarSession: null });
+      }
       setSelectedId(id);
       setSelectionOrigin(id ? origin : null);
       updateHomeViewSnapshot({ selectedRestaurantId: id });
@@ -495,12 +538,96 @@ export function HomePage({ theme }: HomePageProps) {
   const handleClosePreview = useCallback(() => {
     setSelectedId(null);
     setSelectionOrigin(null);
-    updateHomeViewSnapshot({ selectedRestaurantId: null });
+    setActiveRadarSession(null);
+    updateHomeViewSnapshot({ selectedRestaurantId: null, radarSession: null });
     dispatchPreviewTransition({
       type: 'CLOSE',
       reducedMotion: prefersReducedMotion,
     });
   }, [prefersReducedMotion]);
+
+  const handleOpenRadarChooser = useCallback(() => {
+    setRadarModal({
+      mode: 'choose',
+      filters: cloneSearchState(activeRadarSession ? activeRadarSession.filters : searchState),
+    });
+  }, [activeRadarSession, searchState]);
+
+  const handleRadarComplete = useCallback(
+    ({ draw, filters }: { draw: Draw; filters: RestaurantSearchState }) => {
+      const nextSession: ActiveRadarSession = {
+        winnerId: draw.winner.id,
+        filters: cloneSearchState(filters),
+        round: draw.round,
+        total: draw.total,
+      };
+      setRadarModal(null);
+      setActiveRadarSession(nextSession);
+      setSelectedId(draw.winner.id);
+      setSelectionOrigin('radar');
+      updateHomeViewSnapshot({
+        selectedRestaurantId: draw.winner.id,
+        radarSession: nextSession,
+      });
+      dispatchPreviewTransition({
+        type: 'SELECT',
+        restaurantId: draw.winner.id,
+        reducedMotion: prefersReducedMotion,
+      });
+    },
+    [prefersReducedMotion],
+  );
+
+  const handleRadarRedraw = useCallback(() => {
+    if (!activeRadarSession || radarModal || performance.now() - lastRedrawTapRef.current < 300) {
+      return;
+    }
+    lastRedrawTapRef.current = performance.now();
+    const pool = candidates(
+      dataset.restaurants,
+      activeRadarSession.filters,
+      preferences.favorites,
+      nowTick,
+    );
+    const next = drawOne(pool, activeRadarSession.round);
+    if (!next) {
+      setRadarModal({ mode: 'choose', filters: cloneSearchState(activeRadarSession.filters) });
+      return;
+    }
+    setSelectedId(null);
+    setSelectionOrigin(null);
+    dispatchPreviewTransition({ type: 'CLOSE', reducedMotion: true });
+    setRadarModal({
+      mode: 'scan',
+      filters: cloneSearchState(activeRadarSession.filters),
+      draw: next,
+    });
+  }, [activeRadarSession, dataset.restaurants, nowTick, preferences.favorites, radarModal]);
+
+  const getRedrawProps = useCallback(
+    (restaurantId: string) => {
+      if (!activeRadarSession || activeRadarSession.winnerId !== restaurantId) {
+        return { onRedraw: undefined, redrawLabel: undefined };
+      }
+      const pool = candidates(
+        dataset.restaurants,
+        activeRadarSession.filters,
+        preferences.favorites,
+        nowTick,
+      );
+      if (pool.length <= 1) {
+        return { onRedraw: undefined, redrawLabel: undefined };
+      }
+      const samePool = poolKey(pool) === activeRadarSession.round.key;
+      const exhausted =
+        samePool && activeRadarSession.round.drawn.length >= activeRadarSession.total;
+      return {
+        onRedraw: handleRadarRedraw,
+        redrawLabel: exhausted ? '重新開始' : '再抽一間',
+      };
+    },
+    [activeRadarSession, dataset.restaurants, handleRadarRedraw, nowTick, preferences.favorites],
+  );
 
   const handleMobilePreviewTransitionEnd = useCallback(
     (event: TransitionEvent<HTMLDivElement>) => {
@@ -566,16 +693,26 @@ export function HomePage({ theme }: HomePageProps) {
       data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
       data-filtered-count={String(filteredRestaurants.length)}
     >
-      {radarOpen && (
+      {radarModal && (
         <Suspense fallback={null}>
           <RadarDialog
-            initial={searchState}
+            key={
+              radarModal.mode === 'scan'
+                ? `${radarModal.draw.winner.id}-${radarModal.draw.round.drawn.length}`
+                : 'choose'
+            }
+            initialFilters={radarModal.filters}
+            initialRound={activeRadarSession?.round}
+            autoDraw={radarModal.mode === 'scan' ? radarModal.draw : undefined}
             restaurants={dataset.restaurants}
             favorites={preferences.favorites}
-            estimates={validEstimatesById}
             now={nowTick}
+            theme={theme}
+            isDesktop={isDesktop}
+            quickPreviewHeight={mobilePreviewHeight}
             mapRef={radarMap}
-            onClose={() => setRadarOpen(false)}
+            onComplete={handleRadarComplete}
+            onClose={() => setRadarModal(null)}
           />
         </Suspense>
       )}
@@ -603,7 +740,7 @@ export function HomePage({ theme }: HomePageProps) {
       {/* Mobile: Slim Default-Collapsed Smart Meal Picker directly beneath Search & Quick Filter Bar */}
       {!isDesktop && (
         <WhatToEatPanel
-          onDraw={() => setRadarOpen(true)}
+          onDraw={handleOpenRadarChooser}
           allRestaurants={dataset.restaurants}
           searchState={deferredSearchState}
           preferences={preferences}
@@ -611,7 +748,7 @@ export function HomePage({ theme }: HomePageProps) {
           travelMode={travelSession.travelMode}
           isCalculating={isTravelUpdating}
           now={nowTick}
-          forceClose={isFilterModalOpen || isPreferencesModalOpen}
+          forceClose={isFilterModalOpen || isPreferencesModalOpen || Boolean(radarModal)}
           onSelectRestaurant={handleListSelect}
           onToggleFavorite={toggleFavoriteRestaurant}
           onOpenPreferences={() => handleOpenPreferences('settings')}
@@ -648,7 +785,7 @@ export function HomePage({ theme }: HomePageProps) {
           >
             <LazyCampusMap
               radarMap={radarMap}
-              restaurants={filteredRestaurants}
+              restaurants={mapRestaurants}
               landmarks={landmarks}
               diningZones={diningZones}
               selectedRestaurantId={selectedId}
@@ -706,7 +843,7 @@ export function HomePage({ theme }: HomePageProps) {
 
           {/* Desktop Floating Quick Preview on Map */}
           {isDesktop && selectedRestaurant && viewMode !== 'list' && (
-            <div className="pointer-events-none absolute bottom-8 left-6 z-20 w-[380px]">
+            <div className="pointer-events-none absolute bottom-8 left-6 z-40 w-[380px]">
               <div className="pointer-events-auto">
                 <QuickPreviewCard
                   restaurant={selectedRestaurant}
@@ -716,6 +853,7 @@ export function HomePage({ theme }: HomePageProps) {
                   isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
                   onToggleFavorite={toggleFavoriteRestaurant}
                   onClose={handleClosePreview}
+                  {...getRedrawProps(selectedRestaurant.id)}
                 />
               </div>
             </div>
@@ -792,6 +930,7 @@ export function HomePage({ theme }: HomePageProps) {
                 isFavorite={preferences.favorites.includes(mobileRenderedRestaurant.id)}
                 onToggleFavorite={toggleFavoriteRestaurant}
                 onClose={handleClosePreview}
+                {...getRedrawProps(mobileRenderedRestaurant.id)}
               />
             </div>
           </div>
@@ -811,7 +950,7 @@ export function HomePage({ theme }: HomePageProps) {
           >
             {/* Desktop: Slim Smart Meal Picker directly beneath top-left Search & Filter bar */}
             <WhatToEatPanel
-              onDraw={() => setRadarOpen(true)}
+              onDraw={handleOpenRadarChooser}
               allRestaurants={dataset.restaurants}
               searchState={deferredSearchState}
               preferences={preferences}
@@ -819,7 +958,7 @@ export function HomePage({ theme }: HomePageProps) {
               travelMode={travelSession.travelMode}
               isCalculating={isTravelUpdating}
               now={nowTick}
-              forceClose={isFilterModalOpen || isPreferencesModalOpen}
+              forceClose={isFilterModalOpen || isPreferencesModalOpen || Boolean(radarModal)}
               onSelectRestaurant={handleListSelect}
               onToggleFavorite={toggleFavoriteRestaurant}
               onOpenPreferences={() => handleOpenPreferences('settings')}
@@ -896,6 +1035,7 @@ export function HomePage({ theme }: HomePageProps) {
                     isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
                     onToggleFavorite={toggleFavoriteRestaurant}
                     onClose={handleClosePreview}
+                    {...getRedrawProps(selectedRestaurant.id)}
                   />
                 </div>
               </div>

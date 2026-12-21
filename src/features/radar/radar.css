@@ -29,17 +29,20 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  z-index: 3;
+  z-index: 6;
   width: 38px;
   height: 38px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--surface-subtle);
+  color: var(--text-primary);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
 }
 .radar-chip,
-.radar-primary,
-.radar-again {
+.radar-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -58,8 +61,7 @@
   font-weight: 500;
   font-size: 13px;
 }
-.radar-chip[aria-pressed='true'],
-.radar-again {
+.radar-chip[aria-pressed='true'] {
   background: var(--brand-soft);
   color: var(--brand-primary);
   border-color: var(--brand-primary);
@@ -73,54 +75,48 @@
     background: var(--brand-primary-hover);
   }
   .radar-chip:hover,
-  .radar-again:hover,
   .radar-close:hover {
     box-shadow: inset 0 0 0 1px var(--brand-primary);
   }
 }
-.food-radar[open]:not([data-phase='choose']) {
+
+/* Full-bleed scan overlay over the live MapLibre canvas (no clunky bottom drawer) */
+.food-radar[open][data-phase='scan'] {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) min(332px, 55dvh);
+  grid-template-rows: minmax(0, 1fr);
   width: 100vw;
   height: 100dvh;
   max-height: none;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   overflow: hidden;
 }
-.food-radar:not([data-phase='choose'])::backdrop {
+.food-radar[data-phase='scan']::backdrop {
   background: transparent;
   backdrop-filter: none;
 }
-.food-radar:not([data-phase='choose']) .radar-close {
-  background: var(--surface-elevated);
-  box-shadow: 0 2px 10px #0002;
+.food-radar[data-phase='scan'] .radar-close {
+  background: color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 12px #0002;
   top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
 }
-.radar-card {
-  position: relative;
-  overflow: auto;
-  padding: 18px 20px max(12px, env(safe-area-inset-bottom));
-  background: var(--surface-elevated);
-  box-shadow: 0 -4px 24px #070a1614;
-}
-.radar-card > * {
-  max-width: 500px;
-  margin-inline: auto;
-}
-.radar-card > button {
-  display: block;
-}
+
 .radar-stage {
   isolation: isolate;
   position: relative;
   overflow: hidden;
   min-width: 0;
   background: var(--surface-canvas);
+  --dot-size: 8.4px;
 }
 .radar-stage[data-live] {
   background: transparent;
 }
+
 [data-radar-map][aria-hidden='true'] {
   display: block !important;
   position: absolute !important;
@@ -140,12 +136,15 @@
 [data-radar-map] ~ [data-testid='list-pane'] {
   z-index: 1;
 }
+
 .radar-grid,
-.radar-animation {
+.radar-rings-wrap,
+.radar-points {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+
 .radar-grid {
   background-image:
     linear-gradient(to right, currentColor 1px, transparent 1px),
@@ -153,14 +152,33 @@
   background-size: 32px 32px;
   background-position: center;
   opacity: 0.06;
+  transition: opacity 380ms ease;
 }
+.radar-stage:not([data-live]) .radar-grid {
+  background-color: var(--brand-soft);
+}
+/* Subtle atmospheric dim over live map ONLY during active radar sweep, clearing cleanly on lock */
 .radar-stage[data-live] .radar-grid {
   background: var(--surface-canvas);
-  opacity: 0.56;
-}
-.radar-stage[data-live][data-done='true'] .radar-grid {
   opacity: 0;
 }
+.radar-stage[data-live][data-sweep]:not([data-lock]) .radar-grid {
+  opacity: 0.32;
+}
+
+/* Radar rings & sweep beam: invisible during intro camera flight, gently fade in once settled, fade out on lock */
+.radar-rings-wrap {
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+.radar-stage[data-sweep]:not([data-lock]) .radar-rings-wrap {
+  opacity: 1;
+}
+.radar-stage[data-lock] .radar-rings-wrap {
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
 .radar-rings,
 .radar-sweep {
   position: absolute;
@@ -169,20 +187,30 @@
   border-radius: 50%;
 }
 .radar-rings {
-  width: var(--side);
+  width: var(--side, 320px);
   aspect-ratio: 1;
   border: 1px solid currentColor;
-  color: color-mix(in srgb, var(--brand-primary) 55%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 52%, transparent);
   background: repeating-radial-gradient(
     circle,
-    transparent 0 calc(var(--side) / 6 - 1px),
-    currentColor calc(var(--side) / 6 - 1px) calc(var(--side) / 6)
+    transparent 0 calc(var(--side, 320px) / 6 - 1px),
+    currentColor calc(var(--side, 320px) / 6 - 1px) calc(var(--side, 320px) / 6)
   );
+  transform: scale(1.035);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.25, 1);
 }
+.radar-stage[data-sweep] .radar-rings {
+  transform: scale(1);
+}
+.radar-stage[data-lock] .radar-rings {
+  transform: scale(0.92);
+  transition: transform 240ms ease-out;
+}
+
 .radar-sweep {
   background: conic-gradient(
-    transparent 0 270deg,
-    color-mix(in srgb, var(--brand-primary) 38%, transparent) 359deg,
+    transparent 0 272deg,
+    color-mix(in srgb, var(--brand-primary) 34%, transparent) 358deg,
     var(--brand-primary)
   );
 }
@@ -195,110 +223,82 @@
   bottom: 50%;
   background: var(--brand-primary);
 }
+
+/* Candidate restaurant dots: immediately visible from frame 0 and visually identical to Scheme B map dots */
+.radar-points {
+  opacity: 1;
+}
 .radar-point {
   position: absolute;
   top: 0;
   left: 0;
+  will-change: transform, opacity;
   transition: opacity 180ms ease-out;
 }
-.radar-point::after,
-.radar-target::after {
+.radar-point::after {
   content: '';
   position: absolute;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid white;
+  width: var(--dot-size, 8.4px);
+  height: var(--dot-size, 8.4px);
+  border: 1.35px solid var(--dot-stroke, #ffffff);
   border-radius: 50%;
-  background: var(--brand-primary);
-  box-shadow: 0 1px 4px #3216;
+  background: var(--dot-fill, var(--brand-primary));
+  box-sizing: content-box;
   transform: translate(-50%, -50%);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 180ms ease-out;
 }
-.radar-status,
-.radar-target > span {
+.radar-point[data-passed] {
+  opacity: 0;
+}
+.radar-point[data-passed]::after {
+  animation: radar-pop 180ms ease-out both;
+}
+.radar-stage[data-lock] .radar-point[data-winner='true']::after {
+  animation: radar-pulse 500ms ease-out both;
+}
+
+.radar-status {
   position: absolute;
+  top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  padding: 8px 14px;
-  background: var(--surface-elevated);
-  border-radius: 18px;
+  padding: 7px 14px;
+  background: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   box-shadow: 0 3px 14px #0002;
   white-space: nowrap;
-}
-.radar-status {
-  top: 18px;
   display: flex;
   align-items: center;
   gap: 7px;
+  outline: none;
+  z-index: 4;
+  transition: opacity 200ms ease-out;
 }
 .radar-status svg {
   color: var(--brand-primary);
 }
-.radar-target {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+.radar-stage[data-lock] .radar-status {
+  opacity: 0;
 }
-.radar-target svg {
-  position: absolute;
-  bottom: -3px;
-  left: -22px;
-  filter: drop-shadow(0 3px 4px #0003);
-}
-.radar-target > span {
-  bottom: 45px;
-  max-width: 72vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.radar-target::after {
-  width: 14px;
-  height: 14px;
-  box-shadow: 0 0 0 10px var(--brand-soft);
-}
-.radar-wait {
-  padding-block: 26px;
-  color: var(--text-primary);
-}
-.radar-track {
-  margin-top: 18px;
-  height: 4px;
-  background: var(--surface-subtle);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.radar-track span {
-  display: block;
-  background: var(--brand-primary);
-  height: 100%;
-  transform-origin: left;
-  animation: radar-fill var(--cycle) linear both;
-}
-@keyframes radar-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.radar-stage:not([data-live]) .radar-grid {
-  background-color: var(--brand-soft);
-}
-@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
-  .food-radar[open]:not([data-phase='choose']) {
-    grid-template-rows: 100%;
-    grid-template-columns: minmax(0, 1fr) min(390px, 47vw);
-  }
-  .radar-card {
-    padding: clamp(56px, 25dvh, 300px) 24px 12px;
-  }
 
-  .radar-target > span {
-    max-width: 45vw;
-  }
+.radar-fallback {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
+.radar-stage[data-live] .radar-fallback {
+  display: none;
+}
+
 @media (max-width: 400px) {
   .radar-options {
     padding: 20px 16px;
@@ -307,27 +307,7 @@
     padding: 6px 10px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .food-radar * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-.radar-fallback {
-  position: absolute;
-  bottom: 14px;
-  width: 100%;
-  text-align: center;
-  font-size: 12px;
-}
-.radar-stage[data-live] .radar-fallback {
-  display: none;
-}
 @media (orientation: landscape) and (max-height: 580px) {
-  .radar-card {
-    padding: 54px 14px 8px;
-  }
   .radar-options {
     padding: 16px 20px;
   }
@@ -339,236 +319,21 @@
 .food-radar[data-leaving] {
   pointer-events: none;
 }
-.food-radar[data-phase='choose'][open],
-.radar-card {
-  animation: radar-enter 340ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+.food-radar[data-phase='choose'][open] {
+  animation: radar-enter 280ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 .food-radar[data-phase='choose']::backdrop,
 .radar-close,
 .radar-status {
-  animation: radar-fade 260ms ease both;
+  animation: radar-fade 220ms ease both;
 }
-.food-radar[data-leaving][data-phase='choose'],
-.food-radar[data-leaving] .radar-card {
-  animation: radar-exit 160ms ease-in both;
+.food-radar[data-leaving][data-phase='choose'] {
+  animation: radar-exit 150ms ease-in both;
 }
 .food-radar[data-leaving]::backdrop,
 .food-radar[data-leaving] .radar-stage,
 .food-radar[data-leaving] .radar-close {
-  animation: radar-out 160ms ease-in both;
-}
-.radar-card {
-  --lift: 26px;
-}
-.food-radar[data-phase='scan'] .radar-card {
-  background: var(--surface-elevated);
-  animation: radar-fade 250ms ease both;
-}
-.food-radar[data-phase='scan'] .radar-card > * {
-  animation: radar-waiting var(--cycle) linear both;
-}
-.radar-stage {
-  animation: radar-fade 300ms ease both;
-}
-.radar-grid {
-  transition: opacity 500ms ease;
-}
-.radar-stage[data-live][data-lock] .radar-grid {
-  opacity: 0;
-}
-.radar-animation {
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-.radar-stage[data-sweep][data-done='false'] .radar-animation {
-  opacity: 1;
-}
-.radar-rings {
-  transform: scale(1.04);
-  transition:
-    transform 360ms ease-out,
-    opacity 320ms ease;
-}
-.radar-stage[data-sweep] .radar-rings {
-  transform: scale(1);
-}
-.radar-stage[data-lock] .radar-rings {
-  transition: none;
-  border-color: var(--brand-primary);
-  box-shadow: 0 0 0 3px var(--brand-soft);
-}
-.radar-point[data-passed] {
-  opacity: 0;
-}
-.radar-point[data-passed]::after {
-  animation: radar-pop 0.18s ease-out both;
-}
-.radar-stage[data-lock] .radar-point[data-winner='true']::after {
-  animation: radar-pulse 670ms ease-out both;
-}
-.radar-stage[data-lock] .radar-status {
-  animation: radar-out 200ms ease-in both;
-}
-.radar-target {
-  animation: radar-arrive 400ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
-}
-.radar-burst,
-.radar-burst b {
-  position: absolute;
-  inset: 0;
-}
-.radar-burst b::before {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: -20px;
-  width: 4px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--brand-primary);
-  animation: radar-ribbon 680ms 90ms ease-out both;
-}
-.radar-burst b:nth-child(odd)::before {
-  height: 6px;
-  animation-delay: 165ms;
-}
-@keyframes radar-ribbon {
-  0% {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-68px) rotate(115deg);
-  }
-}
-@keyframes radar-pop {
-  to {
-    scale: 1.55;
-    box-shadow: 0 0 8px var(--brand-primary);
-  }
-}
-@keyframes radar-pulse {
-  40% {
-    box-shadow:
-      0 0 0 14px var(--brand-soft),
-      0 0 10px var(--brand-primary);
-  }
-  to {
-    box-shadow: 0 0 0 6px var(--brand-soft);
-  }
-}
-@keyframes radar-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(0.8);
-  }
-}
-@keyframes radar-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes radar-enter {
-  from {
-    opacity: 0;
-    transform: translateY(var(--lift, 18px)) scale(0.975);
-  }
-}
-@keyframes radar-exit {
-  to {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-}
-@keyframes radar-waiting {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  10%,
-  93% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .food-radar,
-  .food-radar::backdrop,
-  .food-radar *::before,
-  .food-radar *::after {
-    animation: none !important;
-  }
-  .radar-burst {
-    display: none;
-  }
-}
-
-/* Keep the underlying home list covered during the card crossfade. */
-.food-radar:not([data-phase='choose'])::before {
-  content: '';
-  grid-area: 2/1;
-  background: var(--surface-elevated);
-}
-.food-radar:not([data-phase='choose']) .radar-card {
-  grid-area: 2/1;
-}
-@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
-  .food-radar:not([data-phase='choose'])::before,
-  .food-radar:not([data-phase='choose']) .radar-card {
-    grid-area: 1/2;
-  }
-}
-
-@keyframes radar-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.radar-stage[data-lock] .radar-sweep {
-  animation: radar-out 125ms ease-out both;
-}
-.food-radar[data-phase='scan']:not([data-leaving]) .radar-card,
-.food-radar[data-phase='scan']::before {
-  animation: radar-panel-in 340ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
-}
-.food-radar:not([data-phase='choose']) {
-  --panel-offset: 0 100%;
-}
-@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
-  .food-radar:not([data-phase='choose']) {
-    --panel-offset: 100% 0;
-  }
-}
-.food-radar[data-leaving='exit']:not([data-phase='choose']) .radar-card,
-.food-radar[data-leaving='exit']:not([data-phase='choose'])::before {
-  animation: radar-panel-out 340ms cubic-bezier(0.4, 0, 0.6, 1) both;
-}
-@keyframes radar-panel-in {
-  from {
-    translate: var(--panel-offset);
-  }
-}
-@keyframes radar-panel-out {
-  to {
-    translate: var(--panel-offset);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .food-radar:not([data-phase='choose'])::before {
-    animation: none !important;
-  }
+  animation: radar-out 180ms ease-in both;
 }
 
 .food-radar[data-departing] .radar-options {
@@ -583,7 +348,7 @@
   background: var(--surface-elevated);
   box-shadow: 0 16px 60px #070a1626;
   z-index: 5;
-  animation: radar-exit 220ms ease-in both;
+  animation: radar-exit 200ms ease-in both;
 }
 .food-radar[data-departing]::after {
   content: '';
@@ -593,5 +358,63 @@
   backdrop-filter: blur(4px);
   pointer-events: none;
   z-index: 4;
-  animation: radar-out 220ms ease-out both;
+  animation: radar-out 200ms ease-out both;
+}
+
+@keyframes radar-pop {
+  to {
+    transform: translate(-50%, -50%) scale(1.45);
+    box-shadow: 0 0 8px var(--brand-primary);
+  }
+}
+@keyframes radar-pulse {
+  45% {
+    transform: translate(-50%, -50%) scale(1.22);
+    box-shadow:
+      0 0 0 10px var(--brand-soft),
+      0 0 8px var(--brand-primary);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.05);
+    box-shadow: 0 0 0 4px var(--brand-soft);
+  }
+}
+@keyframes radar-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes radar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+}
+@keyframes radar-exit {
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@keyframes radar-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .food-radar,
+  .food-radar::backdrop,
+  .food-radar *,
+  .food-radar *::before,
+  .food-radar *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

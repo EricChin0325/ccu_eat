@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight, Clock, Heart, MapPin, Phone, Route, Tag, X } from 'lucide-react';
+import { ArrowRight, Clock, Heart, MapPin, Phone, RefreshCw, Route, Tag, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
@@ -19,6 +19,8 @@ interface QuickPreviewCardProps {
   isCalculating?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: (id: string) => void;
+  onRedraw?: () => void;
+  redrawLabel?: string;
   onClose: () => void;
 }
 
@@ -29,6 +31,8 @@ export function QuickPreviewCard({
   isCalculating = false,
   isFavorite = false,
   onToggleFavorite,
+  onRedraw,
+  redrawLabel = '再抽一間',
   onClose,
 }: QuickPreviewCardProps) {
   const displayName = getRestaurantDisplayName(restaurant);
@@ -152,7 +156,23 @@ export function QuickPreviewCard({
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-end border-t border-line-subtle pt-3">
+      <div
+        className={cn(
+          'mt-3 flex items-center gap-2 border-t border-line-subtle pt-3',
+          onRedraw ? 'justify-between' : 'justify-end',
+        )}
+      >
+        {onRedraw && (
+          <button
+            type="button"
+            onClick={onRedraw}
+            data-testid="quick-preview-redraw-btn"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-subtle px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-line/50"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-brand" />
+            <span>{redrawLabel}</span>
+          </button>
+        )}
         <Link
           to={`/restaurant/${restaurant.slug}`}
           data-testid="quick-preview-detail-link"

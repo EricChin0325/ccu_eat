@@ -53,7 +53,7 @@ export interface MapViewport {
   zoom: number;
 }
 
-export type SelectionOrigin = 'map' | 'list';
+export type SelectionOrigin = 'map' | 'list' | 'radar';
 
 interface CampusMapProps {
   radarMap?: React.RefObject<maplibregl.Map | null>;
@@ -688,6 +688,7 @@ export function CampusMap({
   const prefersReducedMotion = usePrefersReducedMotion();
   const focusFlightUntilRef = useRef<number>(0);
   const hasActiveFocusPaddingRef = useRef<boolean>(false);
+  const wasRadarSelectionRef = useRef<boolean>(false);
   const lastEasedSelectionKeyRef = useRef<string | null>(null);
 
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
@@ -1183,13 +1184,15 @@ export function CampusMap({
     )
       return;
     appliedBottomInsetRef.current = bottomInsetPx;
+    // Never shift camera when a radar draw hands off or closes (radar uses unpadded center for zero-jump close)
+    if (selectionOrigin === 'radar' || wasRadarSelectionRef.current) return;
     // Never interrupt an active restaurant selection focus flight (e.g., when QuickPreview ResizeObserver settles a few px)
     if (performance.now() < focusFlightUntilRef.current) return;
     map.easeTo({
       padding: { top: 0, right: 0, left: 0, bottom: bottomInsetPx },
       duration: prefersReducedMotion ? 0 : 240,
     });
-  }, [bottomInsetPx, prefersReducedMotion]);
+  }, [bottomInsetPx, prefersReducedMotion, selectionOrigin]);
 
   // Switch light / dark minimalist style while preserving camera & selected state
   const appliedThemeRef = useRef<ResolvedTheme>(theme);
@@ -1268,6 +1271,14 @@ export function CampusMap({
 
     if (!selectedRestaurantId) {
       lastEasedSelectionKeyRef.current = null;
+      if (wasRadarSelectionRef.current) {
+        // Radar result close: preserve exact current center & zoom with ZERO camera animation or padding snap-back
+        wasRadarSelectionRef.current = false;
+        hasActiveFocusPaddingRef.current = false;
+        appliedBottomInsetRef.current = bottomInsetRef.current;
+        focusFlightUntilRef.current = performance.now() + 450;
+        return;
+      }
       if (hasActiveFocusPaddingRef.current) {
         hasActiveFocusPaddingRef.current = false;
         focusFlightUntilRef.current = 0;
@@ -1281,11 +1292,22 @@ export function CampusMap({
       return;
     }
 
+    if (selectionOrigin === 'radar') {
+      // RadarStage already focused cleanly onto the winner's unpadded viewport center
+      wasRadarSelectionRef.current = true;
+      hasActiveFocusPaddingRef.current = false;
+      appliedBottomInsetRef.current = bottomInsetRef.current;
+      focusFlightUntilRef.current = performance.now() + 450;
+      lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:radar`;
+      return;
+    }
+
     if (selectionOrigin !== 'list' && selectionOrigin !== 'map') {
       lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:${selectionOrigin ?? 'none'}`;
       return;
     }
 
+    wasRadarSelectionRef.current = false;
     const selectionKey = `${selectedRestaurantId}:${selectionOrigin}`;
     if (lastEasedSelectionKeyRef.current === selectionKey) return;
 
