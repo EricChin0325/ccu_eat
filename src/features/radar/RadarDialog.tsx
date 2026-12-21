@@ -40,7 +40,7 @@ interface Props {
   isDesktop: boolean;
   quickPreviewHeight: number;
   mapRef: RadarMapRef;
-  onComplete: (result: { draw: Draw; filters: RestaurantSearchState }) => void;
+  onComplete: (result: { draw: Draw; filters: RestaurantSearchState; burst?: DOMRect }) => void;
   onClose: () => void;
 }
 
@@ -105,12 +105,15 @@ export default function RadarDialog({
     }
   }, [draw]);
 
-  const handleReveal = useCallback(() => {
-    if (completedRef.current || !draw) return;
-    completedRef.current = true;
-    busyRef.current = false;
-    onComplete({ draw, filters });
-  }, [draw, filters, onComplete]);
+  const handleReveal = useCallback(
+    (burst?: DOMRect) => {
+      if (completedRef.current || !draw) return;
+      completedRef.current = true;
+      busyRef.current = false;
+      onComplete({ draw, filters, burst });
+    },
+    [draw, filters, onComplete],
+  );
 
   function handleCancel() {
     if (returning || completedRef.current) return;

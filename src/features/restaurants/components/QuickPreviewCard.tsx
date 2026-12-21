@@ -27,6 +27,7 @@ interface QuickPreviewCardProps {
   isCalculating?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: (id: string) => void;
+  onEditRadar?: () => void;
   onRedraw?: () => void;
   redrawLabel?: string;
   onClose: () => void;
@@ -39,6 +40,7 @@ export function QuickPreviewCard({
   isCalculating = false,
   isFavorite = false,
   onToggleFavorite,
+  onEditRadar,
   onRedraw,
   redrawLabel,
   onClose,
@@ -183,8 +185,8 @@ export function QuickPreviewCard({
 
       <div
         className={cn(
-          'mt-3 flex items-center gap-2 border-t border-line-subtle pt-3',
-          onRedraw ? 'justify-between' : 'justify-end',
+          'mt-3 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3',
+          onEditRadar || onRedraw ? 'justify-between' : 'justify-end',
         )}
       >
         {onRedraw && (
@@ -196,6 +198,16 @@ export function QuickPreviewCard({
           >
             <RefreshCw className="h-3.5 w-3.5 text-brand" />
             <span>{effectiveRedrawLabel}</span>
+          </button>
+        )}
+        {onEditRadar && (
+          <button
+            type="button"
+            onClick={onEditRadar}
+            data-testid="quick-preview-edit-radar"
+            className="cursor-pointer rounded-lg py-2 text-xs font-semibold text-ink-secondary hover:text-brand"
+          >
+            {msg.radar.editFiltersBtn}
           </button>
         )}
         <Link

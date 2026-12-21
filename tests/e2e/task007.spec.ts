@@ -69,7 +69,10 @@ test('沿用搜尋、零間與單店、清除不回寫，無 WebGL 可連抽並�
   await expect(preview.locator('h2')).not.toHaveText(firstTitle);
 
   // Reopening chooser preserves active radar filters, and Escape keeps HomePage search untouched
-  const chooserAgain = await enterRadar(page);
+  const edit = page.getByRole('button', { name: '修改抽選條件' });
+  await expect(page.locator('.radar-burst')).toHaveCount(0);
+  await edit.click();
+  const chooserAgain = page.getByRole('dialog', { name: '餐廳雷達' });
   await expect(chooserAgain.getByText('飯類', { exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -88,6 +91,7 @@ test('沿用搜尋、零間與單店、清除不回寫，無 WebGL 可連抽並�
   await expect(preview.locator('h2')).toContainText('鹿初');
   await expect(page.getByTestId('quick-preview-redraw-btn')).toHaveCount(0);
 
+  await expect(edit).toBeVisible();
   await page.getByTestId('quick-preview-detail-link').click();
   await expect(page).toHaveURL(/restaurant\/luchu-brunch/);
   await expect(page.getByTestId('detail-menu-section')).toContainText('戀夏冰淇淋鬆餅');
@@ -231,6 +235,7 @@ test('手機實機動畫順序：移動時先顯示 Scheme B 圓點、抵達後�
   await page.locator('[data-testid^="restaurant-card-"]').first().click();
   await expect(page.getByTestId('quick-preview-card')).toBeVisible();
   await expect(page.getByTestId('quick-preview-redraw-btn')).toHaveCount(0);
+  await expect(page.getByTestId('quick-preview-edit-radar')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -402,11 +407,22 @@ test('掃描圓包住全部點位，順時針淘汰後交接原生快速預覽�
   await expect(remaining).toHaveCount(1);
   await expect(remaining).toHaveAttribute('data-winner', 'true');
 
+  await expect
+    .poll(() =>
+      stage.evaluate((el) => {
+        const ring = el.querySelector<HTMLElement>('.radar-rings')!;
+        return ring.getBoundingClientRect().width / ring.offsetWidth;
+      }),
+    )
+    .toBeLessThan(0.65);
+
   // Handoff to native QuickPreviewCard
   await expect(dlg).toHaveCount(0, { timeout: 10000 });
   const preview = page.getByTestId('quick-preview-card');
   await expect(preview).toBeVisible();
 
+  await expect(page.locator('.radar-burst b')).toHaveCount(12);
+  await expect(page.locator('.radar-burst')).toHaveCount(0);
   // Trigger redraw and verify 57 remaining dots, then cancel cleanly with Escape
   await page.getByTestId('quick-preview-redraw-btn').click();
   const redrawDlg = page.getByRole('dialog', { name: '餐廳雷達' });

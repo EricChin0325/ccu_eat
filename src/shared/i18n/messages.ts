@@ -149,6 +149,7 @@ export interface AppMessages {
     searchTagPrefix: (q: string) => string;
     favoritesOnlyTag: string;
     budgetTag: (amount: number, strict: boolean) => string;
+    editFiltersBtn: string;
     redrawBtn: string;
     restartRoundBtn: string;
   };
@@ -462,6 +463,7 @@ export const MESSAGES: Readonly<Record<ResolvedLocale, AppMessages>> = {
       searchTagPrefix: (q) => `搜尋「${q}」`,
       favoritesOnlyTag: '只看收藏',
       budgetTag: (amount, strict) => `${strict ? '嚴格預算 ' : '預算 '}$${amount}`,
+      editFiltersBtn: '修改抽選條件',
       redrawBtn: '再抽一間',
       restartRoundBtn: '重新開始',
     },
@@ -776,6 +778,7 @@ export const MESSAGES: Readonly<Record<ResolvedLocale, AppMessages>> = {
       searchTagPrefix: (q) => `Search “${q}”`,
       favoritesOnlyTag: 'Saved only',
       budgetTag: (amount, strict) => `${strict ? 'Strict ' : ''}≤ NT$${amount}`,
+      editFiltersBtn: 'Edit filters',
       redrawBtn: 'Spin Again',
       restartRoundBtn: 'Start Over',
     },

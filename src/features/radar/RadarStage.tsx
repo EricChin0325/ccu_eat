@@ -189,7 +189,7 @@ export function RadarStage({
   isDesktop: boolean;
   quickPreviewHeight: number;
   duration: number;
-  onReveal: () => void;
+  onReveal: (burst?: DOMRect) => void;
   returning: boolean;
 }) {
   const msg = useMessages();
@@ -242,6 +242,7 @@ export function RadarStage({
 
     const map = lease?.map;
     const dots = Array.from(el.querySelectorAll<HTMLElement>('.radar-point'));
+    const rings = el.querySelector<HTMLElement>('.radar-rings-wrap')!;
     const sweep = el.querySelector<HTMLElement>('.radar-sweep')!;
     const points = draw.eligible.map(({ coordinates: c }) => [c.lng, c.lat] as [number, number]);
     const world = points.map(worldPoint);
@@ -460,27 +461,30 @@ export function RadarStage({
         }
       }
 
-      // Stage 6: Radar fades out cleanly while camera glides to winner's exact QuickPreview framing
+      // Stage 6: Radar converges on the live projected point while camera glides to winner's exact QuickPreview framing
       if (locked && lockStart !== null) {
         const t = Math.min(1, Math.max(0, (time - lockStart) / travel));
         if (t >= 0.25 && !chromeRestored) {
           chromeRestored = true;
           chrome.current?.restore({ keepBottomSheetHidden: true });
         }
-        if (map) {
-          syncDotSize(map.getZoom());
-          const pos = map.project(target);
-          move(winner, pos.x, pos.y);
-        } else {
-          const eased = cubicEaseOut(t);
-          const posX = winnerStart.x + (settledCenter.x - winnerStart.x) * eased;
-          const posY = winnerStart.y + (settledCenter.y - winnerStart.y) * eased;
-          move(winner, posX, posY);
-        }
+        if (map) syncDotSize(map.getZoom());
+        const follow = cubicEaseOut(Math.min(1, t / 0.7));
+        const pos = map?.project(target) ?? {
+          x: winnerStart.x + (settledCenter.x - winnerStart.x) * cubicEaseOut(t),
+          y: winnerStart.y + (settledCenter.y - winnerStart.y) * cubicEaseOut(t),
+        };
+        move(winner, pos.x, pos.y);
+        const dx = (pos.x - settledCenter.x) * follow;
+        const dy = (pos.y - settledCenter.y) * follow;
+        const scale = 1 - 0.96 * t * (2 - t);
+        rings.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+        // Keep the shrinking outline legible at small scales.
+        rings.style.setProperty('--ring-line', `${1 / scale}px`);
 
         if (t >= 1) {
           completedCameraRef.current = finalCam ?? computeFinalCamera();
-          onRevealRef.current();
+          onRevealRef.current(winner.getBoundingClientRect());
           return;
         }
       }
@@ -514,7 +518,7 @@ export function RadarStage({
       <div className="radar-grid" />
       <span className="radar-fallback">{msg.radar.fallbackCaption}</span>
 
-      {/* Radar rings & beam: hidden during intro flight, fade in once camera arrives, fade out on lock */}
+      {/* Radar rings & beam: hidden during intro flight, fade in once camera arrives, converge on lock */}
       <div key={`rings-${draw.winner.id}`} className="radar-rings-wrap" aria-hidden>
         <div className="radar-rings">
           <div className="radar-sweep" />

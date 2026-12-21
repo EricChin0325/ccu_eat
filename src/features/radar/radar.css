@@ -166,17 +166,17 @@
   opacity: 0.32;
 }
 
-/* Radar rings & sweep beam: invisible during intro camera flight, gently fade in once settled, fade out on lock */
+/* Radar rings & sweep beam: invisible during intro camera flight, gently fade in once settled, follow the winner on lock */
 .radar-rings-wrap {
   opacity: 0;
   transition: opacity 220ms ease-out;
 }
-.radar-stage[data-sweep]:not([data-lock]) .radar-rings-wrap {
+.radar-stage[data-sweep] .radar-rings-wrap {
   opacity: 1;
 }
-.radar-stage[data-lock] .radar-rings-wrap {
+.radar-stage[data-lock] .radar-sweep {
   opacity: 0;
-  transition: opacity 240ms ease-out;
+  transition: opacity 120ms ease-out;
 }
 
 .radar-rings,
@@ -189,7 +189,7 @@
 .radar-rings {
   width: var(--side, 320px);
   aspect-ratio: 1;
-  border: 1px solid currentColor;
+  border: var(--ring-line, 1px) solid currentColor;
   color: color-mix(in srgb, var(--brand-primary) 52%, transparent);
   background: repeating-radial-gradient(
     circle,
@@ -203,8 +203,7 @@
   transform: scale(1);
 }
 .radar-stage[data-lock] .radar-rings {
-  transform: scale(0.92);
-  transition: transform 240ms ease-out;
+  color: var(--brand-primary);
 }
 
 .radar-sweep {
@@ -419,5 +418,53 @@
   .food-radar *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.radar-burst {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  animation: radar-burst-fade 690ms ease-out both;
+}
+.radar-burst b {
+  position: absolute;
+  inset: 0;
+}
+@keyframes radar-burst-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.radar-burst b::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -20px;
+  width: 4px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+  animation: radar-ribbon 600ms 0ms ease-out both;
+}
+.radar-burst b:nth-child(odd)::before {
+  height: 6px;
+  animation-delay: 60ms;
+}
+@keyframes radar-ribbon {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-68px) rotate(115deg);
   }
 }

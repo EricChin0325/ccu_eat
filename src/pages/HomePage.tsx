@@ -148,6 +148,7 @@ export function HomePage({ theme }: HomePageProps) {
   const [preferencesInitialTab, setPreferencesInitialTab] = useState<'settings' | 'favorites'>(
     'settings',
   );
+  const [burst, setBurst] = useState<DOMRect>();
   const [radarModal, setRadarModal] = useState<
     | null
     | { mode: 'choose'; filters: RestaurantSearchState }
@@ -558,6 +559,7 @@ export function HomePage({ theme }: HomePageProps) {
   }, [prefersReducedMotion]);
 
   const handleOpenRadarChooser = useCallback(() => {
+    setBurst(undefined);
     setRadarModal({
       mode: 'choose',
       filters: cloneSearchState(activeRadarSession ? activeRadarSession.filters : searchState),
@@ -565,7 +567,8 @@ export function HomePage({ theme }: HomePageProps) {
   }, [activeRadarSession, searchState]);
 
   const handleRadarComplete = useCallback(
-    ({ draw, filters }: { draw: Draw; filters: RestaurantSearchState }) => {
+    ({ draw, filters, burst }: { draw: Draw; filters: RestaurantSearchState; burst?: DOMRect }) => {
+      setBurst(burst);
       const nextSession: ActiveRadarSession = {
         winnerId: draw.winner.id,
         filters: cloneSearchState(filters),
@@ -593,6 +596,7 @@ export function HomePage({ theme }: HomePageProps) {
     if (!activeRadarSession || radarModal || performance.now() - lastRedrawTapRef.current < 300) {
       return;
     }
+    setBurst(undefined);
     lastRedrawTapRef.current = performance.now();
     const pool = candidates(
       dataset.restaurants,
@@ -627,12 +631,13 @@ export function HomePage({ theme }: HomePageProps) {
         nowTick,
       );
       if (pool.length <= 1) {
-        return { onRedraw: undefined, redrawLabel: undefined };
+        return { onEditRadar: handleOpenRadarChooser };
       }
       const samePool = poolKey(pool) === activeRadarSession.round.key;
       const exhausted =
         samePool && activeRadarSession.round.drawn.length >= activeRadarSession.total;
       return {
+        onEditRadar: handleOpenRadarChooser,
         onRedraw: handleRadarRedraw,
         redrawLabel: exhausted ? msg.radar.restartRoundBtn : msg.radar.redrawBtn,
       };
@@ -640,6 +645,7 @@ export function HomePage({ theme }: HomePageProps) {
     [
       activeRadarSession,
       dataset.restaurants,
+      handleOpenRadarChooser,
       handleRadarRedraw,
       msg.radar.redrawBtn,
       msg.radar.restartRoundBtn,
@@ -712,6 +718,20 @@ export function HomePage({ theme }: HomePageProps) {
       data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
       data-filtered-count={String(filteredRestaurants.length)}
     >
+      {burst && isShowingRadarWinner && !radarModal && (
+        <div
+          aria-hidden
+          className="radar-burst"
+          style={{ left: burst.x, top: burst.y }}
+          onAnimationEnd={(event) => {
+            if (event.currentTarget === event.target) setBurst(undefined);
+          }}
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <b key={i} style={{ transform: `rotate(${30 * i}deg)` }} />
+          ))}
+        </div>
+      )}
       {radarModal && (
         <Suspense fallback={null}>
           <RadarDialog
