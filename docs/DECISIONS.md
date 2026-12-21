@@ -349,4 +349,17 @@
 - **圓點視覺統一（[`radar.css`](../src/features/radar/radar.css)、[`mapVisualTheme.ts`](../src/features/map/mapVisualTheme.ts)）**：抽選圓點直接沿用方案 B 淺／深色調盤（`#DF473D`/`#FFFFFF` 與 `#FF7466`/`#141A24`、`1.35px` 外框）與依縮放倍率插值之直徑（`7.2px–9.6px`），掃描期間僅保留純圓點與掃過高亮／中選脈衝，不顯示全部店名與價格。
 - **統一結果介面與關閉零跳動（[`QuickPreviewCard.tsx`](../src/features/restaurants/components/QuickPreviewCard.tsx)、[`HomePage.tsx`](../src/pages/HomePage.tsx)、[`CampusMap.tsx`](../src/features/map/CampusMap.tsx)、[`homeViewState.ts`](../src/features/map/homeViewState.ts)）**：移除獨立抽選結果抽屜，結束後直接交接原生探索地圖（含水滴圖釘與周圍餐廳）與共用 `QuickPreviewCard`，僅於抽選結果左下角新增精簡次要按鈕「再抽一間」（單店隱藏、同輪抽完顯示「重新開始」），一般手動點擊不顯示。聚焦目標改以 `computeUnpaddedFocusCenter` 計算無 padding 中心點，且關閉抽選預覽（`×`）時完整保留當下地圖中心與縮放倍率（含使用者手動拖曳／縮放後的視角），不自動飛回抽選前位置或校園全景；僅中途取消掃描（`Esc`／關閉鈕）時才還原掃描前視角。進入詳情頁再返回亦於記憶體層保留當次抽選狀態與重抽能力。
 
+---
 
+## 2026-12-21 — 完整英文版介面（`zh-TW` / `en`）與外籍生友善專有名詞策略
+
+### 決策背景
+中正大學有大量外籍學生（英文與東南亞、日韓等非中文語系使用者），需要能在不更動既有正式餐廳資料與 Excel 的前提下，無痛使用中正吃什麼（CCU Eats）探索周邊餐廳、看懂品項與現場招牌，並支援中英文雙語搜尋。
+
+### 核心設計決策
+- **預設跟隨系統／瀏覽器語言（[`language.tsx`](../src/shared/i18n/language.tsx)）**：偵測 `navigator.languages` / `navigator.language`；任何 `zh*` 語系解析為 `zh-TW`，英文與非中文國際語系（如 `en-US`、`vi-VN`、`id-ID`、`ja-JP`、`ko-KR` 等）統一解析為 `en`。首次造訪未主動變更設定時，維持零 LocalStorage 寫入原則；動態同步 `<html lang>`、`data-locale` 與 `document.title`，並監聽 `languagechange` 事件。
+- **切換入口配置於偏好詳細頁中下方（[`PreferencesModal.tsx`](../src/features/preferences/PreferencesModal.tsx)、[`preferencesStorage.ts`](../src/features/preferences/preferencesStorage.ts)）**：於「外觀主題」下方、「隱私與本機儲存說明」上方新增 `顯示語言 / Language` 區塊，提供 `跟隨系統 / System`、`繁體中文`、`English` 三段式即時切換（保留母語自稱確保使用者隨時能切回），並向後相容既有未含 `languageOverride` 欄位的本機偏好資料。
+- **外籍生友善專有名詞與雙語現場對照（[`restaurantLocale.ts`](../src/shared/i18n/restaurantLocale.ts)、[`messages.ts`](../src/shared/i18n/messages.ts)、[`searchEngine.ts`](../src/features/restaurants/domain/searchEngine.ts)）**：
+  - 於獨立語系對應層維護全部 58 間正式餐廳的英文顯示名、地圖短標籤（`mapPrimary`/`mapCompact`）與英文檢索詞（不更動 `data/restaurants.json` 與 Excel）。
+  - 英文模式下於快速預覽與餐廳詳細頁同時顯示英文名稱與 `Chinese Signboard: <原始中文店名>`、民雄英文地址與原中文地址、以及餐點英文譯名搭配原始中文菜名副標，方便外籍生理解餐點內容並於現場對照招牌或指菜單點餐。
+  - 地圖圖層切換語言時直接以 `GeoJSONSource.setData()` 即時更新餐廳、生活圈、地標與起點標籤，不重建 MapLibre 實例亦不重置鏡頭視角。

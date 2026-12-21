@@ -1,8 +1,10 @@
 import { menuPhotoDate } from './menuPhotoDate';
 import { normalizeSearchText } from '../../domain/searchEngine';
 import { BookOpen, Sparkles, ZoomIn } from 'lucide-react';
-
 import { Card } from '@/shared/components/ui/card';
+import { useLocale } from '@/shared/i18n/language';
+import { translateMenuItemName } from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import type { MenuItem, RestaurantMenu, RestaurantPhoto } from '../../data/schema';
 import { isPublicMenuItemPrice } from '../../domain/pricePolicy';
 import { SafeRestaurantImage } from './SafeRestaurantImage';
@@ -14,14 +16,15 @@ interface MenuSectionProps {
   onOpenPhoto: (photo: RestaurantPhoto) => void;
 }
 
-function formatMenuItemOption(opt: MenuItem['options'][number]): string {
+function formatMenuItemOption(opt: MenuItem['options'][number], locale: ResolvedLocale): string {
+  const optLabel = locale === 'en' ? translateMenuItemName(opt.name, locale).primary : opt.name;
   if (opt.optionType === 'spec' && typeof opt.absolutePrice === 'number') {
-    return `${opt.name} $${opt.absolutePrice}`;
+    return `${optLabel} $${opt.absolutePrice}`;
   }
   if (typeof opt.priceDelta === 'number' && opt.priceDelta !== 0) {
-    return `${opt.name} ${opt.priceDelta > 0 ? '+' : '-'}$${Math.abs(opt.priceDelta)}`;
+    return `${optLabel} ${opt.priceDelta > 0 ? '+' : '-'}$${Math.abs(opt.priceDelta)}`;
   }
-  return opt.name;
+  return optLabel;
 }
 
 // Editorial selections reference stable item IDs. They are not popularity
@@ -52,15 +55,22 @@ const highlights = new Set([
   'louisa-coffee-ccu-m2',
   'louisa-coffee-ccu-m35',
 ]);
-function Dish({ item }: { item: MenuItem }) {
+
+function Dish({ item, locale }: { item: MenuItem; locale: ResolvedLocale }) {
   const priced = isPublicMenuItemPrice(item);
+  const { primary, subtitleZh } = translateMenuItemName(item.name, locale);
   return (
     <li className="flex items-start justify-between gap-3 py-3 text-sm">
       <div className="min-w-0">
-        <span className="font-medium text-ink">{item.name}</span>
+        <span className="font-medium text-ink">{primary}</span>
+        {subtitleZh && (
+          <span className="mt-0.5 block text-[11px] text-ink-muted">{subtitleZh}</span>
+        )}
         {priced && item.options.length > 0 && (
           <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-            {item.options.map(formatMenuItemOption).join('、')}
+            {item.options
+              .map((opt) => formatMenuItemOption(opt, locale))
+              .join(locale === 'en' ? ', ' : '、')}
           </p>
         )}
       </div>
@@ -71,7 +81,9 @@ function Dish({ item }: { item: MenuItem }) {
     </li>
   );
 }
+
 export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps) {
+  const locale = useLocale();
   const photos = menu?.menuPhotos.filter((p) => p.licenseStatus !== 'pending_review') ?? [];
   const items = menu?.items ?? [];
   const picks = items.filter(
@@ -98,44 +110,54 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
           )
       ).slice(0, 5);
   const terms = normalizeSearchText(query).split(' ').filter(Boolean);
-  const hits = items.filter(
-    (i) =>
-      !recommended.includes(i) &&
-      isPublicMenuItemPrice(i) &&
-      (i.verificationStatus === 'web_verified' || i.verificationStatus === 'field_verified') &&
-      terms.some((t) => normalizeSearchText(i.name).replace(/\s/g, '').includes(t)),
-  );
+  const hits = items.filter((i) => {
+    if (
+      recommended.includes(i) ||
+      !isPublicMenuItemPrice(i) ||
+      (i.verificationStatus !== 'web_verified' && i.verificationStatus !== 'field_verified')
+    ) {
+      return false;
+    }
+    const zhHay = normalizeSearchText(i.name).replace(/\s/g, '');
+    const enHay = normalizeSearchText(translateMenuItemName(i.name, 'en').primary);
+    return terms.some((t) => zhHay.includes(t) || enHay.includes(t));
+  });
+
+  const isTranscript = photos.some((p) => p.id.endsWith('-transcript'));
+
   return (
     <>
       <Card className="p-5" data-testid="detail-menu-section">
         <h2 className="flex items-center gap-2 font-semibold text-ink">
           <Sparkles size={17} />
-          推薦餐點
+          {locale === 'en' ? 'Popular & Featured Dishes' : '推薦餐點'}
         </h2>
         {recommended.length ? (
           <>
             <ul className="divide-y divide-line-subtle">
               {recommended.map((item) => (
-                <Dish key={item.id} item={item} />
+                <Dish key={item.id} item={item} locale={locale} />
               ))}
             </ul>
-            {menu?.sourceNote && (
+            {menu?.sourceNote && locale !== 'en' && (
               <p className="text-xs leading-relaxed text-ink-secondary">{menu.sourceNote}</p>
             )}
           </>
         ) : (
           <p className="mt-2 text-sm text-ink-secondary" data-testid="detail-menu-empty">
-            推薦餐點待補
+            {locale === 'en' ? 'Menu highlights coming soon' : '推薦餐點待補'}
           </p>
         )}
         {hits.length > 0 && (
           <details open={hits.length <= 5} className="mt-3 border-t border-line-subtle pt-3">
             <summary className="cursor-pointer text-sm font-medium text-ink">
-              其他搜尋命中（{hits.length}）
+              {locale === 'en'
+                ? `Other Matching Dishes (${hits.length})`
+                : `其他搜尋命中（${hits.length}）`}
             </summary>
             <ul>
               {hits.map((item) => (
-                <Dish key={item.id} item={item} />
+                <Dish key={item.id} item={item} locale={locale} />
               ))}
             </ul>
           </details>
@@ -145,9 +167,19 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
         <Card className="p-5" data-testid="full-menu">
           <h2 className="flex items-center gap-2 font-semibold text-ink">
             <BookOpen size={17} />
-            {photos.some((p) => p.id.endsWith('-transcript')) ? '菜單整理版' : '完整菜單'}
+            {locale === 'en'
+              ? isTranscript
+                ? 'Menu Reference'
+                : 'Full Menu Photos'
+              : isTranscript
+                ? '菜單整理版'
+                : '完整菜單'}
           </h2>
-          <p className="my-2 text-xs text-ink-secondary">品項及價格以門市現場為準</p>
+          <p className="my-2 text-xs text-ink-secondary">
+            {locale === 'en'
+              ? 'Items and prices are subject to the in-store menu. Tap a photo to zoom.'
+              : '品項及價格以門市現場為準'}
+          </p>
           {photos.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photos.map((p) => (
@@ -168,7 +200,7 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
                     className="absolute top-2 right-2 rounded-full bg-black/70 p-1 text-white"
                     size={25}
                   />
-                  <span className="mt-1 block">{menuPhotoDate(p)}</span>
+                  <span className="mt-1 block">{menuPhotoDate(p, locale)}</span>
                 </button>
               ))}
             </div>
@@ -180,7 +212,7 @@ export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps
               target="_blank"
               rel="noopener noreferrer"
             >
-              查看門市菜單或點餐頁 ↗
+              {locale === 'en' ? 'View store menu or order online ↗' : '查看門市菜單或點餐頁 ↗'}
             </a>
           )}
         </Card>

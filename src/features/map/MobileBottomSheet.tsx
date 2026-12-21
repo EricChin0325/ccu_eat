@@ -9,6 +9,7 @@ import {
   resolveNextSheetMode,
   type HomeViewMode,
 } from './bottomSheet';
+import { useMessages } from '@/shared/i18n/messages';
 import { getBottomSheetTransitionValue, type MobilePreviewPhase } from './previewTransition';
 
 interface MobileBottomSheetProps {
@@ -63,6 +64,7 @@ export function MobileBottomSheet({
   onScrollTopChange,
   children,
 }: MobileBottomSheetProps) {
+  const msg = useMessages();
   const prefersReducedMotion = usePrefersReducedMotion();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTopRef = useRef<number>(initialScrollTop);
@@ -305,7 +307,7 @@ export function MobileBottomSheet({
 
   return (
     <section
-      aria-label="餐廳清單底部面板"
+      aria-label={msg.sheet.regionAria}
       aria-hidden={isTemporarilyHidden}
       data-testid="mobile-bottom-sheet"
       data-sheet-mode={mode}
@@ -334,10 +336,10 @@ export function MobileBottomSheet({
         tabIndex={isTemporarilyHidden ? -1 : 0}
         aria-label={
           mode === 'map'
-            ? '向上拖曳或點擊展開餐廳清單'
+            ? msg.sheet.tapExpandAria
             : mode === 'split'
-              ? '拖曳或點擊切換全螢幕清單或地圖模式'
-              : '向下拖曳或點擊返回整合模式'
+              ? msg.sheet.tapToggleAria
+              : msg.sheet.tapCollapseAria
         }
         data-testid="sheet-drag-handle"
         onPointerDown={handlePointerDown}
@@ -357,10 +359,10 @@ export function MobileBottomSheet({
             <ChevronUp className="h-3.5 w-3.5 text-ink-muted" />
             <span>
               {streetCount
-                ? `地圖 ${restaurantCount} 間 · 另有 ${streetCount} 間僅外部地圖`
+                ? msg.sheet.streetCombinedSummary(restaurantCount, streetCount)
                 : isFiltered
-                  ? `找到 ${restaurantCount} 間符合條件的餐廳`
-                  : `探索中正周邊 ${restaurantCount} 間餐廳`}
+                  ? msg.sheet.filteredSummary(restaurantCount)
+                  : msg.sheet.exploreSummary(restaurantCount)}
             </span>
           </div>
         )}
@@ -372,14 +374,14 @@ export function MobileBottomSheet({
           >
             <span className="text-xs font-semibold text-ink">
               {streetCount
-                ? `地圖 ${restaurantCount} 間 · 僅外部地圖 ${streetCount} 間`
+                ? msg.sheet.listHeaderStreetCombined(restaurantCount, streetCount)
                 : isFiltered && typeof totalCount === 'number'
-                  ? `篩選結果（${restaurantCount} / ${totalCount}）`
-                  : `中正周邊清單（${restaurantCount}）`}
+                  ? msg.sheet.listHeaderFiltered(restaurantCount, totalCount)
+                  : msg.sheet.listHeaderAll(restaurantCount)}
             </span>
             <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-ink-muted">
               <ChevronDown className="h-3.5 w-3.5" />
-              <span>下滑回地圖</span>
+              <span>{msg.sheet.swipeBackMap}</span>
             </span>
           </div>
         )}

@@ -1,6 +1,13 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Clock3, Radar, X } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  getLocalizedCoreTagLabel,
+  getLocalizedCuisineParentLabel,
+  getLocalizedCuisineSubcategoryLabel,
+} from '@/shared/i18n/restaurantLocale';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
 import type { Restaurant } from '../restaurants/data/schema';
 import {
@@ -51,6 +58,8 @@ export default function RadarDialog({
   onComplete,
   onClose,
 }: Props) {
+  const locale = useLocale();
+  const msg = useMessages();
   const modal = useRef<HTMLDialogElement>(null);
   const reduced = usePrefersReducedMotion();
   const [filters, setFilters] = useState(() => cloneSearchState(initialFilters));
@@ -144,30 +153,40 @@ export default function RadarDialog({
     ...(filters.query.trim()
       ? [
           {
-            text: '搜尋「' + filters.query + '」',
+            text: msg.radar.searchTagPrefix(filters.query),
             remove: () => updateFilters({ ...filters, query: '' }),
           },
         ]
       : []),
     ...(filters.favoritesOnly
-      ? [{ text: '只看收藏', remove: () => updateFilters({ ...filters, favoritesOnly: false }) }]
+      ? [
+          {
+            text: msg.radar.favoritesOnlyTag,
+            remove: () => updateFilters({ ...filters, favoritesOnly: false }),
+          },
+        ]
       : []),
     ...(filters.maxBudget !== null
       ? [
           {
-            text: (filters.strictBudget ? '嚴格預算 ' : '預算 ') + '$' + filters.maxBudget,
+            text: msg.radar.budgetTag(filters.maxBudget, Boolean(filters.strictBudget)),
             remove: () => updateFilters({ ...filters, maxBudget: null, strictBudget: false }),
           },
         ]
       : []),
     ...filters.selectedCuisineSubcategories.map((id) => ({
-      text: CUISINE_SUBCATEGORY_DICTIONARY[id],
+      text: getLocalizedCuisineSubcategoryLabel(id, CUISINE_SUBCATEGORY_DICTIONARY[id], locale),
       remove: () => updateFilters(toggleCuisineSubcategoryInState(filters, id)),
     })),
-    ...filters.selectedCoreTags.map((id) => ({
-      text: CORE_NON_CUISINE_TAGS.find((t) => t.category + ':' + t.tagId === id)?.label ?? id,
-      remove: () => updateFilters(toggleCoreTagInState(filters, id)),
-    })),
+    ...filters.selectedCoreTags.map((id) => {
+      const found = CORE_NON_CUISINE_TAGS.find((t) => t.category + ':' + t.tagId === id);
+      return {
+        text: found
+          ? getLocalizedCoreTagLabel(found.category, found.tagId, found.label, locale)
+          : id,
+        remove: () => updateFilters(toggleCoreTagInState(filters, id)),
+      };
+    }),
   ];
 
   return (
@@ -178,12 +197,12 @@ export default function RadarDialog({
         handleCancel();
       }}
       onKeyDown={(e) => e.stopPropagation()}
-      aria-label="餐廳雷達"
+      aria-label={msg.radar.dialogAria}
       className="food-radar"
       data-departing={departing || undefined}
       data-phase={!draw ? 'choose' : 'scan'}
     >
-      <button className="radar-close" onClick={handleCancel} aria-label="關閉抽選">
+      <button className="radar-close" onClick={handleCancel} aria-label={msg.radar.closeAria}>
         <X size={19} />
       </button>
 
@@ -197,10 +216,10 @@ export default function RadarDialog({
         >
           <div className="flex items-center gap-2 text-sm font-bold text-brand">
             <Radar size={21} />
-            餐廳雷達
+            {msg.radar.dialogAria}
           </div>
-          <h2 className="mt-4 text-2xl font-bold">今天想吃什麼？</h2>
-          <p className="mt-1 text-sm text-ink-secondary">可複選料理，沒想法就直接抽。</p>
+          <h2 className="mt-4 text-2xl font-bold">{msg.radar.title}</h2>
+          <p className="mt-1 text-sm text-ink-secondary">{msg.radar.subtitle}</p>
           <div className="my-5 flex flex-wrap gap-2">
             {OFFICIAL_CUISINE_PARENTS.map(({ id, label }) => {
               const active = filters.selectedCuisineParents.includes(id);
@@ -212,19 +231,19 @@ export default function RadarDialog({
                   onClick={() => updateFilters(toggleCuisineParentInState(filters, id))}
                 >
                   {active && <Check size={14} />}
-                  {label}
+                  {getLocalizedCuisineParentLabel(id, label, locale)}
                 </button>
               );
             })}
           </div>
           {inherited.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-              沿用條件
+              {locale === 'en' ? 'Active filters' : '沿用條件'}
               {inherited.map(({ text, remove }) => (
                 <button
                   className="radar-chip max-w-full"
                   key={text}
-                  aria-label={'移除' + text}
+                  aria-label={(locale === 'en' ? 'Remove ' : '移除') + text}
                   onClick={remove}
                 >
                   <span className="truncate">{text}</span>
@@ -240,28 +259,36 @@ export default function RadarDialog({
               onClick={() => updateFilters({ ...filters, openNowOnly: !filters.openNowOnly })}
             >
               <Clock3 size={15} />
-              只抽營業中{filters.openNowOnly && <Check size={14} />}
+              {msg.radar.openNowOnly}
+              {filters.openNowOnly && <Check size={14} />}
             </button>
             <button
               className="p-2 text-sm text-ink-secondary"
               onClick={() => updateFilters(createDefaultSearchState())}
             >
-              清除條件
+              {msg.radar.clearConditions}
             </button>
           </div>
           <p aria-live="polite" className="my-4 text-sm text-ink-secondary">
             {pool.length ? (
-              <>
-                <strong className="text-lg text-brand">{pool.length}</strong> 間符合 ·{' '}
-                {filters.openNowOnly ? '依營業時間推算' : '含休息中或時段未知的店家'}
-              </>
+              locale === 'en' ? (
+                <>
+                  <strong className="text-lg text-brand">{pool.length}</strong> matching ·{' '}
+                  {filters.openNowOnly ? 'Estimated open now' : 'Includes closed or TBD hours'}
+                </>
+              ) : (
+                <>
+                  <strong className="text-lg text-brand">{pool.length}</strong> 間符合 ·{' '}
+                  {filters.openNowOnly ? '依營業時間推算' : '含休息中或時段未知的店家'}
+                </>
+              )
             ) : (
-              '沒有符合條件的餐廳，請移除或清除條件。'
+              msg.radar.noMatchesHint
             )}
           </p>
           <button className="radar-primary w-full" disabled={!pool.length} onClick={startDraw}>
             <Radar size={19} />
-            幫我抽一間
+            {msg.radar.drawBtn}
           </button>
         </section>
       )}

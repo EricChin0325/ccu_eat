@@ -24,12 +24,22 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  formatLocalizedAddress,
+  getLocalizedCoreTagLabel,
+  getLocalizedOriginLabel,
+  getLocalizedZoneShortLabel,
+  localizeOpeningEvaluation,
+} from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import { cn } from '@/shared/lib/cn';
 import { toggleFavoriteRestaurant, usePreferences } from '@/features/preferences/preferencesStore';
 import {
   formatDistanceLabel,
   formatDurationLabel,
-  TRAVEL_MODE_LABELS,
+  getLocalizedTravelModeLabel,
 } from '@/features/routing/formatters';
 import { routingClient } from '@/features/routing/routingClient';
 import {
@@ -44,15 +54,17 @@ import {
   getEffectiveMealRange,
   getRestaurantBySlug,
   getRestaurantCuisineLabels,
+  getRestaurantDisplayName,
   loadProductionRestaurants,
 } from '@/features/restaurants/data/restaurantRepository';
 import {
-  CAMPUS_ZONE_LABELS,
   OPERATING_STATUS_LABELS,
   VERIFICATION_STATUS_LABELS,
+  type OperatingStatus,
   type Restaurant,
   type RestaurantPhoto,
   type TransportModeNote,
+  type VerificationStatus,
 } from '@/features/restaurants/data/schema';
 import {
   getFlavorLabel,
@@ -79,15 +91,48 @@ interface RestaurantDetailPageProps {
   now?: Date;
 }
 
-const TRANSPORT_ACCESSIBILITY_LABELS: Record<TransportModeNote['accessibility'], string> = {
+const TRANSPORT_ACCESSIBILITY_LABELS_ZH: Record<TransportModeNote['accessibility'], string> = {
   convenient: '便利',
   moderate: '普通',
   inconvenient: '較不便',
   unknown: '待補完',
 };
 
-function getGroupDiningText(restaurant: Restaurant): string | null {
+const TRANSPORT_ACCESSIBILITY_LABELS_EN: Record<TransportModeNote['accessibility'], string> = {
+  convenient: 'Convenient',
+  moderate: 'Moderate',
+  inconvenient: 'Less convenient',
+  unknown: 'TBD',
+};
+
+const OPERATING_STATUS_LABELS_EN: Record<OperatingStatus, string> = {
+  open: 'Operating',
+  temporarily_closed: 'Temporarily Closed',
+  permanently_closed: 'Permanently Closed',
+  unverified: 'Status TBD',
+};
+
+const VERIFICATION_STATUS_LABELS_EN: Record<VerificationStatus, string> = {
+  field_verified: 'Field Verified',
+  web_verified: 'Web Verified',
+  unverified: 'Unverified',
+  conflict: 'Needs Review',
+};
+
+function getGroupDiningText(restaurant: Restaurant, locale: ResolvedLocale): string | null {
   const status = restaurant.groupDining?.status;
+  if (locale === 'en') {
+    if (status === 'suitable' || restaurant.groupDiningSuitable === true) {
+      return 'Good for group dining';
+    }
+    if (status === 'limited') {
+      return 'Small groups OK (limited seating)';
+    }
+    if (status === 'unsuitable' || restaurant.groupDiningSuitable === false) {
+      return 'Best for solo or small tables';
+    }
+    return null;
+  }
   if (status === 'suitable') return restaurant.groupDining?.hint ?? '適合多人聚餐';
   if (status === 'limited') return restaurant.groupDining?.hint ?? '小團體尚可（座位有限）';
   if (status === 'unsuitable') return restaurant.groupDining?.hint ?? '偏向個人／小桌用餐';
@@ -97,6 +142,8 @@ function getGroupDiningText(restaurant: Restaurant): string | null {
 }
 
 export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDetailPageProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const { slug } = useParams();
   const [activePhoto, setActivePhoto] = useState<RestaurantPhoto | null>(null);
   const [includeOriginInMaps, setIncludeOriginInMaps] = useState(false);
@@ -145,37 +192,47 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
         data-testid="restaurant-not-found"
       >
         <Card className="max-w-md p-6">
-          <h1 className="text-lg font-semibold">找不到這間餐廳</h1>
-          <p className="mt-2 text-sm text-ink-secondary">
-            網址可能已變更，或這間餐廳尚未收錄至中正吃什麼的已查證清單。
-          </p>
+          <h1 className="text-lg font-semibold">{msg.detail.notFoundTitle}</h1>
+          <p className="mt-2 text-sm text-ink-secondary">{msg.detail.notFoundDesc}</p>
           <Link
             to="/"
             data-testid="not-found-home-link"
             className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-medium text-brand-fg transition-colors hover:bg-brand-hover"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>返回首頁地圖</span>
+            <span>{msg.detail.backToMap}</span>
           </Link>
         </Card>
       </div>
     );
   }
 
+  const displayName =
+    locale === 'en' ? getRestaurantDisplayName(restaurant, 'en') : restaurant.name;
+  const showChineseSignboard = locale === 'en' && displayName !== restaurant.name;
   const isFavorited = preferences.favorites.includes(restaurant.id);
-  const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
-  const cuisineLabels = getRestaurantCuisineLabels(restaurant);
-  const flavorLabels = (restaurant.tags?.flavors ?? []).map(getFlavorLabel);
-  const featureLabels = (restaurant.tags?.features ?? []).map(getFeatureLabel);
-  const occasionLabels = (restaurant.tags?.occasions ?? []).map(getOccasionLabel);
+  const zoneLabel = getLocalizedZoneShortLabel(restaurant.zone, locale);
+  const cuisineLabels = getRestaurantCuisineLabels(restaurant, locale);
+  const flavorLabels = (restaurant.tags?.flavors ?? []).map((id) =>
+    getLocalizedCoreTagLabel('flavor', id, getFlavorLabel(id), locale),
+  );
+  const featureLabels = (restaurant.tags?.features ?? []).map((id) =>
+    getLocalizedCoreTagLabel('feature', id, getFeatureLabel(id), locale),
+  );
+  const occasionLabels = (restaurant.tags?.occasions ?? []).map((id) =>
+    getLocalizedCoreTagLabel('occasion', id, getOccasionLabel(id), locale),
+  );
   const mealRange = getEffectiveMealRange(restaurant);
 
-  const openingEvaluation = evaluateOpeningStatus(
-    {
-      operatingStatus: restaurant.operatingStatus,
-      openingHours: restaurant.openingHours,
-    },
-    evaluationTime,
+  const openingEvaluation = localizeOpeningEvaluation(
+    evaluateOpeningStatus(
+      {
+        operatingStatus: restaurant.operatingStatus,
+        openingHours: restaurant.openingHours,
+      },
+      evaluationTime,
+    ),
+    locale,
   );
 
   const freshnessReport = evaluateDataFreshness(restaurant, { now: evaluationTime });
@@ -184,6 +241,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
     travelSession.isCalculating ||
     travelSession.estimatesConditionKey !== travelSession.conditionKey;
   const travelEstimate = isTravelUpdating ? undefined : travelSession.estimatesById[restaurant.id];
+  const localizedOriginLabel = getLocalizedOriginLabel(travelSession.origin, locale);
   const googleMapsPlace = buildGoogleMapsPlaceUrl(restaurant);
   const googleMapsTravelMode =
     travelSession.travelMode === 'walking'
@@ -216,12 +274,40 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
     restaurant.contact.phone || restaurant.contact.officialUrl || restaurant.contact.orderingUrl,
   );
 
-  const groupDiningText = getGroupDiningText(restaurant);
+  const groupDiningText = getGroupDiningText(restaurant, locale);
   const hasAnyTraits =
     featureLabels.length > 0 ||
     occasionLabels.length > 0 ||
     flavorLabels.length > 0 ||
     Boolean(groupDiningText);
+
+  const addressText =
+    formatLocalizedAddress(restaurant.address, locale) ?? msg.detail.addressPending;
+  const transportAccLabels =
+    locale === 'en' ? TRANSPORT_ACCESSIBILITY_LABELS_EN : TRANSPORT_ACCESSIBILITY_LABELS_ZH;
+
+  const localizedBasisBadge = (() => {
+    if (!travelEstimate) return '';
+    if (locale !== 'en') return travelEstimate.basisLabel;
+    switch (travelEstimate.status) {
+      case 'road_network':
+        return travelEstimate.includesDismountSegment ? msg.routing.pushingBadge : '';
+      case 'campus_walk_override':
+        return 'Campus Walk';
+      case 'multimodal_parking':
+        return msg.routing.transferBadge;
+      case 'rough_estimate':
+        return msg.routing.roughBadge;
+      case 'straight_line_only':
+        return msg.routing.straightBadge;
+      case 'prohibited':
+        return msg.routing.prohibitedBadge;
+      case 'unreachable':
+        return msg.routing.unreachableBadge;
+      default:
+        return travelEstimate.basisLabel;
+    }
+  })();
 
   return (
     <div className="pb-safe min-h-dvh bg-canvas text-ink" data-testid="restaurant-detail-page">
@@ -234,16 +320,20 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>返回探索</span>
+            <span>{locale === 'en' ? 'Back to Map' : '返回探索'}</span>
           </Link>
 
           <div className="flex items-center gap-2">
-            {restaurant.isMockData && <Badge variant="warning">測試資料</Badge>}
+            {restaurant.isMockData && <Badge variant="warning">{msg.app.mockBadge}</Badge>}
             <button
               type="button"
               onClick={() => toggleFavoriteRestaurant(restaurant.id)}
               aria-pressed={isFavorited}
-              aria-label={isFavorited ? `取消收藏 ${restaurant.name}` : `收藏 ${restaurant.name}`}
+              aria-label={
+                isFavorited
+                  ? msg.list.favoriteRemoveAria(displayName)
+                  : msg.list.favoriteAddAria(displayName)
+              }
               data-testid="detail-favorite-btn"
               className={cn(
                 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
@@ -253,7 +343,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               )}
             >
               <Heart className={cn('h-3.5 w-3.5', isFavorited && 'fill-current')} />
-              <span>{isFavorited ? '已收藏' : '收藏'}</span>
+              <span>{isFavorited ? msg.detail.favoriteSaved : msg.detail.favoriteAdd}</span>
             </button>
           </div>
         </div>
@@ -262,7 +352,10 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
       <main className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-5 sm:py-6">
         {/* Section A2: Licensed Photo Gallery */}
         {restaurant.photos.length > 0 && (
-          <section aria-label="餐廳照片" data-testid="detail-photo-gallery">
+          <section
+            aria-label={locale === 'en' ? 'Restaurant photos' : '餐廳照片'}
+            data-testid="detail-photo-gallery"
+          >
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {restaurant.photos.map((photo) => (
                 <button
@@ -286,7 +379,11 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               {openingEvaluation.badgeLabel}
             </Badge>
             {restaurant.operatingStatus !== 'open' && (
-              <Badge variant="warning">{OPERATING_STATUS_LABELS[restaurant.operatingStatus]}</Badge>
+              <Badge variant="warning">
+                {locale === 'en'
+                  ? OPERATING_STATUS_LABELS_EN[restaurant.operatingStatus]
+                  : OPERATING_STATUS_LABELS[restaurant.operatingStatus]}
+              </Badge>
             )}
             {cuisineLabels.map((label) => (
               <Badge key={label} variant="outline">
@@ -296,8 +393,14 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
           </div>
 
           <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
-            {restaurant.name}
+            {displayName}
           </h1>
+          {showChineseSignboard && (
+            <p data-testid="detail-chinese-signboard" className="mt-1 text-sm text-ink-secondary">
+              <span className="text-ink-muted">{msg.detail.originalSignboardLabel}: </span>
+              <span className="font-medium text-ink">{restaurant.name}</span>
+            </p>
+          )}
         </Card>
 
         {/* Responsive two-column desktop grid, clean single-column mobile stack */}
@@ -309,11 +412,14 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Wallet className="h-4 w-4 text-ink-muted" />
-                  <h2 className="text-[15px] font-semibold text-ink">價位</h2>
+                  <h2 className="text-[15px] font-semibold text-ink">
+                    {locale === 'en' ? msg.detail.priceSectionTitle : '價位'}
+                  </h2>
                 </div>
                 {restaurant.pricing?.typicalMealRange?.updatedAt && (
                   <span className="text-[11px] text-ink-muted tabular-nums">
-                    更新 {restaurant.pricing.typicalMealRange.updatedAt}
+                    {locale === 'en' ? 'Updated' : '更新'}{' '}
+                    {restaurant.pricing.typicalMealRange.updatedAt}
                   </span>
                 )}
               </div>
@@ -325,14 +431,14 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       {formatPriceRange(mealRange)}
                     </span>
                     <Badge variant="success" data-testid="detail-price-source-badge">
-                      參考價
+                      {locale === 'en' ? msg.detail.priceVerifiedBadge : '參考價'}
                     </Badge>
                   </div>
                 </div>
               ) : (
                 <div className="mt-2.5" data-testid="detail-price-unknown">
                   <p className="text-sm font-medium text-ink">
-                    {formatRestaurantPrice(restaurant)}
+                    {formatRestaurantPrice(restaurant, undefined, locale)}
                   </p>
                 </div>
               )}
@@ -357,7 +463,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                早叄 08:00–14:30，公休日請查看 Instagram 公告 ↗
+                {locale === 'en'
+                  ? 'ZaoSan 08:00–14:30 — check Instagram for rest days ↗'
+                  : '早叄 08:00–14:30，公休日請查看 Instagram 公告 ↗'}
               </a>
             )}
             <OpeningHoursSection
@@ -375,20 +483,24 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-ink-muted" />
-                  <h2 className="text-[15px] font-semibold text-ink">位置與交通</h2>
+                  <h2 className="text-[15px] font-semibold text-ink">
+                    {msg.detail.locationSectionTitle}
+                  </h2>
                 </div>
                 {restaurant.provenance.fieldSources?.address?.verificationStatus === 'conflict' && (
                   <Badge variant="warning" data-testid="detail-address-conflict-badge">
-                    門牌待實地核對
+                    {locale === 'en' ? 'Address Needs Check' : '門牌待實地核對'}
                   </Badge>
                 )}
               </div>
 
-              <p className="mt-2.5 text-sm font-medium text-ink">
-                {restaurant.address ?? '地址待確認'}
-              </p>
+              <p className="mt-2.5 text-sm font-medium text-ink">{addressText}</p>
+              {locale === 'en' && restaurant.address && addressText !== restaurant.address && (
+                <p className="mt-0.5 text-xs text-ink-muted">{restaurant.address}</p>
+              )}
               {restaurant.provenance.fieldSources?.address?.verificationStatus === 'conflict' &&
-                restaurant.provenance.fieldSources.address.note && (
+                restaurant.provenance.fieldSources.address.note &&
+                locale !== 'en' && (
                   <p className="mt-1 text-xs text-warning">
                     {restaurant.provenance.fieldSources.address.note}
                   </p>
@@ -404,15 +516,15 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                       <Route className="h-3.5 w-3.5 text-brand" />
-                      <span>交通資訊計算中…</span>
+                      <span>{msg.detail.travelUpdating}</span>
                     </span>
-                    <Badge variant="neutral">更新中</Badge>
+                    <Badge variant="neutral">{msg.quickPreview.updating}</Badge>
                   </div>
                   <p className="mt-1.5 text-[11px] text-ink-secondary">
-                    出發：
-                    <strong className="font-semibold text-ink">{travelSession.origin.label}</strong>
+                    {locale === 'en' ? 'From: ' : '出發：'}
+                    <strong className="font-semibold text-ink">{localizedOriginLabel}</strong>
                     {' · '}
-                    {TRAVEL_MODE_LABELS[travelSession.travelMode]}
+                    {getLocalizedTravelModeLabel(travelSession.travelMode, locale)}
                   </p>
                 </div>
               ) : (
@@ -428,50 +540,62 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                         <span>
                           {travelEstimate.status === 'campus_walk_override' ||
                           travelEstimate.isCampusWalkOverride
-                            ? '步行（校內禁行機車）'
-                            : TRAVEL_MODE_LABELS[travelEstimate.mode]}
+                            ? locale === 'en'
+                              ? 'Walking (no scooters on campus)'
+                              : '步行（校內禁行機車）'
+                            : getLocalizedTravelModeLabel(travelEstimate.mode, locale)}
                           {' · '}
-                          {travelEstimate.status === 'rough_estimate' ? '約 ' : ''}
-                          {formatDistanceLabel(travelEstimate.distanceMeters)}（
-                          {formatDurationLabel(travelEstimate.durationMinutes)}）
+                          {travelEstimate.status === 'rough_estimate'
+                            ? locale === 'en'
+                              ? '~'
+                              : '約 '
+                            : ''}
+                          {formatDistanceLabel(travelEstimate.distanceMeters, locale)}
+                          {locale === 'en' ? ' (' : '（'}
+                          {formatDurationLabel(travelEstimate.durationMinutes, locale)}
+                          {locale === 'en' ? ')' : '）'}
                         </span>
                       </span>
                       {(travelEstimate.status !== 'road_network' ||
                         travelEstimate.isAssumedParkingLot ||
-                        travelEstimate.isPermitTierUnconfirmed) && (
-                        <Badge
-                          variant={
-                            travelEstimate.status === 'straight_line_only' ||
-                            travelEstimate.status === 'rough_estimate' ||
-                            travelEstimate.status === 'unreachable' ||
-                            travelEstimate.status === 'prohibited' ||
-                            travelEstimate.isAssumedParkingLot ||
-                            travelEstimate.isPermitTierUnconfirmed
-                              ? 'warning'
-                              : 'neutral'
-                          }
-                        >
-                          {travelEstimate.basisLabel}
-                        </Badge>
-                      )}
+                        travelEstimate.isPermitTierUnconfirmed) &&
+                        localizedBasisBadge && (
+                          <Badge
+                            variant={
+                              travelEstimate.status === 'straight_line_only' ||
+                              travelEstimate.status === 'rough_estimate' ||
+                              travelEstimate.status === 'unreachable' ||
+                              travelEstimate.status === 'prohibited' ||
+                              travelEstimate.isAssumedParkingLot ||
+                              travelEstimate.isPermitTierUnconfirmed
+                                ? 'warning'
+                                : 'neutral'
+                            }
+                          >
+                            {localizedBasisBadge}
+                          </Badge>
+                        )}
                     </div>
 
                     {(travelEstimate.status === 'rough_estimate' ||
                       travelEstimate.status === 'straight_line_only' ||
                       travelEstimate.status === 'unreachable') && (
                       <p className="mt-1.5 text-[11px] text-ink-secondary">
-                        直線距離 {formatDistanceLabel(travelEstimate.straightLineMeters)}
+                        {locale === 'en' ? 'Straight-line: ' : '直線距離 '}
+                        {formatDistanceLabel(travelEstimate.straightLineMeters, locale)}
                       </p>
                     )}
 
-                    {travelEstimate.detailNote && travelEstimate.status !== 'road_network' && (
-                      <p
-                        data-testid="detail-travel-note"
-                        className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
-                      >
-                        {travelEstimate.detailNote}
-                      </p>
-                    )}
+                    {travelEstimate.detailNote &&
+                      travelEstimate.status !== 'road_network' &&
+                      locale !== 'en' && (
+                        <p
+                          data-testid="detail-travel-note"
+                          className="mt-1.5 leading-relaxed text-[11px] text-ink-secondary"
+                        >
+                          {travelEstimate.detailNote}
+                        </p>
+                      )}
 
                     {travelEstimate.legs && (
                       <div
@@ -479,15 +603,23 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                         className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-ink-secondary"
                       >
                         <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                          騎乘 {formatDistanceLabel(travelEstimate.legs.rideMeters)}（約{' '}
-                          {Math.round(travelEstimate.legs.rideMinutes)} 分）
+                          {locale === 'en' ? 'Ride' : '騎乘'}{' '}
+                          {formatDistanceLabel(travelEstimate.legs.rideMeters, locale)}
+                          {locale === 'en'
+                            ? ` (~${Math.round(travelEstimate.legs.rideMinutes)} min)`
+                            : `（約 ${Math.round(travelEstimate.legs.rideMinutes)} 分）`}
                         </span>
                         <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                          步行 {formatDistanceLabel(travelEstimate.legs.walkMeters)}（約{' '}
-                          {Math.round(travelEstimate.legs.walkMinutes)} 分）
+                          {locale === 'en' ? 'Walk' : '步行'}{' '}
+                          {formatDistanceLabel(travelEstimate.legs.walkMeters, locale)}
+                          {locale === 'en'
+                            ? ` (~${Math.round(travelEstimate.legs.walkMinutes)} min)`
+                            : `（約 ${Math.round(travelEstimate.legs.walkMinutes)} 分）`}
                         </span>
                         <span className="rounded-md bg-elevated px-2 py-0.5 tabular-nums">
-                          停取車 {Math.round(travelEstimate.legs.transferOverheadSeconds)} 秒
+                          {locale === 'en' ? 'Park/pickup' : '停取車'}{' '}
+                          {Math.round(travelEstimate.legs.transferOverheadSeconds)}
+                          {locale === 'en' ? 's' : ' 秒'}
                         </span>
                       </div>
                     )}
@@ -502,7 +634,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                             className="text-[10.5px] text-ink-muted"
                             data-testid="detail-travel-disclaimer"
                           >
-                            未套用實際道路路網，僅供行前粗略參考。
+                            {locale === 'en'
+                              ? 'Road network not applied — rough pre-trip reference only.'
+                              : '未套用實際道路路網，僅供行前粗略參考。'}
                           </p>
                         )}
                         {travelSession.graphStatus === 'failed' && (
@@ -513,7 +647,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                             className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line bg-elevated px-2.5 py-0.5 text-[10.5px] font-medium text-ink transition-colors hover:bg-subtle"
                           >
                             <RefreshCw className="h-3 w-3" />
-                            <span>重試</span>
+                            <span>{msg.list.retryRouteBtn}</span>
                           </button>
                         )}
                       </div>
@@ -532,8 +666,17 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     className="h-3.5 w-3.5 shrink-0 accent-[var(--brand-primary)]"
                   />
                   <span className="leading-snug">
-                    導航時帶入目前出發點（
-                    <strong className="text-ink">{travelSession.origin.label}</strong>）
+                    {locale === 'en' ? (
+                      <>
+                        Start directions from{' '}
+                        <strong className="text-ink">{localizedOriginLabel}</strong>
+                      </>
+                    ) : (
+                      <>
+                        導航時帶入目前出發點（
+                        <strong className="text-ink">{localizedOriginLabel}</strong>）
+                      </>
+                    )}
                   </span>
                 </label>
 
@@ -546,11 +689,13 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 >
                   <Navigation className="h-3.5 w-3.5" />
                   <span>
-                    {includeOriginInMaps
-                      ? '帶入起點開啟 Google Maps 導航'
-                      : googleMapsDirections.isCoordinateFallback
-                        ? '以座標開啟 Google Maps 導航'
-                        : '開啟 Google Maps 導航'}
+                    {locale === 'en'
+                      ? msg.detail.googleMapsNav
+                      : includeOriginInMaps
+                        ? '帶入起點開啟 Google Maps 導航'
+                        : googleMapsDirections.isCoordinateFallback
+                          ? '以座標開啟 Google Maps 導航'
+                          : '開啟 Google Maps 導航'}
                   </span>
                   <ExternalLink className="h-3 w-3 opacity-85" />
                 </a>
@@ -564,40 +709,44 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 >
                   <MapPin className="h-3.5 w-3.5 text-brand" />
                   <span>
-                    {googleMapsPlace.isCoordinateFallback
-                      ? '在 Google Maps 查看座標位置'
-                      : '在 Google Maps 查看商家'}
+                    {locale === 'en'
+                      ? msg.detail.openInGoogleMaps
+                      : googleMapsPlace.isCoordinateFallback
+                        ? '在 Google Maps 查看座標位置'
+                        : '在 Google Maps 查看商家'}
                   </span>
                   <ExternalLink className="h-3 w-3 text-ink-muted" />
                 </a>
 
                 {restaurant.contact.googleMapsVerificationStatus === 'needs_review' && (
                   <p className="text-[11px] text-warning" data-testid="detail-maps-review-note">
-                    商家頁待核對，導航前建議確認店名與門牌。
+                    {msg.detail.mapsReviewNote}
                   </p>
                 )}
               </div>
 
               {hasAnyTransportNote && (
                 <div className="mt-4 border-t border-line-subtle pt-3.5">
-                  <h3 className="text-xs font-semibold text-ink-muted">交通與停車備註</h3>
+                  <h3 className="text-xs font-semibold text-ink-muted">
+                    {locale === 'en' ? 'Access & Parking Notes' : '交通與停車備註'}
+                  </h3>
                   <dl className="mt-2.5 flex flex-col gap-2 text-xs">
                     {[
                       {
                         key: 'walk',
-                        label: '步行',
+                        label: getLocalizedTravelModeLabel('walking', locale),
                         icon: Footprints,
                         data: restaurant.transport?.walk,
                       },
                       {
                         key: 'ebike',
-                        label: '電動自行車',
+                        label: getLocalizedTravelModeLabel('ebike', locale),
                         icon: Bike,
                         data: restaurant.transport?.ebike,
                       },
                       {
                         key: 'scooter',
-                        label: '機車',
+                        label: getLocalizedTravelModeLabel('scooter', locale),
                         icon: Bike,
                         data: restaurant.transport?.scooter,
                       },
@@ -617,11 +766,13 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                               {label}
                               {data && data.accessibility !== 'unknown' && (
                                 <span className="ml-1.5 font-normal text-ink-muted">
-                                  （{TRANSPORT_ACCESSIBILITY_LABELS[data.accessibility]}）
+                                  {locale === 'en'
+                                    ? `(${transportAccLabels[data.accessibility]})`
+                                    : `（${transportAccLabels[data.accessibility]}）`}
                                 </span>
                               )}
                             </dt>
-                            {data?.note && (
+                            {data?.note && locale !== 'en' && (
                               <dd className="mt-0.5 text-ink-secondary">{data.note}</dd>
                             )}
                           </div>
@@ -637,17 +788,20 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Phone className="h-4 w-4 text-ink-muted" />
-                  <h2 className="text-[15px] font-semibold text-ink">聯絡與點餐</h2>
+                  <h2 className="text-[15px] font-semibold text-ink">
+                    {msg.detail.contactSectionTitle}
+                  </h2>
                 </div>
                 {restaurant.provenance.fieldSources?.contact?.verificationStatus === 'conflict' && (
                   <Badge variant="warning" data-testid="detail-contact-conflict-badge">
-                    電話接聽待確認
+                    {locale === 'en' ? 'Phone Unconfirmed' : '電話接聽待確認'}
                   </Badge>
                 )}
               </div>
 
               {restaurant.provenance.fieldSources?.contact?.verificationStatus === 'conflict' &&
-                restaurant.provenance.fieldSources.contact.note && (
+                restaurant.provenance.fieldSources.contact.note &&
+                locale !== 'en' && (
                   <p className="mt-2 text-xs text-warning">
                     {restaurant.provenance.fieldSources.contact.note}
                   </p>
@@ -665,7 +819,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                         <Phone className="h-4 w-4 text-brand" />
                         <span className="tabular-nums">{restaurant.contact.phone}</span>
                       </span>
-                      <span className="text-xs text-ink-muted">撥打電話</span>
+                      <span className="text-xs text-ink-muted">
+                        {locale === 'en' ? 'Call' : '撥打電話'}
+                      </span>
                     </a>
                   )}
                   {restaurant.contact.orderingUrl && (
@@ -678,7 +834,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     >
                       <span className="inline-flex items-center gap-2">
                         <ShoppingBag className="h-4 w-4 text-brand" />
-                        <span>線上點餐／門市菜單</span>
+                        <span>
+                          {locale === 'en' ? 'Online Order / Store Menu' : '線上點餐／門市菜單'}
+                        </span>
                       </span>
                       <ExternalLink className="h-3.5 w-3.5 text-ink-muted" />
                     </a>
@@ -693,7 +851,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     >
                       <span className="inline-flex items-center gap-2">
                         <Globe className="h-4 w-4 text-ink-muted" />
-                        <span>官方資訊頁</span>
+                        <span>{msg.detail.officialLabel}</span>
                       </span>
                       <ExternalLink className="h-3.5 w-3.5 text-ink-muted" />
                     </a>
@@ -701,7 +859,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 </div>
               ) : (
                 <p className="mt-2.5 text-xs text-ink-muted" data-testid="detail-contact-empty">
-                  尚未收錄聯絡電話或線上點餐連結。
+                  {msg.detail.contactEmpty}
                 </p>
               )}
             </Card>
@@ -711,7 +869,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
               <Card className="p-5" data-testid="detail-traits-card">
                 <div className="flex items-center gap-2">
                   <Tag className="h-4 w-4 text-ink-muted" />
-                  <h2 className="text-[15px] font-semibold text-ink">特色與用餐情境</h2>
+                  <h2 className="text-[15px] font-semibold text-ink">
+                    {msg.detail.traitsSectionTitle}
+                  </h2>
                 </div>
 
                 <div className="mt-3 flex flex-col gap-3 text-xs">
@@ -763,7 +923,9 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                   className="mb-3 flex items-start gap-2 rounded-[var(--radius-md)] border border-line bg-warning-bg px-3 py-2 text-xs text-warning"
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{freshnessReport.summary}</span>
+                  <span>
+                    {locale === 'en' ? msg.detail.stalenessWarning : freshnessReport.summary}
+                  </span>
                 </div>
               )}
 
@@ -771,22 +933,29 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs text-ink-secondary select-none hover:text-ink">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <CheckCircle2 className="h-3.5 w-3.5 text-ink-muted" />
-                    <span>資料來源與更新紀錄</span>
+                    <span>{msg.detail.provenanceTitle}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted tabular-nums">
-                    <span>{restaurant.provenance.lastVerifiedAt ?? '待更新'}</span>
+                    <span>
+                      {restaurant.provenance.lastVerifiedAt ??
+                        (locale === 'en' ? 'Pending' : '待更新')}
+                    </span>
                     <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
                   </span>
                 </summary>
 
                 <div className="mt-3 border-t border-line-subtle pt-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-ink-muted">查證狀態</span>
+                    <span className="text-ink-muted">
+                      {locale === 'en' ? 'Verification' : '查證狀態'}
+                    </span>
                     <Badge
                       variant={verificationBadgeVariant}
                       data-testid="detail-verification-badge"
                     >
-                      {VERIFICATION_STATUS_LABELS[verificationStatus]}
+                      {locale === 'en'
+                        ? VERIFICATION_STATUS_LABELS_EN[verificationStatus]
+                        : VERIFICATION_STATUS_LABELS[verificationStatus]}
                     </Badge>
                   </div>
 
@@ -798,7 +967,7 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                     >
                       <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
                       <div>
-                        <p className="font-medium text-ink">待核對項目</p>
+                        <p className="font-medium text-ink">{msg.detail.conflictNotesTitle}</p>
                         <ul className="mt-1 list-disc space-y-0.5 pl-4">
                           {restaurant.provenance.conflictNotes.map((note) => (
                             <li key={note}>{note}</li>
@@ -837,7 +1006,10 @@ export function RestaurantDetailPage({ restaurantOverride, now }: RestaurantDeta
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-ink-muted">來源：{restaurant.provenance.sourceLabel}</p>
+                    <p className="mt-2 text-ink-muted">
+                      {locale === 'en' ? 'Source: ' : '來源：'}
+                      {restaurant.provenance.sourceLabel}
+                    </p>
                   )}
                 </div>
               </details>

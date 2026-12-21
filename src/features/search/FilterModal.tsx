@@ -10,9 +10,15 @@ import {
 } from 'react';
 import { Check, Clock, Heart, RotateCcw, X } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  getLocalizedCuisineParentLabel,
+  getLocalizedCuisineSubcategoryLabel,
+} from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import type { Restaurant } from '@/features/restaurants/data/schema';
-import { TRAVEL_MODE_LABELS } from '@/features/routing/formatters';
+import { getLocalizedTravelModeLabel } from '@/features/routing/formatters';
 import type { TravelEstimate, TravelMode } from '@/features/routing/types';
 import {
   CORE_NON_CUISINE_TAGS,
@@ -79,6 +85,8 @@ export function FilterModal({
   onClose,
   returnFocusRef,
 }: FilterModalProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [transitionState, dispatchTransition] = useReducer(
     reduceFilterModalState,
@@ -289,7 +297,7 @@ export function FilterModal({
               )}
             >
               {selected && <Check className="h-3.5 w-3.5" />}
-              <span>{getCoreTagDisplayLabel(tag)}</span>
+              <span>{getCoreTagDisplayLabel(tag, locale)}</span>
               {confirmedCount > 0 && (
                 <span
                   className={cn(
@@ -306,6 +314,14 @@ export function FilterModal({
       </div>
     </section>
   );
+
+  const sortLabelMap: Record<string, string> = {
+    default: msg.filterModal.sortDefault,
+    personal_preference: msg.filterModal.sortPersonal,
+    price_asc: msg.filterModal.sortPriceAsc,
+    distance_asc: msg.filterModal.sortDistanceAsc,
+    travel_time_asc: msg.filterModal.sortTimeAsc,
+  };
 
   return (
     <div
@@ -358,13 +374,13 @@ export function FilterModal({
           className="flex shrink-0 items-center justify-between border-b border-line-subtle bg-elevated/95 px-4 pt-[calc(env(safe-area-inset-top,0px)+18px)] pb-3.5 lg:py-3.5"
         >
           <h2 id="filter-modal-title" className="text-base font-semibold tracking-tight text-ink">
-            篩選與排序
+            {msg.filterModal.title}
           </h2>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="關閉篩選視窗並取消變更"
+            aria-label={msg.filterModal.closeAria}
             data-testid="filter-modal-close-btn"
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
           >
@@ -381,10 +397,15 @@ export function FilterModal({
             {/* 1. 排序方式 */}
             <section data-testid="filter-section-sort" className="flex flex-col gap-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-ink">排序方式</h3>
+                <h3 className="text-sm font-semibold text-ink">{msg.filterModal.sortSection}</h3>
                 {originLabel && (
                   <span className="text-[11px] text-ink-muted">
-                    依「{originLabel}・{TRAVEL_MODE_LABELS[travelMode]}」
+                    {locale === 'en'
+                      ? msg.filterModal.sortByOriginNote(
+                          originLabel,
+                          getLocalizedTravelModeLabel(travelMode, locale),
+                        )
+                      : `依「${originLabel}・${getLocalizedTravelModeLabel(travelMode, locale)}」`}
                   </span>
                 )}
               </div>
@@ -406,7 +427,7 @@ export function FilterModal({
                       )}
                     >
                       {selected && <Check className="h-3.5 w-3.5" />}
-                      <span>{opt.label}</span>
+                      <span>{sortLabelMap[opt.value] ?? opt.label}</span>
                     </button>
                   );
                 })}
@@ -417,7 +438,7 @@ export function FilterModal({
 
             {/* 2. 預算上限 */}
             <section data-testid="filter-section-budget" className="flex flex-col gap-2.5">
-              <h3 className="text-sm font-semibold text-ink">預算上限</h3>
+              <h3 className="text-sm font-semibold text-ink">{msg.filterModal.budgetSection}</h3>
               <BudgetSliderControl
                 value={draftState.maxBudget}
                 strict={draftState.strictBudget}
@@ -437,7 +458,9 @@ export function FilterModal({
                     setDraftState((prev) => ({ ...prev, strictBudget }));
                   }}
                 />
-                僅顯示預估上限未超過預算的餐廳
+                {locale === 'en'
+                  ? 'Only show places whose upper estimate fits budget'
+                  : '僅顯示預估上限未超過預算的餐廳'}
               </label>
             </section>
 
@@ -447,8 +470,12 @@ export function FilterModal({
             <section data-testid="filter-section-open-now" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">營業狀態</h3>
-                  <p className="mt-0.5 text-[11px] text-ink-muted">僅顯示目前營業中店家</p>
+                  <h3 className="text-sm font-semibold text-ink">
+                    {locale === 'en' ? 'Opening Status' : '營業狀態'}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                    {locale === 'en' ? 'Show currently open places only' : '僅顯示目前營業中店家'}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -466,17 +493,21 @@ export function FilterModal({
                   )}
                 >
                   <Clock className="h-3.5 w-3.5" />
-                  <span>營業中</span>
+                  <span>{msg.search.quickOpenNow}</span>
                 </button>
               </div>
 
               <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">個人收藏</h3>
+                  <h3 className="text-sm font-semibold text-ink">
+                    {locale === 'en' ? 'Saved Places' : '個人收藏'}
+                  </h3>
                   <p className="mt-0.5 text-[11px] text-ink-muted">
                     {favoriteIds.length > 0
-                      ? `已收藏 ${favoriteIds.length} 家`
-                      : '尚未收藏任何餐廳'}
+                      ? locale === 'en'
+                        ? `${favoriteIds.length} saved`
+                        : `已收藏 ${favoriteIds.length} 家`
+                      : msg.preferences.favoritesEmptyTitle}
                   </p>
                 </div>
                 <button
@@ -497,7 +528,7 @@ export function FilterModal({
                   <Heart
                     className={cn('h-3.5 w-3.5', draftState.favoritesOnly && 'fill-current')}
                   />
-                  <span>只看收藏</span>
+                  <span>{msg.filterModal.favoritesOnlyLabel}</span>
                 </button>
               </div>
             </section>
@@ -506,7 +537,7 @@ export function FilterModal({
 
             {/* 4. 階層式食物種類 */}
             <section data-testid="filter-section-cuisine" className="flex flex-col gap-2.5">
-              <h3 className="text-sm font-semibold text-ink">食物種類</h3>
+              <h3 className="text-sm font-semibold text-ink">{msg.filterModal.cuisineSection}</h3>
 
               <div className="flex flex-wrap gap-2">
                 {availableCuisines.map((parent) => {
@@ -526,7 +557,7 @@ export function FilterModal({
                       )}
                     >
                       {selected && <Check className="h-3.5 w-3.5" />}
-                      <span>{parent.label}</span>
+                      <span>{getLocalizedCuisineParentLabel(parent.id, parent.label, locale)}</span>
                       {parent.restaurantCount > 0 && (
                         <span
                           className={cn(
@@ -556,7 +587,9 @@ export function FilterModal({
                     className="rounded-[16px] border border-line-subtle bg-elevated/70 p-3"
                   >
                     <p className="mb-2 text-xs font-medium text-ink-secondary">
-                      {parent.label}細項
+                      {locale === 'en'
+                        ? `${getLocalizedCuisineParentLabel(parent.id, parent.label, locale)} types`
+                        : `${parent.label}細項`}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {parent.availableSubcategories.map((sub) => {
@@ -578,7 +611,9 @@ export function FilterModal({
                             )}
                           >
                             {subSelected && <Check className="h-3 w-3" />}
-                            <span>{sub.label}</span>
+                            <span>
+                              {getLocalizedCuisineSubcategoryLabel(sub.id, sub.label, locale)}
+                            </span>
                             {sub.restaurantCount > 0 && (
                               <span className="text-[10px] text-ink-muted tabular-nums">
                                 {sub.restaurantCount}
@@ -595,14 +630,19 @@ export function FilterModal({
             <hr className="border-line-subtle" />
 
             {/* 5. 免費續 (4) */}
-            {renderCoreTagGroup('免費續', '可多選', FREE_REFILL_TAGS, 'filter-section-free-refill')}
+            {renderCoreTagGroup(
+              msg.filterModal.freeRefillSection,
+              locale === 'en' ? 'Select any' : '可多選',
+              FREE_REFILL_TAGS,
+              'filter-section-free-refill',
+            )}
 
             <hr className="border-line-subtle" />
 
             {/* 6. 其他特色 (5) */}
             {renderCoreTagGroup(
-              '其他特色',
-              '可多選',
+              msg.filterModal.otherFeaturesSection,
+              locale === 'en' ? 'Select any' : '可多選',
               OTHER_FEATURE_TAGS,
               'filter-section-other-features',
             )}
@@ -618,7 +658,7 @@ export function FilterModal({
             className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>清除全部</span>
+            <span>{msg.filterModal.resetBtn}</span>
           </button>
 
           <button
@@ -627,7 +667,9 @@ export function FilterModal({
             data-testid="filter-modal-apply-btn"
             className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-brand-fg shadow-[var(--shadow-sm)] transition-opacity hover:opacity-95"
           >
-            套用篩選（{draftPreviewCount} 間）
+            {locale === 'en'
+              ? msg.filterModal.applyBtn(draftPreviewCount)
+              : `套用篩選（${draftPreviewCount} 間）`}
           </button>
         </footer>
       </div>

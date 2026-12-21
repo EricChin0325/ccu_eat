@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ImageOff } from 'lucide-react';
+import { useMessages } from '@/shared/i18n/messages';
 import { cn } from '@/shared/lib/cn';
 
 interface SafeRestaurantImageProps {
@@ -19,13 +20,14 @@ export function SafeRestaurantImage({
   className,
   aspectClassName = 'aspect-[16/10]',
 }: SafeRestaurantImageProps) {
+  const msg = useMessages();
   const [hasError, setHasError] = useState(false);
 
   if (hasError) {
     return (
       <div
         role="img"
-        aria-label={`${alt}（圖片載入失敗）`}
+        aria-label={`${alt} (${msg.detail.menuPhotoError})`}
         data-testid="image-error-placeholder"
         className={cn(
           'flex w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-line-subtle bg-subtle text-ink-muted',
@@ -34,7 +36,7 @@ export function SafeRestaurantImage({
         )}
       >
         <ImageOff className="h-5 w-5" />
-        <span className="text-xs">圖片暫時無法載入</span>
+        <span className="text-xs">{msg.detail.menuPhotoError}</span>
       </div>
     );
   }

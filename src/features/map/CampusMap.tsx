@@ -8,6 +8,9 @@ import { AlertTriangle, Crosshair, List, MapPin, RefreshCw, WifiOff, X } from 'l
 import { Button } from '@/shared/components/ui/button';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import { cn } from '@/shared/lib/cn';
 import {
   toDiningZonesGeoJson,
@@ -21,6 +24,7 @@ import type {
   Landmark,
   Restaurant,
 } from '@/features/restaurants/data/schema';
+import { localizeGpsStatusMessage } from '@/features/routing/formatters';
 import type {
   GpsLocationStatus,
   OriginState,
@@ -139,13 +143,14 @@ function densityData(
   favoriteIds: readonly string[],
   landmarks: readonly Landmark[] = [],
   diningZones: readonly DiningZone[] = [],
+  locale: ResolvedLocale = 'zh-TW',
 ) {
   const usableHeight = Math.max(
     120,
     map.getContainer().clientHeight - (map.getPadding().bottom ?? 0) - 24,
   );
   return layoutPins(
-    toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds),
+    toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds, locale),
     (xy) => map.project(xy),
     map.getZoom(),
     map.getContainer().clientWidth,
@@ -201,13 +206,26 @@ function buildRestaurantGeoJsonKey(
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null,
   favoriteIds: readonly string[],
+  locale: ResolvedLocale = 'zh-TW',
 ): string {
   const favKey = favoriteIds.length > 0 ? [...favoriteIds].sort().join(',') : '';
-  return `${selectedRestaurantId ?? ''}::${favKey}::${restaurants.map((r) => r.id).join(',')}`;
+  return `${locale}::${selectedRestaurantId ?? ''}::${favKey}::${restaurants.map((r) => r.id).join(',')}`;
 }
 
-function toOriginGeoJson(origin: OriginState) {
+function toOriginGeoJson(origin: OriginState, locale: ResolvedLocale = 'zh-TW') {
   const accuracyMeters = origin.kind === 'gps' ? origin.accuracyMeters : 0;
+  const label =
+    locale === 'en'
+      ? origin.kind === 'gps'
+        ? 'You'
+        : origin.kind === 'manual_map'
+          ? 'Start'
+          : 'Origin'
+      : origin.kind === 'gps'
+        ? '目前位置'
+        : origin.kind === 'manual_map'
+          ? '自訂起點'
+          : '出發地標';
   return {
     type: 'FeatureCollection' as const,
     features: [
@@ -219,12 +237,7 @@ function toOriginGeoJson(origin: OriginState) {
         },
         properties: {
           kind: origin.kind,
-          label:
-            origin.kind === 'gps'
-              ? '目前位置'
-              : origin.kind === 'manual_map'
-                ? '自訂起點'
-                : '出發地標',
+          label,
           accuracyMeters,
         },
       },
@@ -260,11 +273,12 @@ function attachIndependentOverlayLayers(
   favoriteIds: readonly string[],
   origin: OriginState,
   theme: ResolvedTheme,
+  locale: ResolvedLocale = 'zh-TW',
 ): void {
   ensureSharedPinSprites(map, theme);
 
-  const landmarkGeoJson = toLandmarksGeoJson(landmarks);
-  const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
+  const landmarkGeoJson = toLandmarksGeoJson(landmarks, locale);
+  const diningZoneGeoJson = toDiningZonesGeoJson(diningZones, locale);
   const restaurantGeoJson = densityData(
     map,
     restaurants,
@@ -272,8 +286,9 @@ function attachIndependentOverlayLayers(
     favoriteIds,
     landmarks,
     diningZones,
+    locale,
   );
-  const originGeoJson = toOriginGeoJson(origin);
+  const originGeoJson = toOriginGeoJson(origin, locale);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
     map.addSource(LANDMARKS_SOURCE_ID, { type: 'geojson', data: landmarkGeoJson });
@@ -660,6 +675,8 @@ export function CampusMap({
   onDismissGpsMessage,
   favoriteIds = [],
 }: CampusMapProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const [choices, setChoices] = useState<Restaurant[]>([]);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -670,6 +687,7 @@ export function CampusMap({
   const basemapLoadedRef = useRef(false);
   const basemapFailedRef = useRef(false);
   const themeRef = useRef<ResolvedTheme>(theme);
+  const localeRef = useRef<ResolvedLocale>(locale);
   const viewportRef = useRef<MapViewport>(initialViewport);
   const bottomInsetRef = useRef<number>(bottomInsetPx);
   const onViewportChangeRef = useRef(onViewportChange);
@@ -702,6 +720,7 @@ export function CampusMap({
   );
 
   themeRef.current = theme;
+  localeRef.current = locale;
   bottomInsetRef.current = bottomInsetPx;
   onViewportChangeRef.current = onViewportChange;
   onActiveZoneChangeRef.current = onActiveZoneChange;
@@ -860,11 +879,13 @@ export function CampusMap({
           favoriteIdsRef.current,
           originRef.current,
           themeRef.current,
+          localeRef.current,
         );
         lastGeoJsonKeyRef.current = buildRestaurantGeoJsonKey(
           restaurantsRef.current,
           selectedIdRef.current,
           favoriteIdsRef.current,
+          localeRef.current,
         );
       } catch {
         lastGeoJsonKeyRef.current = null;
@@ -945,6 +966,7 @@ export function CampusMap({
         favoriteIdsRef.current,
         landmarksRef.current,
         diningZonesRef.current,
+        localeRef.current,
       );
       const ids = nearbyIds(data.features, (xy) => map.project(xy), event.point);
       const label = map
@@ -1057,6 +1079,7 @@ export function CampusMap({
           favoriteIdsRef.current,
           landmarksRef.current,
           diningZonesRef.current,
+          localeRef.current,
         ),
       );
     });
@@ -1137,7 +1160,7 @@ export function CampusMap({
 
     const source = map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
-      source.setData(toOriginGeoJson(origin));
+      source.setData(toOriginGeoJson(origin, locale));
     }
 
     const nextKey = `${origin.kind}:${origin.coordinates.lng},${origin.coordinates.lat}:${origin.kind === 'gps' ? origin.accuracyMeters : 0}`;
@@ -1164,7 +1187,22 @@ export function CampusMap({
         }
       }
     }
-  }, [origin]);
+  }, [origin, locale]);
+
+  // Live-refresh landmark & dining-zone overlay labels when switching language (zero map recreation!)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    (map.getSource(LANDMARKS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toLandmarksGeoJson(landmarksRef.current, locale),
+    );
+    (map.getSource(DINING_ZONES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toDiningZonesGeoJson(diningZonesRef.current, locale),
+    );
+    (map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toOriginGeoJson(originRef.current, locale),
+    );
+  }, [locale]);
 
   // Update map canvas cursor during manual map-click origin picking
   useEffect(() => {
@@ -1233,14 +1271,19 @@ export function CampusMap({
     return () => window.cancelAnimationFrame(rafId);
   }, [isVisible]);
 
-  // 1. Update native GeoJSON source ONLY when matched restaurant IDs, selection, or favorites actually change
+  // 1. Update native GeoJSON source ONLY when matched restaurant IDs, selection, favorites, or locale actually change
   // (eliminates redundant WebGL worker traffic during rapid budget slider drags when matched set is unchanged)
   const lastGeoJsonKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const nextKey = buildRestaurantGeoJsonKey(restaurants, selectedRestaurantId, favoriteIds);
+    const nextKey = buildRestaurantGeoJsonKey(
+      restaurants,
+      selectedRestaurantId,
+      favoriteIds,
+      locale,
+    );
     if (lastGeoJsonKeyRef.current === nextKey) return;
 
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -1255,11 +1298,12 @@ export function CampusMap({
           favoriteIds,
           landmarksRef.current,
           diningZonesRef.current,
+          locale,
         ),
       );
       applySelectionSpotlight(map, Boolean(selectedRestaurantId));
     }
-  }, [favoriteIds, restaurants, selectedRestaurantId]);
+  }, [favoriteIds, locale, restaurants, selectedRestaurantId]);
 
   // 2. Auto-focus camera on active restaurant selection (both map-pin tap & list card click).
   //    - Never re-pans during search/filter/sort or DetailPage restore (selectionOrigin === null).
@@ -1346,6 +1390,7 @@ export function CampusMap({
   const originMaxMenuHeightPx = showZoomControls
     ? Math.max(240, visibleMapHeightPx - 52)
     : Math.max(180, visibleMapHeightPx - 18);
+  const localizedGpsMessage = localizeGpsStatusMessage(gpsMessage, locale);
 
   return (
     <div
@@ -1369,7 +1414,7 @@ export function CampusMap({
         ref={containerRef}
         className="h-full w-full"
         role="region"
-        aria-label="國立中正大學周邊餐廳地圖"
+        aria-label={msg.map.regionAria}
       />
 
       {choices.length > 1 && (
@@ -1458,27 +1503,27 @@ export function CampusMap({
           className="glass-popover pointer-events-auto absolute top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-teal-500/40 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-md)]"
         >
           <Crosshair className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
-          <span className="whitespace-nowrap">點選地圖任一處作為出發點</span>
+          <span className="whitespace-nowrap">{msg.map.pickingBanner}</span>
           <button
             type="button"
             onClick={() => onSetMapPickOriginMode(false)}
             data-testid="map-pick-origin-cancel"
             className="ml-1 cursor-pointer rounded-full bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary hover:bg-line"
           >
-            取消
+            {msg.map.cancelPicking}
           </button>
         </div>
       )}
 
       {/* Compact Low-Intrusion GPS Notice Pill */}
-      {!isUnavailable && gpsMessage && !isPickingMapOrigin && (
+      {!isUnavailable && localizedGpsMessage && !isPickingMapOrigin && (
         <div
           role="status"
           data-testid="gps-status-banner"
           className="glass-popover pointer-events-auto absolute top-14 left-3 z-20 flex max-w-[min(340px,calc(100vw-24px))] items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink shadow-[var(--shadow-sm)]"
         >
           <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-          <p className="min-w-0 flex-1 truncate">{gpsMessage}</p>
+          <p className="min-w-0 flex-1 truncate">{localizedGpsMessage}</p>
           {(gpsStatus === 'denied' ||
             gpsStatus === 'timeout' ||
             gpsStatus === 'unavailable' ||
@@ -1494,13 +1539,13 @@ export function CampusMap({
               data-testid="gps-banner-choose-origin-btn"
               className="shrink-0 cursor-pointer rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/15"
             >
-              選地點
+              {msg.map.gpsBannerPickBtn}
             </button>
           )}
           <button
             type="button"
             onClick={onDismissGpsMessage}
-            aria-label="關閉定位訊息"
+            aria-label={msg.map.dismissBannerAria}
             className="shrink-0 cursor-pointer rounded-full p-0.5 text-ink-muted hover:bg-subtle hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
@@ -1512,13 +1557,15 @@ export function CampusMap({
       {!isUnavailable && isOutOfServiceArea && !outOfAreaDismissed && (
         <div
           role="region"
-          aria-label="超出道路計算範圍提醒"
+          aria-label={msg.map.outOfAreaTitle}
           data-testid="out-of-area-banner"
           className="glass-popover pointer-events-auto absolute top-28 left-3 z-20 w-[min(320px,calc(100vw-24px))] rounded-[var(--radius-lg)] border border-amber-500/40 p-3 text-xs text-ink shadow-[var(--shadow-md)]"
         >
-          <p className="font-semibold text-ink">目前位置超出服務範圍</p>
+          <p className="font-semibold text-ink">{msg.map.outOfAreaTitle}</p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-            清單改以直線距離參考。要改以「中正大學校門口」計算嗎？
+            {locale === 'en'
+              ? 'Showing straight-line reference distances. Switch starting point to CCU Main Gate?'
+              : '清單改以直線距離參考。要改以「中正大學校門口」計算嗎？'}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Button
@@ -1527,7 +1574,7 @@ export function CampusMap({
               onClick={onConfirmSwitchToGateOrigin}
               data-testid="out-of-area-switch-gate-btn"
             >
-              改用校門口
+              {msg.map.outOfAreaSwitchGate}
             </Button>
             <Button
               variant="secondary"
@@ -1535,7 +1582,7 @@ export function CampusMap({
               onClick={onDismissOutOfArea}
               data-testid="out-of-area-keep-btn"
             >
-              維持目前位置
+              {msg.map.outOfAreaKeep}
             </Button>
           </div>
         </div>
@@ -1548,7 +1595,11 @@ export function CampusMap({
           data-testid="map-degraded-banner"
           className="glass-surface pointer-events-auto absolute top-14 left-3 z-20 max-w-xs rounded-[var(--radius-md)] border border-line px-3 py-2 text-xs text-ink shadow-[var(--shadow-sm)]"
         >
-          <span className="font-medium text-warning">{health.message}</span>
+          <span className="font-medium text-warning">
+            {locale === 'en'
+              ? 'Some map tiles failed to load — restaurant pins remain available.'
+              : health.message}
+          </span>
         </div>
       )}
 
@@ -1569,15 +1620,17 @@ export function CampusMap({
               )}
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-ink">地圖暫時無法顯示</h2>
+              <h2 className="text-base font-semibold text-ink">{msg.map.fallbackTitle}</h2>
               <p className="text-xs leading-relaxed text-ink-secondary">
-                {health.message ?? FAILURE_MESSAGES.init_failed}
+                {locale === 'en'
+                  ? msg.map.fallbackDesc
+                  : (health.message ?? FAILURE_MESSAGES.init_failed)}
               </p>
             </div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
               <Button variant="primary" size="sm" onClick={handleRetry} data-testid="map-retry-btn">
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>重試載入地圖</span>
+                <span>{msg.map.fallbackRetry}</span>
               </Button>
               <Button
                 variant="secondary"
@@ -1586,7 +1639,7 @@ export function CampusMap({
                 data-testid="map-fallback-list-btn"
               >
                 <List className="h-3.5 w-3.5" />
-                <span>切換全螢幕清單</span>
+                <span>{msg.map.fallbackSwitchList}</span>
               </Button>
             </div>
           </div>

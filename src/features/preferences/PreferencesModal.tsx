@@ -15,6 +15,7 @@ import {
   Bike,
   Check,
   Footprints,
+  Globe,
   Heart,
   Monitor,
   Moon,
@@ -27,19 +28,30 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  getLocalizedCuisineParentLabel,
+  getLocalizedParkingLotName,
+  getLocalizedZoneShortLabel,
+  localizeOpeningEvaluation,
+} from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import {
   OFFICIAL_CUISINE_PARENTS,
   type CuisineParentId,
 } from '@/features/restaurants/data/cuisineTaxonomy';
 import { getRestaurantDisplayName } from '@/features/restaurants/data/restaurantRepository';
-import { CAMPUS_ZONE_LABELS, type Restaurant } from '@/features/restaurants/data/schema';
+import type { Restaurant } from '@/features/restaurants/data/schema';
 import {
   evaluateOpeningStatus,
   getOpeningBadgeVariant,
 } from '@/features/restaurants/domain/openingHours';
 import { loadCampusRoutingOverlay } from '@/features/routing/campusOverlay';
-import { formatCompactTravelSummary } from '@/features/routing/formatters';
+import {
+  formatCompactTravelSummary,
+  getLocalizedTravelModeLabel,
+} from '@/features/routing/formatters';
 import type { ScooterParkingId, TravelEstimate, TravelMode } from '@/features/routing/types';
 import { BudgetSliderControl } from '@/features/search/BudgetSliderControl';
 import {
@@ -54,9 +66,11 @@ import {
   reduceFilterModalState,
 } from '@/features/search/filterModalTransition';
 import { createDefaultUserPreferences } from './preferencesStorage';
+import { updateUserPreferences } from './preferencesStore';
 import {
   MAX_TRAVEL_MINUTES_OPTIONS,
   type EditableUserPreferences,
+  type LanguagePreference,
   type PreferredMaxTravelMinutes,
   type ThemeOverride,
   type UserPreferencesV1,
@@ -91,6 +105,7 @@ function toEditableDraft(prefs: UserPreferencesV1): EditableUserPreferences {
     preferredCuisines: [...prefs.preferredCuisines],
     preferredCoreTags: [...prefs.preferredCoreTags],
     themeOverride: prefs.themeOverride,
+    languageOverride: prefs.languageOverride,
   };
 }
 
@@ -110,6 +125,8 @@ export function PreferencesModal({
   onClose,
   returnFocusRef,
 }: PreferencesModalProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [transitionState, dispatchTransition] = useReducer(
     reduceFilterModalState,
@@ -302,7 +319,7 @@ export function PreferencesModal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="個人偏好與收藏"
+        aria-label={msg.preferences.dialogTitle}
         data-testid="preferences-modal"
         data-modal-phase={transitionState.phase}
         data-modal-entered={transitionState.isEntered ? 'true' : 'false'}
@@ -336,7 +353,7 @@ export function PreferencesModal({
                   : 'text-ink-secondary hover:text-ink',
               )}
             >
-              個人偏好
+              {msg.preferences.tabSettings}
             </button>
             <button
               type="button"
@@ -350,7 +367,7 @@ export function PreferencesModal({
               )}
             >
               <Heart className="h-3 w-3 text-brand" />
-              <span>已收藏</span>
+              <span>{locale === 'en' ? 'Saved' : '已收藏'}</span>
               <span className="tabular-nums text-ink-muted">({favoriteRestaurants.length})</span>
             </button>
           </div>
@@ -359,7 +376,7 @@ export function PreferencesModal({
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="關閉個人偏好與收藏"
+            aria-label={msg.preferences.closeAria}
             data-testid="prefs-close-btn"
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
           >
@@ -374,22 +391,40 @@ export function PreferencesModal({
               {/* 1. Preferred Travel Mode & Scooter Parking */}
               <section>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-ink">預設交通方式</h2>
-                  <span className="text-[11px] text-ink-muted">僅作開啟預設值，不干擾當下切換</span>
+                  <h2 className="text-xs font-semibold text-ink">
+                    {msg.preferences.travelModeTitle}
+                  </h2>
+                  <span className="text-[11px] text-ink-muted">
+                    {locale === 'en'
+                      ? 'Initial default only — never overrides live switching'
+                      : '僅作開啟預設值，不干擾當下切換'}
+                  </span>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {(
                     [
-                      { value: null, label: '不指定', icon: null },
-                      { value: 'walking', label: '步行', icon: Footprints },
-                      { value: 'ebike', label: '電動自行車', icon: Zap },
-                      { value: 'scooter', label: '機車', icon: Bike },
+                      { value: null, label: msg.preferences.travelModeNone, icon: null },
+                      {
+                        value: 'walking',
+                        label: getLocalizedTravelModeLabel('walking', locale),
+                        icon: Footprints,
+                      },
+                      {
+                        value: 'ebike',
+                        label: getLocalizedTravelModeLabel('ebike', locale),
+                        icon: Zap,
+                      },
+                      {
+                        value: 'scooter',
+                        label: getLocalizedTravelModeLabel('scooter', locale),
+                        icon: Bike,
+                      },
                     ] as const
                   ).map(({ value, label, icon: Icon }) => {
                     const selected = draft.preferredTravelMode === value;
                     return (
                       <button
-                        key={label}
+                        key={String(value)}
                         type="button"
                         onClick={() =>
                           setDraft((prev) => ({
@@ -415,7 +450,9 @@ export function PreferencesModal({
 
                 {draft.preferredTravelMode === 'scooter' && (
                   <div className="mt-2.5 rounded-xl border border-line-subtle bg-subtle/50 p-2.5">
-                    <p className="text-[11px] font-medium text-ink-secondary">預設機車停放位置</p>
+                    <p className="text-[11px] font-medium text-ink-secondary">
+                      {msg.preferences.scooterParkingTitle}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {overlay.motorcycleParkingLots.map((lot) => {
                         const selected =
@@ -438,7 +475,7 @@ export function PreferencesModal({
                                 : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                             )}
                           >
-                            {lot.shortName}
+                            {getLocalizedParkingLotName(lot.id, lot.shortName, locale, true)}
                           </button>
                         );
                       })}
@@ -450,10 +487,12 @@ export function PreferencesModal({
               {/* 2. Preferred Cuisines */}
               <section>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-ink">偏好的食物種類</h2>
+                  <h2 className="text-xs font-semibold text-ink">
+                    {msg.preferences.cuisinesTitle}
+                  </h2>
                   {draft.preferredCuisines.length > 0 && (
                     <span className="text-[11px] text-brand">
-                      已選 {draft.preferredCuisines.length} 項
+                      {msg.search.selectedCount(draft.preferredCuisines.length)}
                     </span>
                   )}
                 </div>
@@ -475,7 +514,9 @@ export function PreferencesModal({
                         )}
                       >
                         {selected && <Check className="h-3 w-3" />}
-                        <span>{parent.label}</span>
+                        <span>
+                          {getLocalizedCuisineParentLabel(parent.id, parent.label, locale)}
+                        </span>
                       </button>
                     );
                   })}
@@ -485,8 +526,10 @@ export function PreferencesModal({
               {/* 4. Preferred Core Features */}
               <section>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-ink">偏好的店家特色</h2>
-                  <span className="text-[11px] text-ink-muted">僅為推薦加權，不隱藏未知店家</span>
+                  <h2 className="text-xs font-semibold text-ink">
+                    {msg.preferences.featuresTitle}
+                  </h2>
+                  <span className="text-[11px] text-ink-muted">{msg.preferences.featuresHint}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[...FREE_REFILL_TAGS, ...OTHER_FEATURE_TAGS].map((tag) => {
@@ -507,7 +550,7 @@ export function PreferencesModal({
                         )}
                       >
                         {selected && <Check className="h-3 w-3" />}
-                        <span>{getCoreTagDisplayLabel(tag)}</span>
+                        <span>{getCoreTagDisplayLabel(tag, locale)}</span>
                       </button>
                     );
                   })}
@@ -517,8 +560,8 @@ export function PreferencesModal({
               {/* 5. Soft Budget Preference */}
               <section>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xs font-semibold text-ink">偏好預算（柔性參考）</h2>
-                  <span className="text-[11px] text-ink-muted">不隱藏價格待更新店家</span>
+                  <h2 className="text-xs font-semibold text-ink">{msg.preferences.budgetTitle}</h2>
+                  <span className="text-[11px] text-ink-muted">{msg.preferences.budgetHint}</span>
                 </div>
                 <div className="mt-2">
                   <BudgetSliderControl
@@ -532,7 +575,7 @@ export function PreferencesModal({
 
               {/* 6. Soft Max Travel Time Preference */}
               <section>
-                <h2 className="text-xs font-semibold text-ink">偏好交通時間（柔性參考）</h2>
+                <h2 className="text-xs font-semibold text-ink">{msg.preferences.maxTravelTitle}</h2>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {([null, ...MAX_TRAVEL_MINUTES_OPTIONS] as PreferredMaxTravelMinutes[]).map(
                     (mins) => {
@@ -553,7 +596,9 @@ export function PreferencesModal({
                               : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle',
                           )}
                         >
-                          {mins === null ? '不限' : `${mins} 分內`}
+                          {mins === null
+                            ? msg.preferences.maxTravelAny
+                            : msg.preferences.maxTravelWithin(mins)}
                         </button>
                       );
                     },
@@ -563,13 +608,13 @@ export function PreferencesModal({
 
               {/* 7. Theme Override */}
               <section>
-                <h2 className="text-xs font-semibold text-ink">外觀主題</h2>
+                <h2 className="text-xs font-semibold text-ink">{msg.preferences.themeTitle}</h2>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {(
                     [
-                      { value: 'system', label: '跟隨系統', icon: Monitor },
-                      { value: 'light', label: '淺色', icon: Sun },
-                      { value: 'dark', label: '深色', icon: Moon },
+                      { value: 'system', label: msg.preferences.themeSystem, icon: Monitor },
+                      { value: 'light', label: msg.preferences.themeLight, icon: Sun },
+                      { value: 'dark', label: msg.preferences.themeDark, icon: Moon },
                     ] as const
                   ).map(({ value, label, icon: Icon }) => {
                     const selected = draft.themeOverride === value;
@@ -597,29 +642,71 @@ export function PreferencesModal({
                 </div>
               </section>
 
-              {/* 8. Privacy & Local Data Management */}
+              {/* 8. Display Language (Lower-Middle Section — applies immediately & persists) */}
+              <section data-testid="prefs-language-section">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <Globe className="h-3.5 w-3.5 text-brand" />
+                    <span>{msg.preferences.languageTitle}</span>
+                  </h2>
+                  <span className="text-[11px] text-ink-muted">{msg.preferences.languageHint}</span>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { value: 'system', label: msg.preferences.languageSystem },
+                      { value: 'zh-TW', label: '繁體中文' },
+                      { value: 'en', label: 'English' },
+                    ] as const
+                  ).map(({ value, label }) => {
+                    const selected = draft.languageOverride === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => {
+                          const nextLang = value as LanguagePreference;
+                          setDraft((prev) => ({ ...prev, languageOverride: nextLang }));
+                          updateUserPreferences({ languageOverride: nextLang });
+                        }}
+                        aria-pressed={selected}
+                        data-testid={`prefs-lang-${value}`}
+                        className={cn(
+                          'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-medium transition-colors',
+                          selected
+                            ? 'border-brand bg-brand/10 text-brand'
+                            : 'border-line-subtle bg-elevated text-ink-secondary hover:bg-subtle hover:text-ink',
+                        )}
+                      >
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 9. Privacy & Local Data Management */}
               <section className="rounded-[var(--radius-lg)] border border-line-subtle bg-subtle/50 p-3">
                 <div className="flex items-start gap-2 text-xs text-ink-secondary">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   <div className="min-w-0 flex-1 leading-relaxed">
-                    <p className="font-semibold text-ink">隱私與本機儲存說明</p>
-                    <p className="mt-0.5 text-[11px]">
-                      偏好設定與收藏僅保存在此瀏覽器本機，不上傳伺服器；本版本不蒐集瀏覽或搜尋紀錄，亦絕不儲存
-                      GPS 座標、地圖選點座標或移動軌跡。
-                    </p>
+                    <p className="font-semibold text-ink">{msg.preferences.privacyTitle}</p>
+                    <p className="mt-0.5 text-[11px]">{msg.preferences.privacyDesc}</p>
                   </div>
                 </div>
 
                 <div className="mt-2.5 flex items-center justify-end gap-2">
                   {confirmClear ? (
                     <>
-                      <span className="text-[11px] text-danger">確定清除全部偏好與收藏？</span>
+                      <span className="text-[11px] text-danger">
+                        {msg.preferences.clearConfirmPrompt}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setConfirmClear(false)}
                         className="cursor-pointer rounded-full border border-line bg-elevated px-2.5 py-1 text-[11px] font-medium text-ink"
                       >
-                        取消
+                        {msg.preferences.cancelBtn}
                       </button>
                       <button
                         type="button"
@@ -631,7 +718,7 @@ export function PreferencesModal({
                         data-testid="prefs-clear-all-confirm-btn"
                         className="cursor-pointer rounded-full bg-danger px-2.5 py-1 text-[11px] font-semibold text-white"
                       >
-                        確定清除
+                        {msg.preferences.confirmClearBtn}
                       </button>
                     </>
                   ) : (
@@ -642,7 +729,7 @@ export function PreferencesModal({
                       className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line bg-elevated px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-danger/40 hover:text-danger"
                     >
                       <Trash2 className="h-3 w-3" />
-                      <span>清除本機偏好與收藏</span>
+                      <span>{msg.preferences.clearAllBtn}</span>
                     </button>
                   )}
                 </div>
@@ -657,16 +744,20 @@ export function PreferencesModal({
                   className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-line-subtle bg-subtle/40 px-5 py-10 text-center"
                 >
                   <Heart className="h-7 w-7 text-ink-muted" />
-                  <p className="mt-2.5 text-sm font-semibold text-ink">尚未收藏任何餐廳</p>
+                  <p className="mt-2.5 text-sm font-semibold text-ink">
+                    {msg.preferences.favoritesEmptyTitle}
+                  </p>
                   <p className="mt-1 text-xs text-ink-secondary">
-                    點擊餐廳卡片或詳情頁的愛心圖示，就能將常吃的店家保存在這裡。
+                    {msg.preferences.favoritesEmptyDesc}
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-ink-secondary">
-                      共 {favoriteRestaurants.length} 家已收藏
+                      {locale === 'en'
+                        ? `${favoriteRestaurants.length} saved`
+                        : `共 ${favoriteRestaurants.length} 家已收藏`}
                     </span>
                     <button
                       type="button"
@@ -677,22 +768,26 @@ export function PreferencesModal({
                       data-testid="prefs-filter-favorites-btn"
                       className="cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand/20"
                     >
-                      只在地圖與清單顯示收藏
+                      {msg.preferences.filterFavoritesBtn}
                     </button>
                   </div>
 
                   <ul className="flex flex-col gap-2">
                     {favoriteRestaurants.map((restaurant) => {
-                      const displayName = getRestaurantDisplayName(restaurant);
-                      const openingEval = evaluateOpeningStatus(
-                        {
-                          operatingStatus: restaurant.operatingStatus,
-                          openingHours: restaurant.openingHours,
-                        },
-                        now,
+                      const displayName = getRestaurantDisplayName(restaurant, locale);
+                      const openingEval = localizeOpeningEvaluation(
+                        evaluateOpeningStatus(
+                          {
+                            operatingStatus: restaurant.operatingStatus,
+                            openingHours: restaurant.openingHours,
+                          },
+                          now,
+                        ),
+                        locale,
                       );
                       const travelSummary = formatCompactTravelSummary(
                         estimatesById[restaurant.id],
+                        locale,
                       );
 
                       return (
@@ -710,7 +805,9 @@ export function PreferencesModal({
                             className="min-w-0 flex-1 cursor-pointer text-left"
                           >
                             <div className="flex flex-wrap items-center gap-1">
-                              <Badge variant="neutral">{CAMPUS_ZONE_LABELS[restaurant.zone]}</Badge>
+                              <Badge variant="neutral">
+                                {getLocalizedZoneShortLabel(restaurant.zone, locale)}
+                              </Badge>
                               <Badge variant={getOpeningBadgeVariant(openingEval.state)}>
                                 {openingEval.badgeLabel}
                               </Badge>
@@ -729,13 +826,13 @@ export function PreferencesModal({
                               onClick={onClose}
                               className="inline-flex h-8 items-center gap-0.5 rounded-full border border-line-subtle bg-elevated px-2.5 text-xs font-medium text-ink hover:bg-subtle"
                             >
-                              <span>詳情</span>
+                              <span>{msg.preferences.detailsLink}</span>
                               <ArrowRight className="h-3 w-3" />
                             </Link>
                             <button
                               type="button"
                               onClick={() => onToggleFavorite(restaurant.id)}
-                              aria-label={`取消收藏 ${displayName}`}
+                              aria-label={msg.preferences.removeFavoriteAria(displayName)}
                               data-testid={`prefs-unfav-${restaurant.id}`}
                               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-brand-soft text-brand transition-colors hover:bg-brand/20"
                             >
@@ -762,7 +859,7 @@ export function PreferencesModal({
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>恢復預設</span>
+              <span>{msg.preferences.resetDefaultsBtn}</span>
             </button>
             <button
               type="button"
@@ -770,7 +867,7 @@ export function PreferencesModal({
               data-testid="prefs-save-btn"
               className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-brand-fg shadow-[var(--shadow-sm)] transition-opacity hover:opacity-95 sm:flex-initial sm:px-6"
             >
-              儲存偏好
+              {msg.preferences.saveBtn}
             </button>
           </footer>
         )}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'rea
 import type { Map as CampusMap } from 'maplibre-gl';
 import { Radar } from 'lucide-react';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
+import { useMessages } from '@/shared/i18n/messages';
 import { cubicEaseOut, FOCUS_MIN_ZOOM } from '../map/focusCamera';
 import { getMapVisualPalette } from '../map/mapVisualTheme';
 import { slideHome } from './homeMotion';
@@ -191,6 +192,7 @@ export function RadarStage({
   onReveal: () => void;
   returning: boolean;
 }) {
+  const msg = useMessages();
   const stage = useRef<HTMLDivElement>(null);
   const chrome = useRef<ReturnType<typeof slideHome> | undefined>(undefined);
   const session = useRef<MapLease | undefined>(undefined);
@@ -510,7 +512,7 @@ export function RadarStage({
       }
     >
       <div className="radar-grid" />
-      <span className="radar-fallback">位置示意 · 抽選完成後將顯示餐廳快速預覽</span>
+      <span className="radar-fallback">{msg.radar.fallbackCaption}</span>
 
       {/* Radar rings & beam: hidden during intro flight, fade in once camera arrives, fade out on lock */}
       <div key={`rings-${draw.winner.id}`} className="radar-rings-wrap" aria-hidden>
@@ -533,7 +535,7 @@ export function RadarStage({
 
       <div className="radar-status" role="status" aria-live="polite" tabIndex={-1} data-focus>
         <Radar size={16} />
-        <span>掃描 {draw.eligible.length} 間餐廳…</span>
+        <span>{msg.radar.scanningStatus(draw.eligible.length)}</span>
       </div>
     </div>
   );

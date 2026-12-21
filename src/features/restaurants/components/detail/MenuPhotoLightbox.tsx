@@ -3,6 +3,8 @@ import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
 import type { RestaurantPhoto } from '../../data/schema';
 
 interface Props {
@@ -33,6 +35,8 @@ function Viewer({
   initial: number;
   close: () => void;
 }) {
+  const locale = useLocale();
+  const msg = useMessages();
   const [index, setIndex] = useState(initial);
   const current = photos[index]!;
   return (
@@ -47,12 +51,12 @@ function Viewer({
       carousel={{ finite: true, preload: 1, imageFit: 'contain', padding: '5%' }}
       slides={photos.map((p) => ({ src: p.url, alt: p.alt }))}
       labels={{
-        Close: '關閉圖片檢視',
-        Next: '下一張',
-        Previous: '上一張',
-        'Zoom in': '放大檢視圖片',
-        'Zoom out': '縮小檢視圖片',
-        Lightbox: '圖片檢視',
+        Close: msg.detail.menuPhotoCloseAria,
+        Next: locale === 'en' ? 'Next' : '下一張',
+        Previous: locale === 'en' ? 'Previous' : '上一張',
+        'Zoom in': msg.detail.menuPhotoZoomIn,
+        'Zoom out': msg.detail.menuPhotoZoomOut,
+        Lightbox: locale === 'en' ? 'Photo viewer' : '圖片檢視',
       }}
       render={{
         controls: () => (
@@ -61,7 +65,7 @@ function Viewer({
             aria-live="polite"
             className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[95%] rounded-xl bg-black/75 px-3 py-2 text-center text-xs text-white"
           >
-            {index + 1} / {photos.length} · {menuPhotoDate(current)}
+            {index + 1} / {photos.length} · {menuPhotoDate(current, locale)}
           </div>
         ),
         ...(photos.length === 1 ? { buttonNext: () => null, buttonPrev: () => null } : {}),

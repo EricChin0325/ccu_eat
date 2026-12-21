@@ -17,6 +17,13 @@ import {
 } from '../data/tagDictionary';
 import { evaluateOpeningStatus } from './openingHours';
 import {
+  CAMPUS_ZONE_EN_LABELS,
+  CUISINE_PARENT_EN_LABELS,
+  CUISINE_SUBCATEGORY_EN_LABELS,
+  getLocalizedCoreTagLabel,
+  getLocalizedRestaurantEnSearchTokens,
+} from '@/shared/i18n/restaurantLocale';
+import {
   compareRestaurantsByPublicPrice,
   isPublicMenuItemPrice,
   getPublicMealRange,
@@ -208,7 +215,11 @@ export function getRestaurantSearchableTokens(
   restaurant: Restaurant,
   now: Date = new Date(),
 ): string[] {
-  const tokens: string[] = [...getRestaurantSearchableNames(restaurant)];
+  const tokens: string[] = [
+    ...getRestaurantSearchableNames(restaurant),
+    ...getLocalizedRestaurantEnSearchTokens(restaurant.id),
+    CAMPUS_ZONE_EN_LABELS[restaurant.zone],
+  ];
   if (restaurant.address) tokens.push(restaurant.address);
   for (const item of restaurant.menu?.items ?? []) {
     if (
@@ -226,23 +237,23 @@ export function getRestaurantSearchableTokens(
   );
   const restSubcats = new Set<string>(restaurant.tags?.cuisineSubcategories ?? []);
 
-  // Confirmed cuisine parents & synonyms
+  // Confirmed cuisine parents & synonyms (bilingual)
   for (const parent of OFFICIAL_CUISINE_PARENTS) {
     const hasParent =
       parent.existingOfficialIds.some((id) => restCuisines.has(id)) ||
       parent.childIds.some((childId) => restSubcats.has(childId));
     if (hasParent) {
-      tokens.push(parent.label, ...parent.synonyms);
+      tokens.push(parent.label, CUISINE_PARENT_EN_LABELS[parent.id], ...parent.synonyms);
     }
   }
 
-  // Confirmed PO-approved cuisine subcategories & synonyms
+  // Confirmed PO-approved cuisine subcategories & synonyms (bilingual)
   for (const sub of OFFICIAL_CUISINE_SUBCATEGORIES) {
     const hasSub =
       restSubcats.has(sub.id) ||
       (sub.existingOfficialId !== null && restCuisines.has(sub.existingOfficialId));
     if (hasSub) {
-      tokens.push(sub.label, ...sub.synonyms);
+      tokens.push(sub.label, CUISINE_SUBCATEGORY_EN_LABELS[sub.id], ...sub.synonyms);
     }
   }
 
@@ -250,7 +261,11 @@ export function getRestaurantSearchableTokens(
   for (const tag of CORE_NON_CUISINE_TAGS) {
     const key = `${tag.category}:${tag.tagId}`;
     if (hasConfirmedCoreFeature(restaurant, key, now)) {
-      tokens.push(tag.label, ...tag.synonyms);
+      tokens.push(
+        tag.label,
+        getLocalizedCoreTagLabel(tag.category, tag.tagId, tag.label, 'en'),
+        ...tag.synonyms,
+      );
     }
   }
 

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Check, ChevronDown, Compass } from 'lucide-react';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import { getLocalizedZoneShortLabel, ZONE_NAV_EN_DESC } from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import type { CampusZone, DiningZone } from '@/features/restaurants/data/schema';
 
@@ -27,6 +30,8 @@ export function CampusZoneNavigator({
   onRecenterCampus,
   onSelectZone,
 }: CampusZoneNavigatorProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -54,6 +59,11 @@ export function CampusZoneNavigator({
   }, [isOpen, onClose]);
 
   const activeZone = diningZones.find((z) => z.zoneId === activeZoneId) ?? null;
+  const activeLabel = activeZone
+    ? getLocalizedZoneShortLabel(activeZone.zoneId, locale)
+    : locale === 'en'
+      ? 'CCU Area'
+      : '中正大學';
 
   return (
     <div
@@ -68,11 +78,7 @@ export function CampusZoneNavigator({
         onClick={onToggleOpen}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={
-          activeZone
-            ? `目前生活圈：${activeZone.name}，點擊切換中正周邊生活圈`
-            : '目前視角：中正大學，點擊切換中正周邊生活圈'
-        }
+        aria-label={msg.map.zoneBtnAria(activeLabel)}
         data-testid="zone-dropdown-trigger"
         className={cn(
           'glass-surface inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-semibold text-ink shadow-[var(--shadow-sm)] transition-colors hover:bg-subtle/70 active:bg-subtle',
@@ -84,7 +90,7 @@ export function CampusZoneNavigator({
           className="whitespace-nowrap"
           data-testid={activeZone ? 'active-zone-pill' : undefined}
         >
-          {activeZone ? activeZone.name : '中正大學'}
+          {activeLabel}
         </span>
         {diningZones.length > 0 && (
           <ChevronDown
@@ -100,18 +106,25 @@ export function CampusZoneNavigator({
       {isOpen && diningZones.length > 0 && (
         <div
           role="menu"
-          aria-label="中正大學周邊生活圈快速移動"
+          aria-label={msg.map.zoneMenuTitle}
           data-testid="zone-dropdown-menu"
-          className="glass-popover popover-enter mt-1.5 w-[188px] overflow-hidden rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]"
+          className={cn(
+            'glass-popover popover-enter mt-1.5 overflow-hidden rounded-[18px] border border-line p-1.5 shadow-[var(--shadow-lg)]',
+            locale === 'en' ? 'w-[228px]' : 'w-[188px]',
+          )}
         >
-          <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">快速切換視角</div>
+          <div className="px-2 py-1 text-[11px] font-semibold text-ink-muted">
+            {locale === 'en' ? msg.map.zoneMenuTitle : '快速切換視角'}
+          </div>
 
           <div className="flex flex-col gap-0.5">
             <button
               type="button"
               role="menuitemradio"
               aria-checked={activeZoneId === null}
-              aria-label="回到中正大學預設視角"
+              aria-label={
+                locale === 'en' ? 'Recenter to CCU campus overview' : '回到中正大學預設視角'
+              }
               data-testid="map-recenter-btn"
               onClick={() => {
                 onClose();
@@ -125,14 +138,18 @@ export function CampusZoneNavigator({
               )}
             >
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold">中正大學</p>
+                <p className="text-[13px] font-semibold">
+                  {locale === 'en' ? (ZONE_NAV_EN_DESC.overview?.label ?? 'CCU Area') : '中正大學'}
+                </p>
                 <p
                   className={cn(
                     'text-[10.5px]',
                     activeZoneId === null ? 'text-brand/80' : 'text-ink-muted',
                   )}
                 >
-                  預設全區視角
+                  {locale === 'en'
+                    ? (ZONE_NAV_EN_DESC.overview?.desc ?? 'Campus & surrounding food streets')
+                    : '預設全區視角'}
                 </p>
               </div>
               {activeZoneId === null && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -143,6 +160,7 @@ export function CampusZoneNavigator({
             {diningZones.map((zone) => {
               const isSelected = zone.zoneId === activeZoneId;
               const shortAxisRoad = (zone.axisRoads[0] ?? '').replace(/（.*?）/g, '').trim();
+              const enZone = ZONE_NAV_EN_DESC[zone.zoneId];
               return (
                 <button
                   key={zone.zoneId}
@@ -168,16 +186,28 @@ export function CampusZoneNavigator({
                         isSelected ? 'bg-brand' : 'bg-ink-muted/40',
                       )}
                     />
-                    <span className="whitespace-nowrap text-[13px] font-semibold">{zone.name}</span>
+                    <div className="min-w-0">
+                      <span className="block whitespace-nowrap text-[13px] font-semibold">
+                        {locale === 'en' && enZone ? enZone.label : zone.name}
+                      </span>
+                      {locale === 'en' && enZone && (
+                        <span className="block truncate text-[10px] text-ink-muted">
+                          {enZone.desc}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <span
-                    className={cn(
-                      'shrink-0 whitespace-nowrap text-[10.5px]',
-                      isSelected ? 'font-medium text-brand/85' : 'text-ink-muted',
-                    )}
-                  >
-                    {shortAxisRoad}
-                  </span>
+                  {locale !== 'en' && (
+                    <span
+                      className={cn(
+                        'shrink-0 whitespace-nowrap text-[10.5px]',
+                        isSelected ? 'font-medium text-brand/85' : 'text-ink-muted',
+                      )}
+                    >
+                      {shortAxisRoad}
+                    </span>
+                  )}
+                  {locale === 'en' && isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
                 </button>
               );
             })}

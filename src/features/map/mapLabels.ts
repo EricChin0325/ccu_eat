@@ -1,5 +1,7 @@
 import type { Restaurant } from '@/features/restaurants/data/schema';
 import { getPublicMealRange } from '@/features/restaurants/domain/pricePolicy';
+import { RESTAURANT_EN_META } from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 
 /**
  * Curated map-only concise labels for CCU Eats restaurants.
@@ -71,7 +73,17 @@ export function sanitizeMapRestaurantName(rawName: string): string {
 
 export function getMapRestaurantNames(
   restaurant: Pick<Restaurant, 'id' | 'name' | 'displayName'>,
+  locale: ResolvedLocale = 'zh-TW',
 ): { primary: string; compact: string } {
+  if (locale === 'en') {
+    const enMeta = RESTAURANT_EN_META[restaurant.id];
+    if (enMeta) {
+      return {
+        primary: enMeta.mapPrimary,
+        compact: enMeta.mapCompact ?? enMeta.mapPrimary,
+      };
+    }
+  }
   const curated = MAP_LABEL_BY_ID[restaurant.id];
   if (curated) {
     return {

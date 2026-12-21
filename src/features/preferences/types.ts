@@ -3,8 +3,10 @@ import type { Restaurant } from '@/features/restaurants/data/schema';
 import type { EvaluatedOpeningState } from '@/features/restaurants/domain/openingHours';
 import type { BudgetLimitOption } from '@/features/restaurants/domain/searchEngine';
 import type { ScooterParkingId, TravelEstimate, TravelMode } from '@/features/routing/types';
+import type { LanguagePreference } from '@/shared/i18n/types';
 
 export type ThemeOverride = 'system' | 'light' | 'dark';
+export type { LanguagePreference };
 
 export const MAX_TRAVEL_MINUTES_OPTIONS = [5, 10, 15, 20] as const;
 export type PreferredMaxTravelMinutes = (typeof MAX_TRAVEL_MINUTES_OPTIONS)[number] | null;
@@ -33,6 +35,7 @@ export interface UserPreferencesV1 {
   /** Canonical `"category:tagId"` keys from `CORE_NON_CUISINE_TAGS`. */
   preferredCoreTags: string[];
   themeOverride: ThemeOverride;
+  languageOverride: LanguagePreference;
 }
 
 export type EditableUserPreferences = Omit<

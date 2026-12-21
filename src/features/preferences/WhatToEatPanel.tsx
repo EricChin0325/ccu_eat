@@ -20,9 +20,12 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import { getLocalizedZoneShortLabel } from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import { getRestaurantDisplayName } from '@/features/restaurants/data/restaurantRepository';
-import { CAMPUS_ZONE_LABELS, type Restaurant } from '@/features/restaurants/data/schema';
+import type { Restaurant } from '@/features/restaurants/data/schema';
 import { getOpeningBadgeVariant } from '@/features/restaurants/domain/openingHours';
 import type { RestaurantSearchState } from '@/features/restaurants/domain/searchEngine';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
@@ -53,11 +56,22 @@ interface WhatToEatPanelProps {
 const DRAWER_DURATION_MS = 240;
 const DRAWER_EASING = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
 
-const OPENING_SHORT_LABELS: Record<string, string> = {
+const OPENING_SHORT_LABELS_ZH: Record<string, string> = {
+  open: '營業中',
   open_estimated: '營業中',
   closing_soon: '即將打烊',
   conflict: '時段待核對',
   unknown: '營業時間待確認',
+  hours_unknown: '營業時間待確認',
+};
+
+const OPENING_SHORT_LABELS_EN: Record<string, string> = {
+  open: 'Open',
+  open_estimated: 'Open',
+  closing_soon: 'Closing Soon',
+  conflict: 'Hours TBD',
+  unknown: 'Hours TBD',
+  hours_unknown: 'Hours TBD',
 };
 
 /**
@@ -79,6 +93,8 @@ export function WhatToEatPanel({
   onDraw,
   onOpenPreferences,
 }: WhatToEatPanelProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [isExpanded, setIsExpanded] = useState(false);
   const [drawerState, dispatchDrawer] = useReducer(
@@ -274,9 +290,15 @@ export function WhatToEatPanel({
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand" />
-            <span className="truncate text-xs font-semibold text-ink">不知道吃什麼？</span>
+            <span className="truncate text-xs font-semibold text-ink">{msg.whatToEat.title}</span>
             <span className="truncate text-[11px] text-ink-muted">
-              {hasPrefs ? '依偏好與目前條件挑 3 家' : '依目前條件挑 3 家'}
+              {locale === 'en'
+                ? hasPrefs
+                  ? '3 picks by your prefs & filters'
+                  : msg.whatToEat.subtitle
+                : hasPrefs
+                  ? '依偏好與目前條件挑 3 家'
+                  : '依目前條件挑 3 家'}
             </span>
           </span>
           <ChevronDown
@@ -336,7 +358,7 @@ export function WhatToEatPanel({
                 className="mr-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-brand-fg hover:bg-brand-hover"
               >
                 <Radar size={16} />
-                抽一間
+                {msg.whatToEat.drawBtn}
               </button>
               {result.hasMoreBatches && (
                 <button
@@ -346,7 +368,7 @@ export function WhatToEatPanel({
                   className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-ink transition-colors hover:bg-subtle"
                 >
                   <RefreshCw className="h-3 w-3" />
-                  <span>換一批</span>
+                  <span>{msg.whatToEat.shuffleBtn}</span>
                 </button>
               )}
               <button
@@ -359,7 +381,7 @@ export function WhatToEatPanel({
                 className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line-subtle bg-elevated px-2.5 text-[11px] font-medium text-brand transition-colors hover:bg-brand-soft"
               >
                 <SlidersHorizontal className="h-3 w-3" />
-                <span>偏好</span>
+                <span>{msg.whatToEat.prefsBtn}</span>
               </button>
             </div>
 
@@ -369,19 +391,39 @@ export function WhatToEatPanel({
                 data-empty-kind={result.emptyReason.kind}
                 className="rounded-[14px] bg-subtle/75 px-3 py-3.5 text-center"
               >
-                <p className="text-xs font-semibold text-ink">{result.emptyReason.title}</p>
+                <p className="text-xs font-semibold text-ink">
+                  {locale === 'en'
+                    ? result.emptyReason.kind === 'all_closed_now'
+                      ? msg.whatToEat.emptyAllClosedTitle
+                      : result.emptyReason.kind === 'hard_filter_empty'
+                        ? msg.whatToEat.emptyHardFilterTitle
+                        : result.emptyReason.kind === 'travel_unreachable'
+                          ? msg.whatToEat.emptyUnreachableTitle
+                          : msg.whatToEat.emptyDatasetTitle
+                    : result.emptyReason.title}
+                </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-                  {result.emptyReason.description}
+                  {locale === 'en'
+                    ? result.emptyReason.kind === 'all_closed_now'
+                      ? msg.whatToEat.emptyAllClosedDesc
+                      : result.emptyReason.kind === 'hard_filter_empty'
+                        ? msg.whatToEat.emptyHardFilterDesc
+                        : result.emptyReason.kind === 'travel_unreachable'
+                          ? msg.whatToEat.emptyUnreachableDesc
+                          : msg.whatToEat.emptyDatasetDesc
+                    : result.emptyReason.description}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col gap-2" data-testid="what-to-eat-list">
                 {result.items.map((item) => {
                   const { restaurant, isSecondaryHoursFallback, openingState, reasons } = item;
-                  const displayName = getRestaurantDisplayName(restaurant);
+                  const displayName = getRestaurantDisplayName(restaurant, locale);
                   const isFav = preferences.favorites.includes(restaurant.id);
                   const liveEst = isCalculating ? undefined : estimatesById[restaurant.id];
-                  const travelSummary = formatCompactTravelSummary(liveEst);
+                  const travelSummary = formatCompactTravelSummary(liveEst, locale);
+                  const openingShortMap =
+                    locale === 'en' ? OPENING_SHORT_LABELS_EN : OPENING_SHORT_LABELS_ZH;
 
                   return (
                     <div
@@ -401,14 +443,15 @@ export function WhatToEatPanel({
                         >
                           <div className="flex flex-wrap items-center gap-1">
                             <Badge variant={getOpeningBadgeVariant(openingState)}>
-                              {OPENING_SHORT_LABELS[openingState] ?? '營業時間待確認'}
+                              {openingShortMap[openingState] ??
+                                (locale === 'en' ? 'Hours TBD' : '營業時間待確認')}
                             </Badge>
                             <span className="text-[11px] font-medium text-ink-muted">
-                              {CAMPUS_ZONE_LABELS[restaurant.zone]}
+                              {getLocalizedZoneShortLabel(restaurant.zone, locale)}
                             </span>
                             {isSecondaryHoursFallback && (
                               <Badge variant="warning" data-testid="secondary-hours-fallback-badge">
-                                次級候補
+                                {locale === 'en' ? 'Backup Pick' : '次級候補'}
                               </Badge>
                             )}
                           </div>
@@ -420,7 +463,11 @@ export function WhatToEatPanel({
                         <button
                           type="button"
                           onClick={() => onToggleFavorite(restaurant.id)}
-                          aria-label={isFav ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
+                          aria-label={
+                            isFav
+                              ? msg.list.favoriteRemoveAria(displayName)
+                              : msg.list.favoriteAddAria(displayName)
+                          }
                           aria-pressed={isFav}
                           data-testid={`what-to-eat-fav-${restaurant.id}`}
                           className={cn(
@@ -458,7 +505,7 @@ export function WhatToEatPanel({
                           onClick={closeDrawer}
                           className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-medium text-brand hover:underline"
                         >
-                          <span>詳情</span>
+                          <span>{msg.list.detailShort}</span>
                           <ArrowRight className="h-3 w-3" />
                         </Link>
                       </div>
@@ -480,7 +527,7 @@ export function WhatToEatPanel({
                                     : 'bg-subtle text-ink-secondary',
                               )}
                             >
-                              {reason.label}
+                              {locale === 'en' ? msg.whatToEat.reasons[reason.kind] : reason.label}
                             </span>
                           ))}
                         </div>

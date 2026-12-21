@@ -2,6 +2,8 @@ import {
   CORE_NON_CUISINE_TAGS,
   type TagDictionaryMetadataEntry,
 } from '@/features/restaurants/data/tagDictionary';
+import { getLocalizedCoreTagLabel } from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 
 /**
  * Frontend-only UI grouping for the 9 official core non-cuisine tags (Task 003 Revision).
@@ -39,7 +41,13 @@ export const FREE_REFILL_TAGS: readonly TagDictionaryMetadataEntry[] =
 export const OTHER_FEATURE_TAGS: readonly TagDictionaryMetadataEntry[] =
   resolveGroupEntries(OTHER_FEATURE_TAG_KEYS);
 
-export function getCoreTagDisplayLabel(tag: TagDictionaryMetadataEntry): string {
+export function getCoreTagDisplayLabel(
+  tag: TagDictionaryMetadataEntry,
+  locale: ResolvedLocale = 'zh-TW',
+): string {
+  if (locale === 'en') {
+    return getLocalizedCoreTagLabel(tag.category, tag.tagId, tag.label, 'en');
+  }
   if (tag.category === 'occasion' && tag.tagId === 'group_dining') {
     return '適合多人聚餐';
   }
