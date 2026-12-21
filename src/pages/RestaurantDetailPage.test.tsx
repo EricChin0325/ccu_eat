@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -29,19 +30,19 @@ function renderDetailAt(path: string, now?: Date) {
 }
 
 describe('RestaurantDetailPage', () => {
-  it('renders a verified restaurant (A-bao) without delivery prices while keeping dish names, conflict hours notice, phone, and provenance', () => {
+  it('renders a verified restaurant (A-bao) without delivery prices while keeping dish names, updated hours, phone, and provenance', () => {
     renderDetailAt('/restaurant/abao-ccu', new Date('2026-12-01T09:00:00+08:00'));
 
     expect(screen.getByTestId('restaurant-detail-page')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A-bao 阿寶早午餐');
-    // Closing time differs across sources (15:30 vs 16:00) -> honestly flagged as 時段待核對
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('時段待核對');
+    // Team review resolved closing time to 16:00.
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
     // In-Store Actual Price Policy: delivery prices removed from public UI; shows 店內價格待更新
-    expect(screen.getByTestId('detail-price-unknown')).toHaveTextContent('店內價格待更新');
+    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$75–$120');
     expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent('$55–$110');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('泡菜蛋餅');
     expect(screen.getByTestId('detail-menu-section')).not.toHaveTextContent('$55');
-    expect(screen.getByTestId('menu-price-pending-badge')).toHaveTextContent('店內售價待實地更新');
+    expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('$50');
     expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052720677');
     expect(screen.getByTestId('detail-ordering-link')).toBeInTheDocument();
     expect(screen.getByTestId('detail-directions-link')).toHaveAttribute('target', '_blank');
@@ -104,7 +105,10 @@ describe('RestaurantDetailPage', () => {
     );
 
     expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$60–$95');
-    expect(screen.getByTestId('detail-price-source-badge')).toHaveTextContent('實地拍攝店內菜單');
+    expect(screen.getByTestId('detail-price-source-badge')).toHaveTextContent(/^參考價$/);
+    expect(screen.getByTestId('detail-pricing-card')).not.toHaveTextContent(
+      /一般單人消費參考|蛋餅加飲品/,
+    );
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('$45');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('大份 $60');
     expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('加起司 +$15');
@@ -114,23 +118,38 @@ describe('RestaurantDetailPage', () => {
     renderDetailAt('/restaurant/maixiangbao-ccu', new Date('2026-12-01T12:00:00+08:00'));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('麥香堡早午餐');
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('營業時間待查證');
-    expect(screen.getByTestId('detail-price-unknown')).toHaveTextContent('店內價格待更新');
-    expect(screen.queryByTestId('detail-phone-link')).not.toBeInTheDocument();
-    expect(screen.getByTestId('detail-contact-empty')).toBeInTheDocument();
-    expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
+    expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent('$50–$100');
+    expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:052723486');
+    expect(screen.getByTestId('detail-menu-section')).toHaveTextContent('印尼炒麵');
     expect(screen.getByTestId('restaurant-detail-page')).not.toHaveTextContent('$0');
   });
 
+  it('does not invent a phone for a shop without one', () => {
+    renderDetailAt('/restaurant/nanfang-ccu', new Date());
+    expect(screen.queryByTestId('detail-phone-link')).not.toBeInTheDocument();
+    expect(screen.getByTestId('detail-contact-empty')).toBeInTheDocument();
+  });
+
+  it('keeps missing menus explicit', () => {
+    const base = loadProductionRestaurants().restaurants[0]!;
+    render(
+      <MemoryRouter>
+        <RestaurantDetailPage restaurantOverride={{ ...base, menu: null, pricing: null }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('detail-price-unknown')).toBeInTheDocument();
+    expect(screen.getByTestId('detail-menu-empty')).toBeInTheDocument();
+  });
   it('renders cross-midnight late-night restaurant (財哥鹹酥雞) as open at 01:15 on Monday early morning with doorplate/contact conflict badges', () => {
     // 2026-11-30 is Monday 01:15 -> Sunday 18:00–02:00 is still open!
     renderDetailAt('/restaurant/caige-fried-chicken', new Date('2026-11-30T01:15:00+08:00'));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('財哥鹹酥雞');
-    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent('推算營業中');
+    expect(screen.getByTestId('opening-status-badge')).toHaveTextContent(/^營業中$/);
     expect(screen.getByTestId('detail-opening-hours')).toHaveTextContent('18:00–隔日 02:00');
-    expect(screen.getByTestId('detail-address-conflict-badge')).toHaveTextContent('門牌待實地核對');
-    expect(screen.getByTestId('detail-contact-conflict-badge')).toHaveTextContent('電話接聽待確認');
+    expect(screen.getByTestId('restaurant-detail-page')).toHaveTextContent('升學一街20號');
+    expect(screen.getByTestId('detail-phone-link')).toHaveAttribute('href', 'tel:0939747293');
   });
 
   it('opens and zooms menu photo lightbox and gracefully handles image load failure + staleness reminder', async () => {
@@ -182,10 +201,10 @@ describe('RestaurantDetailPage', () => {
     // Clicking menu photo opens lightbox & zoom toggle works
     await user.click(screen.getByTestId('menu-photo-btn-test-menu-1'));
     expect(screen.getByTestId('photo-lightbox')).toBeInTheDocument();
-    await user.click(screen.getByTestId('lightbox-zoom-toggle'));
-    expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute('data-zoomed', 'true');
-    await user.click(screen.getByTestId('lightbox-close'));
-    expect(screen.queryByTestId('photo-lightbox')).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('放大檢視圖片'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('關閉圖片檢視'));
+    await waitFor(() => expect(screen.queryByTestId('photo-lightbox')).not.toBeInTheDocument());
 
     // Image error fallback renders neutral placeholder
     const thumbImg = screen.getByTestId('menu-photo-btn-test-menu-1').querySelector('img');
@@ -262,4 +281,27 @@ describe('RestaurantDetailPage', () => {
       expect(screen.getByTestId('detail-retry-road-graph-btn')).toBeInTheDocument();
     });
   });
+});
+
+it.each([
+  ['123-breakfast-ccu', '已確認', '55–$85', '三杯雞刈包'],
+  ['nanfang-ccu', '2024 年 6 月', '65–$75', '牛肉炒麵'],
+  ['jin21-ccu', '已確認', '200–$230', '素食南瓜鍋'],
+  ['pinwei-ccu', '原味燴飯', '70–$90', '蒜香蝦仁蛋炒飯'],
+  ['igabi-ccu', '韓式', '115–$180', '韓式炸雞飯'],
+])('shows the reviewed menu and price scope for %s', (slug, note, range, dish) => {
+  renderDetailAt('/restaurant/' + slug, new Date());
+  expect(screen.getByTestId('detail-pricing-card')).toHaveTextContent(range);
+  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(note);
+  expect(screen.getByTestId('detail-menu-section')).toHaveTextContent(dish);
+  expect(screen.getByTestId('detail-price-source-badge')).toBeInTheDocument();
+});
+
+it.each([
+  ['chiviens-ccu', '2025-10'],
+  ['lamorning-ccu', '近兩年'],
+])('shows only the photo date for %s', (slug, date) => {
+  renderDetailAt('/restaurant/' + slug, new Date());
+  const photos = screen.getAllByTestId(/^menu-photo-btn-/);
+  expect(photos[0]?.textContent).toBe(date);
 });

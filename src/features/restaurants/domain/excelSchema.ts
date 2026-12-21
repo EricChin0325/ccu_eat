@@ -59,7 +59,6 @@ export interface CandidateRestaurantEntry {
     cuisines?: string[];
     subcategories?: string[];
     features?: string[];
-    vacationNote?: string | null;
     note?: string | null;
   };
 }

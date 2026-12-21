@@ -72,7 +72,19 @@ export function buildGoogleMapsPlaceUrl(
   const contact = restaurant.contact;
   const query = buildBusinessSearchQuery(restaurant);
 
-  // 1. Verified explicit Google Maps business profile URL (strictly never a raw lat,lng link)
+  // 1. Verified Google Place ID paired with human-readable query (per official Google Maps URLs spec)
+  if (contact.googlePlaceId && contact.googlePlaceId.trim().length > 0) {
+    const q = query ?? restaurant.name.trim();
+    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}&query_place_id=${encodeURIComponent(contact.googlePlaceId.trim())}`;
+    return {
+      url,
+      mode: 'verified_place',
+      isCoordinateFallback: false,
+      queryText: q,
+    };
+  }
+
+  // 2. Verified explicit Google Maps business profile URL (strictly never a raw lat,lng link)
   if (
     contact.googleMapsUrl &&
     contact.googleMapsVerificationStatus === 'verified_place' &&
@@ -83,18 +95,6 @@ export function buildGoogleMapsPlaceUrl(
       mode: 'verified_place',
       isCoordinateFallback: false,
       queryText: query,
-    };
-  }
-
-  // 2. Verified Google Place ID paired with human-readable query (per official Google Maps URLs spec)
-  if (contact.googlePlaceId && contact.googlePlaceId.trim().length > 0) {
-    const q = query ?? restaurant.name.trim();
-    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}&query_place_id=${encodeURIComponent(contact.googlePlaceId.trim())}`;
-    return {
-      url,
-      mode: 'verified_place',
-      isCoordinateFallback: false,
-      queryText: q,
     };
   }
 

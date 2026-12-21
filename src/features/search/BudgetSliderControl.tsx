@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { useLocale } from '@/shared/i18n/language';
 import { cn } from '@/shared/lib/cn';
 import {
   BUDGET_SLIDER_MAX,
@@ -17,6 +18,7 @@ interface BudgetSliderControlProps {
   /** Distinct testid prefix so quick popover (`quick-budget`) and FilterModal (`filter-budget`) stay unambiguous. */
   testIdPrefix: string;
   compact?: boolean;
+  strict?: boolean;
 }
 
 function computeThumbRatio(val: BudgetLimitOption): number {
@@ -41,7 +43,18 @@ export function BudgetSliderControl({
   onChange,
   testIdPrefix,
   compact = false,
+  strict = false,
 }: BudgetSliderControlProps) {
+  const locale = useLocale();
+  const formatBudget = useCallback(
+    (budget: BudgetLimitOption) => {
+      if (locale === 'en') {
+        return budget === null ? 'Any budget' : `≤ NT$${budget}`;
+      }
+      return formatBudgetDisplayLabel(budget);
+    },
+    [locale],
+  );
   const sanitizedPropValue = normalizeBudgetLimit(value);
   const [localValue, setLocalValue] = useState<BudgetLimitOption>(sanitizedPropValue);
 
@@ -84,19 +97,22 @@ export function BudgetSliderControl({
     [cancelPendingRaf],
   );
 
-  const applyImmediateVisualDom = useCallback((next: BudgetLimitOption) => {
-    const ratio = computeThumbRatio(next);
-    const isUnlimitedNext = next === null;
-    if (fillRef.current) {
-      fillRef.current.style.transform = `scaleX(${isUnlimitedNext ? 1 : ratio})`;
-    }
-    if (leftCapRef.current) {
-      leftCapRef.current.dataset.unlimited = isUnlimitedNext ? 'true' : 'false';
-    }
-    if (valueLabelRef.current) {
-      valueLabelRef.current.textContent = formatBudgetDisplayLabel(next);
-    }
-  }, []);
+  const applyImmediateVisualDom = useCallback(
+    (next: BudgetLimitOption) => {
+      const ratio = computeThumbRatio(next);
+      const isUnlimitedNext = next === null;
+      if (fillRef.current) {
+        fillRef.current.style.transform = `scaleX(${isUnlimitedNext ? 1 : ratio})`;
+      }
+      if (leftCapRef.current) {
+        leftCapRef.current.dataset.unlimited = isUnlimitedNext ? 'true' : 'false';
+      }
+      if (valueLabelRef.current) {
+        valueLabelRef.current.textContent = formatBudget(next);
+      }
+    },
+    [formatBudget],
+  );
 
   const flushImmediateChange = useCallback(
     (next: BudgetLimitOption) => {
@@ -193,7 +209,7 @@ export function BudgetSliderControl({
               isUnlimited ? 'text-ink-secondary' : 'text-brand',
             )}
           >
-            {formatBudgetDisplayLabel(localValue)}
+            {formatBudget(localValue)}
           </span>
         </div>
 
@@ -209,7 +225,7 @@ export function BudgetSliderControl({
               : 'border-line-subtle bg-subtle/70 text-ink-secondary hover:bg-subtle hover:text-ink',
           )}
         >
-          不限預算
+          {locale === 'en' ? 'Any budget' : '不限預算'}
         </button>
       </div>
 
@@ -219,7 +235,7 @@ export function BudgetSliderControl({
           type="button"
           onClick={() => handleStep(-BUDGET_SLIDER_STEP)}
           disabled={!isUnlimited && localValue <= BUDGET_SLIDER_MIN}
-          aria-label="預算減少 10 元"
+          aria-label={locale === 'en' ? 'Decrease budget by 10 NTD' : '預算減少 10 元'}
           data-testid={`${testIdPrefix}-dec-btn`}
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-subtle bg-elevated text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -271,11 +287,13 @@ export function BudgetSliderControl({
             onTouchEnd={handleDragEnd}
             onTouchCancel={handleDragEnd}
             onBlur={handleDragEnd}
-            aria-label="一餐消費預算上限（新台幣）"
+            aria-label={
+              locale === 'en' ? 'Max meal budget per person (NTD)' : '單人消費預算上限（新台幣）'
+            }
             aria-valuemin={BUDGET_SLIDER_MIN}
             aria-valuemax={BUDGET_SLIDER_MAX}
             aria-valuenow={isUnlimited ? undefined : localValue}
-            aria-valuetext={formatBudgetDisplayLabel(localValue)}
+            aria-valuetext={formatBudget(localValue)}
             data-testid={`${testIdPrefix}-slider`}
             data-unlimited={isUnlimited ? 'true' : 'false'}
             className="budget-range-slider relative z-10"
@@ -286,7 +304,7 @@ export function BudgetSliderControl({
           type="button"
           onClick={() => handleStep(BUDGET_SLIDER_STEP)}
           disabled={!isUnlimited && localValue >= BUDGET_SLIDER_MAX}
-          aria-label="預算增加 10 元"
+          aria-label={locale === 'en' ? 'Increase budget by 10 NTD' : '預算增加 10 元'}
           data-testid={`${testIdPrefix}-inc-btn`}
           className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-subtle bg-elevated text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -315,7 +333,15 @@ export function BudgetSliderControl({
         })}
       </div>
 
-      <p className="text-[11px] text-ink-muted">依店內實價篩選（不含外送價）</p>
+      <p className="text-[11px] text-ink-muted">
+        {locale === 'en'
+          ? strict
+            ? 'Filtered by upper price estimate'
+            : 'Filtered by starting meal price — some dishes may cost more'
+          : strict
+            ? '依預估上限篩選'
+            : '依預估下限，部分餐點可能超出預算'}
+      </p>
     </div>
   );
 }

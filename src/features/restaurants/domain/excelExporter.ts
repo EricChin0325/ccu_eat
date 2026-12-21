@@ -148,6 +148,7 @@ function classifyStatusColor(value: string): keyof typeof STATUS_STYLES | null {
       'manual_override',
       'verified_local_info',
       'recent_public_in_store_ref',
+      'team_reviewed',
       '進行中',
       '已完成待回寫',
     ].includes(v)
@@ -336,7 +337,7 @@ function styleTableSheet(
     for (const key of options.coordColumns ?? []) {
       const idx = colIndexByKey.get(key);
       if (idx) {
-        row.getCell(idx).numFmt = '0.00000';
+        row.getCell(idx).numFmt = '0.0000000';
       }
     }
     for (const key of options.currencyColumns ?? []) {
@@ -376,7 +377,7 @@ function styleTableSheet(
       }
       for (const key of options.coordColumns ?? []) {
         const idx = colIndexByKey.get(key);
-        if (idx) row.getCell(idx).numFmt = '0.00000';
+        if (idx) row.getCell(idx).numFmt = '0.0000000';
       }
       for (const key of options.currencyColumns ?? []) {
         const idx = colIndexByKey.get(key);
@@ -547,7 +548,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
     {
       key: 'RULE_PRICE_POLICY',
       value:
-        '【店內實價政策】公開價格僅限 5 種合規店內來源：field_menu_photo（實拍店內菜單）/ merchant_provided（店家提供）/ official_store_menu（官方門市菜單）/ official_pickup_verified（官方自取同價）/ recent_public_in_store_ref（近期公開店內參考）。',
+        '【店內實價政策】公開價格包含團隊整理 team_reviewed 等合規店內來源：field_menu_photo（實拍店內菜單）/ merchant_provided（店家提供）/ official_store_menu（官方門市菜單）/ official_pickup_verified（官方自取同價）/ recent_public_in_store_ref（近期公開店內參考）。',
       note: '嚴禁填入 Uber Eats / Foodpanda 外送價、過期菜單或 AI 推估價！外送參考已隔離於 13_內部研究價格參考，匯入工具會自動阻擋違規來源。',
     },
     {
@@ -787,8 +788,18 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       width: 34,
       help: '[可編輯] 完整嘉義縣民雄鄉門牌地址',
     },
-    { header: '經度 (lng)', key: 'lng', width: 13, help: '[可編輯] 台灣東經約 120.46–120.49' },
-    { header: '緯度 (lat)', key: 'lat', width: 13, help: '[可編輯] 台灣北緯約 23.54–23.57' },
+    {
+      header: '經度 (lng)',
+      key: 'lng',
+      width: 17,
+      help: '商家地標已確認時不回寫。台灣東經約 120.46–120.49',
+    },
+    {
+      header: '緯度 (lat)',
+      key: 'lat',
+      width: 17,
+      help: '商家地標已確認時不回寫。台灣北緯約 23.54–23.57',
+    },
     {
       header: '電話 (phone)',
       key: 'phone',
@@ -847,7 +858,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       header: '價格來源類型 (priceSource)',
       key: 'priceSource',
       width: 24,
-      help: '[下拉選單] 僅限 5 種合規店內來源（嚴禁外送價！）',
+      help: '[下拉選單] 包含團隊整理 team_reviewed 等合規店內來源（嚴禁外送價！）',
     },
     {
       header: '價格評估依據 (priceBasis)',
@@ -1170,7 +1181,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
       header: '寒暑假／備註 (seasonalNote)',
       key: 'seasonalNote',
       width: 26,
-      help: '[可編輯] 寒暑假營業時間變動說明',
+      help: '[可編輯] 季節性時段調整說明',
     },
     {
       header: '來源備註 (sourceNote)',
@@ -1497,7 +1508,7 @@ export function buildCcuEatsWorkbook(input: BuildWorkbookInput): BuildWorkbookRe
   });
 
   // =========================================================================
-  // Sheet 06: 06_標籤字典 (46 Official Controlled Tags incl. 15 PO-approved cuisine subcategories)
+  // Sheet 06: 06_標籤字典 (45 Official Controlled Tags incl. 15 PO-approved cuisine subcategories)
   // =========================================================================
   const s06Cols: SheetColumnDef[] = [
     {

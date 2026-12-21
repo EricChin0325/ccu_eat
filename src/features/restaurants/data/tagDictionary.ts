@@ -71,7 +71,6 @@ export const FEATURE_TAG_DICTIONARY = {
   free_noodle_refill: '免費續麵',
   free_soup_refill: '免費續湯',
   free_drink: '提供免費飲料',
-  open_during_vacations: '寒暑假營業',
 } as const;
 
 export type FeatureTagId = keyof typeof FEATURE_TAG_DICTIONARY;
@@ -101,7 +100,6 @@ export type TagSurveyStrategy =
   | 'human_priority'
   | 'human_gradual'
   | 'derive_from_supply_hours'
-  | 'human_periodic_vacation'
   | 'no_manual_survey_needed';
 
 export interface TagDictionaryMetadataEntry {
@@ -124,8 +122,8 @@ export interface TagDictionaryMetadataEntry {
 }
 
 /**
- * Rich controlled tag metadata (46 official entries = 12 cuisine + 13 newly approved cuisine_subcategory
- * [with cafe & dessert reusing exact existing cuisine IDs under parent cafe_dessert] + 6 flavor + 9 occasion + 6 feature).
+ * Rich controlled tag metadata (45 official entries = 12 cuisine + 13 newly approved cuisine_subcategory
+ * [with cafe & dessert reusing exact existing cuisine IDs under parent cafe_dessert] + 6 flavor + 9 occasion + 5 feature).
  * Existing historical tags & IDs are NEVER deleted.
  */
 const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
@@ -589,7 +587,8 @@ const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: FEATURE_TAG_DICTIONARY.free_soup_refill,
     definition: '內用提供免費自助湯品或可免費續加清湯',
     synonyms: ['免費附湯', '自助湯品', '熱湯喝到飽'],
-    assignmentCriteria: '現場確認設有免費自助湯桶或店家明確提供免費續湯（與主餐熱湯區隔）',
+    assignmentCriteria:
+      '由近期門市菜單、店內告示、官方公告或現場確認設有免費自助湯桶或店家明確提供免費續湯（與主餐熱湯區隔）',
     assignmentMode: 'manual',
     status: 'active',
     publicFacet: 'student_need',
@@ -604,7 +603,8 @@ const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     label: FEATURE_TAG_DICTIONARY.free_drink,
     definition: '內用提供免費自助紅茶、麥茶、冬瓜茶或飲料機暢飲（僅白開水不計入）',
     synonyms: ['免費紅茶', '飲料喝到飽', '內用免費飲品'],
-    assignmentCriteria: '實地確認店內設有免費自助飲品區或隨餐免費附飲料（純白開水不計入）',
+    assignmentCriteria:
+      '由近期門市菜單、店內告示、官方公告或現場確認免費飲品與適用限制（純白開水不計入）',
     assignmentMode: 'manual',
     status: 'active',
     publicFacet: 'student_need',
@@ -612,22 +612,6 @@ const BASE_TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = [
     surveyStrategy: 'human_priority',
     dispositionNote:
       '2026-12-02 PO 核准新增（B. 學生需求）；定義核准不等於已套用至任何餐廳，列 Level 2 優先調查',
-  },
-  {
-    category: 'feature',
-    tagId: 'open_during_vacations',
-    label: FEATURE_TAG_DICTIONARY.open_during_vacations,
-    definition: '寒假或暑假期間仍維持固定營業（非整段寒暑假店休）',
-    synonyms: ['寒暑假有開', '暑期營業', '寒假營業'],
-    assignmentCriteria:
-      '須留存查證年度、寒／暑假期間與查證依據（粉專公告或實地確認），不得永久假設照常營業',
-    assignmentMode: 'manual',
-    status: 'active',
-    publicFacet: 'special_need',
-    lifecycleStatus: 'active_approved_unassigned',
-    surveyStrategy: 'human_periodic_vacation',
-    dispositionNote:
-      '2026-12-02 PO 核准新增（D. 特殊需求）；定義核准不等於已套用至任何餐廳，標註時須註明對應年度與期間依據',
   },
 ] as const;
 
@@ -659,10 +643,10 @@ export const TAG_DICTIONARY_METADATA: readonly TagDictionaryMetadataEntry[] = /*
 ])();
 
 /**
- * The 10 core public non-cuisine feature tags in canonical B / C / D order:
+ * The 9 core public non-cuisine feature tags in canonical B / C / D order:
  * - B. 學生需求 (6): large_portion, free_rice_refill, free_noodle_refill, free_soup_refill, free_drink, vegetarian_friendly
  * - C. 適合用餐時段 (2): off_peak, late_night
- * - D. 特殊需求 (2): group_dining, open_during_vacations
+ * - D. 特殊需求 (1): group_dining
  */
 const CORE_NON_CUISINE_ORDER: readonly string[] = [
   'feature:large_portion',
@@ -674,7 +658,6 @@ const CORE_NON_CUISINE_ORDER: readonly string[] = [
   'occasion:off_peak',
   'occasion:late_night',
   'occasion:group_dining',
-  'feature:open_during_vacations',
 ];
 
 export const CORE_NON_CUISINE_TAGS: readonly TagDictionaryMetadataEntry[] = /*#__PURE__*/ (() =>

@@ -1,3 +1,6 @@
+import { layoutPins, nearbyIds, type ScreenBox } from './density';
+import { getMapVisualPalette } from './mapVisualTheme';
+import { PinChooser } from './PinChooser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -5,6 +8,9 @@ import { AlertTriangle, Crosshair, List, MapPin, RefreshCw, WifiOff, X } from 'l
 import { Button } from '@/shared/components/ui/button';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import { cn } from '@/shared/lib/cn';
 import {
   toDiningZonesGeoJson,
@@ -18,6 +24,7 @@ import type {
   Landmark,
   Restaurant,
 } from '@/features/restaurants/data/schema';
+import { localizeGpsStatusMessage } from '@/features/routing/formatters';
 import type {
   GpsLocationStatus,
   OriginState,
@@ -26,7 +33,7 @@ import type {
 } from '@/features/routing/types';
 import {
   haversineDistanceMeters,
-  isNearCampusBoundary,
+  isInsideCampusInterior,
   loadCampusRoutingOverlay,
 } from '@/features/routing/campusOverlay';
 import { CampusZoneNavigator } from './CampusZoneNavigator';
@@ -41,7 +48,7 @@ import {
   type MapHealthState,
 } from './mapHealth';
 import { ensureSharedPinSprites, registerMissingPinSprite } from './markerImages';
-import { MARKER_ZOOM_THRESHOLDS, buildPinSpriteId, getMarkerDisplayTier } from './markerRules';
+import { buildPinSpriteId, getMarkerDisplayTier } from './markerRules';
 import { buildMinimalMapStyle } from './styleBuilder';
 import { CCU_DEFAULT_VIEWPORT, CCU_MAP_BOUNDS, DEFAULT_TILE_SOURCE } from './tileSource';
 
@@ -50,9 +57,10 @@ export interface MapViewport {
   zoom: number;
 }
 
-export type SelectionOrigin = 'map' | 'list';
+export type SelectionOrigin = 'map' | 'list' | 'radar';
 
 interface CampusMapProps {
+  radarMap?: React.RefObject<maplibregl.Map | null>;
   restaurants: readonly Restaurant[];
   landmarks: readonly Landmark[];
   diningZones?: readonly DiningZone[];
@@ -103,10 +111,93 @@ export const RESTAURANTS_DETAILED_LABEL_LAYER_ID = 'ccu-restaurants-label-detail
 export const RESTAURANTS_SELECTED_PIN_LAYER_ID = 'ccu-restaurants-selected-pin';
 export const RESTAURANTS_SELECTED_LABEL_LAYER_ID = 'ccu-restaurants-selected-label';
 
+function buildMapLabelObstacles(
+  map: maplibregl.Map,
+  landmarks: readonly Landmark[],
+  diningZones: readonly DiningZone[],
+): ScreenBox[] {
+  const obstacles: ScreenBox[] = [];
+  const zoom = map.getZoom();
+
+  for (const lm of landmarks) {
+    const { x, y } = map.project([lm.coordinates.lng, lm.coordinates.lat]);
+    const halfW = Math.max(24, Array.from(lm.name).length * 5.8 + 4);
+    obstacles.push([x - halfW, y - 6, x + halfW, y + 26]);
+  }
+
+  if (zoom >= 13.5) {
+    for (const zone of diningZones) {
+      const { x, y } = map.project([zone.labelCoordinates.lng, zone.labelCoordinates.lat]);
+      const halfW = Math.max(18, Array.from(zone.name).length * 8.5 + 4);
+      obstacles.push([x - halfW, y - 11, x + halfW, y + 11]);
+    }
+  }
+
+  return obstacles;
+}
+
+function densityData(
+  map: maplibregl.Map,
+  restaurants: readonly Restaurant[],
+  selectedRestaurantId: string | null,
+  favoriteIds: readonly string[],
+  landmarks: readonly Landmark[] = [],
+  diningZones: readonly DiningZone[] = [],
+  locale: ResolvedLocale = 'zh-TW',
+) {
+  const usableHeight = Math.max(
+    120,
+    map.getContainer().clientHeight - (map.getPadding().bottom ?? 0) - 24,
+  );
+  return layoutPins(
+    toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds, locale),
+    (xy) => map.project(xy),
+    map.getZoom(),
+    map.getContainer().clientWidth,
+    usableHeight,
+    { obstacles: buildMapLabelObstacles(map, landmarks, diningZones) },
+  );
+}
+
+function applySelectionSpotlight(map: maplibregl.Map, hasSelection: boolean): void {
+  const labelOpacity = hasSelection ? 0.42 : 1;
+  const dotOpacity = hasSelection ? 0.56 : 1;
+  const dotStrokeOpacity = hasSelection ? 0.62 : 1;
+  const stackOpacity = hasSelection ? 0.45 : 0.92;
+
+  if (map.getLayer('ccu-dot')) {
+    map.setPaintProperty('ccu-dot', 'circle-opacity', dotOpacity);
+    map.setPaintProperty('ccu-dot', 'circle-stroke-opacity', dotStrokeOpacity);
+  }
+  if (map.getLayer('ccu-dot-stack')) {
+    map.setPaintProperty('ccu-dot-stack', 'circle-opacity', stackOpacity);
+    map.setPaintProperty('ccu-dot-stack', 'circle-stroke-opacity', stackOpacity);
+  }
+  if (map.getLayer('ccu-restaurants-favorite-ring')) {
+    map.setPaintProperty(
+      'ccu-restaurants-favorite-ring',
+      'circle-opacity',
+      hasSelection ? 0.45 : 1,
+    );
+    map.setPaintProperty(
+      'ccu-restaurants-favorite-ring',
+      'circle-stroke-opacity',
+      hasSelection ? 0.45 : 1,
+    );
+  }
+  if (map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
+    map.setPaintProperty(RESTAURANTS_COMPACT_LABEL_LAYER_ID, 'text-opacity', labelOpacity);
+  }
+  if (map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
+    map.setPaintProperty(RESTAURANTS_DETAILED_LABEL_LAYER_ID, 'text-opacity', labelOpacity);
+  }
+}
+
 const INTERACTIVE_RESTAURANT_LAYERS = [
+  'ccu-dot-stack',
+  'ccu-dot',
   RESTAURANTS_SELECTED_PIN_LAYER_ID,
   RESTAURANTS_SELECTED_LABEL_LAYER_ID,
-  RESTAURANTS_PIN_LAYER_ID,
   RESTAURANTS_DETAILED_LABEL_LAYER_ID,
   RESTAURANTS_COMPACT_LABEL_LAYER_ID,
 ] as const;
@@ -115,13 +206,26 @@ function buildRestaurantGeoJsonKey(
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null,
   favoriteIds: readonly string[],
+  locale: ResolvedLocale = 'zh-TW',
 ): string {
   const favKey = favoriteIds.length > 0 ? [...favoriteIds].sort().join(',') : '';
-  return `${selectedRestaurantId ?? ''}::${favKey}::${restaurants.map((r) => r.id).join(',')}`;
+  return `${locale}::${selectedRestaurantId ?? ''}::${favKey}::${restaurants.map((r) => r.id).join(',')}`;
 }
 
-function toOriginGeoJson(origin: OriginState) {
+function toOriginGeoJson(origin: OriginState, locale: ResolvedLocale = 'zh-TW') {
   const accuracyMeters = origin.kind === 'gps' ? origin.accuracyMeters : 0;
+  const label =
+    locale === 'en'
+      ? origin.kind === 'gps'
+        ? 'You'
+        : origin.kind === 'manual_map'
+          ? 'Start'
+          : 'Origin'
+      : origin.kind === 'gps'
+        ? '目前位置'
+        : origin.kind === 'manual_map'
+          ? '自訂起點'
+          : '出發地標';
   return {
     type: 'FeatureCollection' as const,
     features: [
@@ -133,12 +237,7 @@ function toOriginGeoJson(origin: OriginState) {
         },
         properties: {
           kind: origin.kind,
-          label:
-            origin.kind === 'gps'
-              ? '目前位置'
-              : origin.kind === 'manual_map'
-                ? '自訂起點'
-                : '出發地標',
+          label,
           accuracyMeters,
         },
       },
@@ -174,13 +273,22 @@ function attachIndependentOverlayLayers(
   favoriteIds: readonly string[],
   origin: OriginState,
   theme: ResolvedTheme,
+  locale: ResolvedLocale = 'zh-TW',
 ): void {
   ensureSharedPinSprites(map, theme);
 
-  const landmarkGeoJson = toLandmarksGeoJson(landmarks);
-  const diningZoneGeoJson = toDiningZonesGeoJson(diningZones);
-  const restaurantGeoJson = toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds);
-  const originGeoJson = toOriginGeoJson(origin);
+  const landmarkGeoJson = toLandmarksGeoJson(landmarks, locale);
+  const diningZoneGeoJson = toDiningZonesGeoJson(diningZones, locale);
+  const restaurantGeoJson = densityData(
+    map,
+    restaurants,
+    selectedRestaurantId,
+    favoriteIds,
+    landmarks,
+    diningZones,
+    locale,
+  );
+  const originGeoJson = toOriginGeoJson(origin, locale);
 
   if (!map.getSource(LANDMARKS_SOURCE_ID)) {
     map.addSource(LANDMARKS_SOURCE_ID, { type: 'geojson', data: landmarkGeoJson });
@@ -215,10 +323,9 @@ function attachIndependentOverlayLayers(
   }
 
   const isDark = theme === 'dark';
-  const labelPrimaryColor = isDark ? '#FF9A90' : '#B83329';
-  const labelSelectedColor = isDark ? '#FFD1CC' : '#9E1F17';
-  const labelPriceColor = isDark ? '#C5CEDB' : '#475569';
-  const labelHaloColor = isDark ? 'rgba(13, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+  const palette = getMapVisualPalette(theme);
+  const labelHaloColor = palette.haloColor;
+  const hasSelection = Boolean(selectedRestaurantId);
 
   // 1. Campus anchor landmarks (low-contrast reference dots + labels)
   if (!map.getLayer('ccu-landmarks-dot')) {
@@ -250,7 +357,7 @@ function attachIndependentOverlayLayers(
         'symbol-sort-key': 8,
       },
       paint: {
-        'text-color': isDark ? '#B7C4D6' : '#475569',
+        'text-color': isDark ? '#9BAAC0' : '#475569',
         'text-halo-color': isDark ? '#11161F' : '#F8FAFC',
         'text-halo-width': 1.6,
       },
@@ -274,115 +381,130 @@ function attachIndependentOverlayLayers(
         'symbol-sort-key': 5,
       },
       paint: {
-        'text-color': isDark ? 'rgba(203, 213, 225, 0.78)' : 'rgba(71, 85, 105, 0.76)',
-        'text-halo-color': isDark ? 'rgba(17, 22, 31, 0.92)' : 'rgba(248, 250, 252, 0.94)',
-        'text-halo-width': 2.2,
+        'text-color': isDark ? 'rgba(186, 199, 216, 0.62)' : 'rgba(71, 85, 105, 0.65)',
+        'text-halo-color': isDark ? 'rgba(17, 22, 31, 0.88)' : 'rgba(248, 250, 252, 0.92)',
+        'text-halo-width': 2,
       },
     });
   }
 
-  // 3.0. Subtle Favorite Halo Ring (renders purely in WebGL beneath favorited restaurant pins)
+  // 3.0. Subtle Favorite Halo Ring (renders purely in WebGL beneath favorited restaurant dots)
   if (!map.getLayer('ccu-restaurants-favorite-ring')) {
     map.addLayer({
       id: 'ccu-restaurants-favorite-ring',
       type: 'circle',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['==', ['get', 'isFavorite'], true],
+      filter: ['all', ['==', ['get', 'isFavorite'], true], ['!', ['get', 'isSelected']]],
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 6, 15.6, 8],
-        'circle-color': isDark ? 'rgba(255, 107, 94, 0.24)' : 'rgba(223, 71, 61, 0.2)',
-        'circle-stroke-width': 1.5,
-        'circle-stroke-color': isDark ? '#FF8B7E' : '#DF473D',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 6.2, 16, 7.6],
+        'circle-color': palette.favoriteHaloFill,
+        'circle-stroke-width': 1.3,
+        'circle-stroke-color': palette.favoriteHaloStroke,
       },
     });
   }
 
-  // 3a. Base Location Pin Layer (ALL unselected restaurants):
-  // Bottom-anchored teardrop pin locks its pointed tip strictly onto exact [lng, lat] across all zooms.
-  if (!map.getLayer(RESTAURANTS_PIN_LAYER_ID)) {
+  // 3.1. Subtle stacked back-dot cue for truly overlapping / co-located restaurants (replaces loud +1/+2 boxes)
+  if (!map.getLayer('ccu-dot-stack')) {
     map.addLayer({
-      id: RESTAURANTS_PIN_LAYER_ID,
-      type: 'symbol',
+      id: 'ccu-dot-stack',
+      type: 'circle',
       source: RESTAURANTS_SOURCE_ID,
-      filter: ['!=', ['get', 'isSelected'], true],
-      layout: {
-        'icon-image': buildPinSpriteId(theme, false),
-        'icon-anchor': 'bottom',
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.74, 14.6, 0.92, 15.6, 1.0],
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-        'symbol-sort-key': 10,
+      filter: ['all', ['==', ['get', 'isStacked'], true], ['!', ['get', 'isSelected']]],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.2, 15.5, 3.7, 17.5, 4.2],
+        'circle-translate': [3.4, 2.0],
+        'circle-color': palette.stackDotFill,
+        'circle-stroke-width': 1.2,
+        'circle-stroke-color': palette.stackDotStroke,
       },
     });
   }
 
-  // 3b. Tier 2 Medium Zoom (`14.6 <= zoom < 15.4`): Right-side single-line restaurant name beside pin
-  // Native WebGL collision hides overlapping text while keeping every teardrop pin cleanly visible.
+  // 3.2. Uniform small brand-coral dot for all general (unselected) restaurants
+  if (!map.getLayer('ccu-dot')) {
+    map.addLayer({
+      id: 'ccu-dot',
+      type: 'circle',
+      source: RESTAURANTS_SOURCE_ID,
+      filter: ['!', ['get', 'isSelected']],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 3.6, 15.5, 4.2, 17.5, 4.8],
+        'circle-color': palette.dotFill,
+        'circle-stroke-width': 1.35,
+        'circle-stroke-color': palette.dotStroke,
+      },
+    });
+  }
+
+  // 3.3. Single-line restaurant name label (when 2-line price would collide)
   if (!map.getLayer(RESTAURANTS_COMPACT_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_COMPACT_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      minzoom: MARKER_ZOOM_THRESHOLDS.COMPACT_NAME_MIN_ZOOM,
-      maxzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
-      filter: ['!=', ['get', 'isSelected'], true],
+      filter: ['==', ['get', 'tier'], 'name'],
       layout: {
-        'text-field': ['get', 'shortName'],
+        'text-field': ['get', 'title'],
         'text-font': ['Noto Sans Bold'],
-        'text-size': 12.5,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
-        'text-allow-overlap': false,
-        'text-padding': 3,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11.5, 15.5, 12, 17, 12.5],
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        'text-max-width': 24,
         'symbol-sort-key': 20,
       },
       paint: {
-        'text-color': labelPrimaryColor,
+        'text-color': palette.titleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.2,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 1.75,
+        'text-halo-blur': 0.35,
       },
     });
   }
 
-  // 3c. Tier 3 Zoomed In (`zoom >= 15.4`): Right-side restaurant name + optional smaller price line
-  // When price is unknown (`hasPrice === false`), omit 2nd line completely (zero "價位待查" clutter).
+  // 3.4. Two-line restaurant name (Bold) + subordinate price (Regular, softer contrast)
   if (!map.getLayer(RESTAURANTS_DETAILED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_DETAILED_LABEL_LAYER_ID,
       type: 'symbol',
       source: RESTAURANTS_SOURCE_ID,
-      minzoom: MARKER_ZOOM_THRESHOLDS.DETAILED_MIN_ZOOM,
-      filter: ['!=', ['get', 'isSelected'], true],
+      filter: ['==', ['get', 'tier'], 'detail'],
       layout: {
         'text-field': [
           'format',
-          ['get', 'displayName'],
-          { 'font-scale': 1.0, 'text-color': labelPrimaryColor },
-          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+          ['get', 'title'],
+          { 'font-scale': 1.0, 'text-color': palette.titleColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'mapPriceLabel']], ''],
+          {
+            'font-scale': 0.84,
+            'text-color': palette.priceColor,
+            'text-font': ['literal', ['Noto Sans Regular']],
+          },
         ],
         'text-font': ['Noto Sans Bold'],
-        'text-size': 12.5,
-        'text-line-height': 1.22,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.26, -1.72],
-        'text-allow-overlap': false,
-        'text-padding': 4,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11.5, 15.5, 12, 17, 12.5],
+        'text-line-height': 1.18,
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        'text-max-width': 24,
         'symbol-sort-key': 30,
       },
       paint: {
-        'text-color': labelPrimaryColor,
+        'text-color': palette.titleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.2,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 1.75,
+        'text-halo-blur': 0.35,
       },
     });
   }
 
-  // 3d. Active Selected Restaurant Pin: Enlarged highlighted teardrop still strictly bottom-anchored on [lng, lat]
+  // 3.5. Active Selected Restaurant Pin: Full @3x teardrop bottom-anchored on [lng, lat]
   if (!map.getLayer(RESTAURANTS_SELECTED_PIN_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_SELECTED_PIN_LAYER_ID,
@@ -399,7 +521,7 @@ function attachIndependentOverlayLayers(
     });
   }
 
-  // 3e. Active Selected Restaurant Right-Side Label: Always readable beside selected pin without covering pin tip
+  // 3.6. Active Selected Restaurant Label: Always legible beside selected teardrop
   if (!map.getLayer(RESTAURANTS_SELECTED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: RESTAURANTS_SELECTED_LABEL_LAYER_ID,
@@ -409,29 +531,36 @@ function attachIndependentOverlayLayers(
       layout: {
         'text-field': [
           'format',
-          ['get', 'displayName'],
-          { 'font-scale': 1.0, 'text-color': labelSelectedColor },
-          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'priceLabel']], ''],
-          { 'font-scale': 0.84, 'text-color': labelPriceColor },
+          ['get', 'title'],
+          { 'font-scale': 1.0, 'text-color': palette.selectedTitleColor },
+          ['case', ['get', 'hasPrice'], ['concat', '\n', ['get', 'mapPriceLabel']], ''],
+          {
+            'font-scale': 0.85,
+            'text-color': palette.selectedPriceColor,
+            'text-font': ['literal', ['Noto Sans Regular']],
+          },
         ],
         'text-font': ['Noto Sans Bold'],
         'text-size': 13,
-        'text-line-height': 1.22,
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-offset': [1.56, -2.22],
+        'text-max-width': 24,
+        'text-line-height': 1.2,
+        'text-anchor': ['get', 'anchor'],
+        'text-justify': ['get', 'justify'],
+        'text-offset': ['array', 'number', 2, ['get', 'offset']],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
         'symbol-sort-key': 100,
       },
       paint: {
-        'text-color': labelSelectedColor,
+        'text-color': palette.selectedTitleColor,
         'text-halo-color': labelHaloColor,
-        'text-halo-width': 2.5,
-        'text-halo-blur': 0.3,
+        'text-halo-width': 2.2,
+        'text-halo-blur': 0.35,
       },
     });
   }
+
+  applySelectionSpotlight(map, hasSelection);
 
   // 4. Origin Marker Layers (strictly distinguishes real GPS vs manual map pick vs campus landmark)
   if (!map.getLayer('ccu-origin-accuracy-halo')) {
@@ -510,6 +639,7 @@ function attachIndependentOverlayLayers(
 }
 
 export function CampusMap({
+  radarMap,
   restaurants,
   landmarks,
   diningZones = [],
@@ -545,6 +675,9 @@ export function CampusMap({
   onDismissGpsMessage,
   favoriteIds = [],
 }: CampusMapProps) {
+  const locale = useLocale();
+  const msg = useMessages();
+  const [choices, setChoices] = useState<Restaurant[]>([]);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -554,6 +687,7 @@ export function CampusMap({
   const basemapLoadedRef = useRef(false);
   const basemapFailedRef = useRef(false);
   const themeRef = useRef<ResolvedTheme>(theme);
+  const localeRef = useRef<ResolvedLocale>(locale);
   const viewportRef = useRef<MapViewport>(initialViewport);
   const bottomInsetRef = useRef<number>(bottomInsetPx);
   const onViewportChangeRef = useRef(onViewportChange);
@@ -572,6 +706,7 @@ export function CampusMap({
   const prefersReducedMotion = usePrefersReducedMotion();
   const focusFlightUntilRef = useRef<number>(0);
   const hasActiveFocusPaddingRef = useRef<boolean>(false);
+  const wasRadarSelectionRef = useRef<boolean>(false);
   const lastEasedSelectionKeyRef = useRef<string | null>(null);
 
   const [health, setHealth] = useState<MapHealthState>(INITIAL_MAP_HEALTH);
@@ -585,6 +720,7 @@ export function CampusMap({
   );
 
   themeRef.current = theme;
+  localeRef.current = locale;
   bottomInsetRef.current = bottomInsetPx;
   onViewportChangeRef.current = onViewportChange;
   onActiveZoneChangeRef.current = onActiveZoneChange;
@@ -699,6 +835,7 @@ export function CampusMap({
     }
 
     mapRef.current = map;
+    if (radarMap) radarMap.current = map;
 
     if (bottomInsetRef.current > 0) {
       map.setPadding({ top: 0, right: 0, left: 0, bottom: bottomInsetRef.current });
@@ -742,11 +879,13 @@ export function CampusMap({
           favoriteIdsRef.current,
           originRef.current,
           themeRef.current,
+          localeRef.current,
         );
         lastGeoJsonKeyRef.current = buildRestaurantGeoJsonKey(
           restaurantsRef.current,
           selectedIdRef.current,
           favoriteIdsRef.current,
+          localeRef.current,
         );
       } catch {
         lastGeoJsonKeyRef.current = null;
@@ -795,12 +934,13 @@ export function CampusMap({
     };
 
     const handleMoveEnd = () => {
+      if (map.getContainer().hasAttribute('data-radar')) return;
       const nextViewport = syncDatasetAttributes(shellRef.current, map);
       viewportRef.current = nextViewport;
       onViewportChangeRef.current?.(nextViewport);
     };
 
-    // Native WebGL multi-tier hit-test with touch-friendly ±6px hit-slop
+    // Use a 44px touch target independent of painted dot size.
     const handleMapClick = (event: maplibregl.MapMouseEvent) => {
       setZoneMenuOpen(false);
       setTravelMenuOpen(false);
@@ -818,19 +958,25 @@ export function CampusMap({
       );
       if (activeLayers.length === 0) return;
 
-      const hitPadding = 6;
-      const bbox: [maplibregl.PointLike, maplibregl.PointLike] = [
-        [event.point.x - hitPadding, event.point.y - hitPadding],
-        [event.point.x + hitPadding, event.point.y + hitPadding],
-      ];
-      const features = map.queryRenderedFeatures(bbox, {
-        layers: activeLayers,
-      });
-      const feature = features[0];
-      const id = feature?.properties?.id;
-      if (typeof id === 'string' && id.length > 0) {
-        onSelectRef.current(id, 'map');
-      }
+      const visible = restaurantsRef.current;
+      const data = densityData(
+        map,
+        visible,
+        selectedIdRef.current,
+        favoriteIdsRef.current,
+        landmarksRef.current,
+        diningZonesRef.current,
+        localeRef.current,
+      );
+      const ids = nearbyIds(data.features, (xy) => map.project(xy), event.point);
+      const label = map
+        .queryRenderedFeatures(event.point, { layers: activeLayers })
+        .find((hit) => hit.layer.id.includes('label'));
+      if (label?.properties.members)
+        ids.splice(0, ids.length, ...String(label.properties.members).split('|'));
+      const hits = visible.filter((shop) => ids.includes(shop.id));
+      if (hits.length === 1) onSelectRef.current(hits[0]!.id, 'map');
+      if (hits.length > 1) setChoices(hits);
     };
 
     const handleMouseEnter = () => {
@@ -922,6 +1068,21 @@ export function CampusMap({
     map.on('movestart', handleMoveStart);
     map.on('dragstart', handleDragStart);
     map.on('moveend', handleMoveEnd);
+    map.on('moveend', () => {
+      if (map.getContainer().hasAttribute('data-radar')) return;
+      const src = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      src?.setData(
+        densityData(
+          map,
+          restaurantsRef.current,
+          selectedIdRef.current,
+          favoriteIdsRef.current,
+          landmarksRef.current,
+          diningZonesRef.current,
+          localeRef.current,
+        ),
+      );
+    });
     map.on('error', handleMapError);
     map.on('sourcedata', handleSourceData);
     map.on('click', handleMapClick);
@@ -958,13 +1119,14 @@ export function CampusMap({
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      if (radarMap) radarMap.current = null;
       map.remove();
       mapRef.current = null;
       navControlRef.current = null;
       attribControlRef.current = null;
       lastGeoJsonKeyRef.current = null;
     };
-  }, [retryToken]);
+  }, [retryToken, radarMap]);
 
   // Dynamically add/remove bottom-right +/- zoom controls when crossing mobile (<1024px) <-> desktop (>=1024px)
   useEffect(() => {
@@ -998,7 +1160,7 @@ export function CampusMap({
 
     const source = map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
-      source.setData(toOriginGeoJson(origin));
+      source.setData(toOriginGeoJson(origin, locale));
     }
 
     const nextKey = `${origin.kind}:${origin.coordinates.lng},${origin.coordinates.lat}:${origin.kind === 'gps' ? origin.accuracyMeters : 0}`;
@@ -1006,6 +1168,7 @@ export function CampusMap({
       lastOriginKeyRef.current = nextKey;
       // Defense in depth: never hijack camera pan while manual map-click picking is active
       if (
+        !map.getContainer().hasAttribute('data-radar') &&
         !isPickingMapOriginRef.current &&
         (origin.kind === 'gps' || origin.kind === 'manual_map' || origin.kind === 'landmark')
       ) {
@@ -1024,7 +1187,22 @@ export function CampusMap({
         }
       }
     }
-  }, [origin]);
+  }, [origin, locale]);
+
+  // Live-refresh landmark & dining-zone overlay labels when switching language (zero map recreation!)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    (map.getSource(LANDMARKS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toLandmarksGeoJson(landmarksRef.current, locale),
+    );
+    (map.getSource(DINING_ZONES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toDiningZonesGeoJson(diningZonesRef.current, locale),
+    );
+    (map.getSource(ORIGIN_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(
+      toOriginGeoJson(originRef.current, locale),
+    );
+  }, [locale]);
 
   // Update map canvas cursor during manual map-click origin picking
   useEffect(() => {
@@ -1037,15 +1215,22 @@ export function CampusMap({
   const appliedBottomInsetRef = useRef<number>(bottomInsetPx);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || appliedBottomInsetRef.current === bottomInsetPx) return;
+    if (
+      !map ||
+      map.getContainer().hasAttribute('data-radar') ||
+      appliedBottomInsetRef.current === bottomInsetPx
+    )
+      return;
     appliedBottomInsetRef.current = bottomInsetPx;
+    // Never shift camera when a radar draw hands off or closes (radar uses unpadded center for zero-jump close)
+    if (selectionOrigin === 'radar' || wasRadarSelectionRef.current) return;
     // Never interrupt an active restaurant selection focus flight (e.g., when QuickPreview ResizeObserver settles a few px)
     if (performance.now() < focusFlightUntilRef.current) return;
     map.easeTo({
       padding: { top: 0, right: 0, left: 0, bottom: bottomInsetPx },
       duration: prefersReducedMotion ? 0 : 240,
     });
-  }, [bottomInsetPx, prefersReducedMotion]);
+  }, [bottomInsetPx, prefersReducedMotion, selectionOrigin]);
 
   // Switch light / dark minimalist style while preserving camera & selected state
   const appliedThemeRef = useRef<ResolvedTheme>(theme);
@@ -1071,7 +1256,7 @@ export function CampusMap({
   // Handle map hidden -> re-shown cleanly (Desktop list -> split/map) without blank canvas or camera reset
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isVisible) return;
+    if (!map || !isVisible || map.getContainer().hasAttribute('data-radar')) return;
 
     map.resize();
     const rafId = window.requestAnimationFrame(() => {
@@ -1086,22 +1271,39 @@ export function CampusMap({
     return () => window.cancelAnimationFrame(rafId);
   }, [isVisible]);
 
-  // 1. Update native GeoJSON source ONLY when matched restaurant IDs, selection, or favorites actually change
+  // 1. Update native GeoJSON source ONLY when matched restaurant IDs, selection, favorites, or locale actually change
   // (eliminates redundant WebGL worker traffic during rapid budget slider drags when matched set is unchanged)
   const lastGeoJsonKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const nextKey = buildRestaurantGeoJsonKey(restaurants, selectedRestaurantId, favoriteIds);
+    const nextKey = buildRestaurantGeoJsonKey(
+      restaurants,
+      selectedRestaurantId,
+      favoriteIds,
+      locale,
+    );
     if (lastGeoJsonKeyRef.current === nextKey) return;
 
     const source = map.getSource(RESTAURANTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
+      setChoices([]);
       lastGeoJsonKeyRef.current = nextKey;
-      source.setData(toRestaurantsGeoJson(restaurants, selectedRestaurantId, favoriteIds));
+      source.setData(
+        densityData(
+          map,
+          restaurants,
+          selectedRestaurantId,
+          favoriteIds,
+          landmarksRef.current,
+          diningZonesRef.current,
+          locale,
+        ),
+      );
+      applySelectionSpotlight(map, Boolean(selectedRestaurantId));
     }
-  }, [favoriteIds, restaurants, selectedRestaurantId]);
+  }, [favoriteIds, locale, restaurants, selectedRestaurantId]);
 
   // 2. Auto-focus camera on active restaurant selection (both map-pin tap & list card click).
   //    - Never re-pans during search/filter/sort or DetailPage restore (selectionOrigin === null).
@@ -1109,10 +1311,18 @@ export function CampusMap({
   //    - Preserves current viewport & zoom on preview close (no forced reset to campus overview).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isVisible) return;
+    if (!map || !isVisible || map.getContainer().hasAttribute('data-radar')) return;
 
     if (!selectedRestaurantId) {
       lastEasedSelectionKeyRef.current = null;
+      if (wasRadarSelectionRef.current) {
+        // Radar result close: preserve exact current center & zoom with ZERO camera animation or padding snap-back
+        wasRadarSelectionRef.current = false;
+        hasActiveFocusPaddingRef.current = false;
+        appliedBottomInsetRef.current = bottomInsetRef.current;
+        focusFlightUntilRef.current = performance.now() + 450;
+        return;
+      }
       if (hasActiveFocusPaddingRef.current) {
         hasActiveFocusPaddingRef.current = false;
         focusFlightUntilRef.current = 0;
@@ -1126,11 +1336,22 @@ export function CampusMap({
       return;
     }
 
+    if (selectionOrigin === 'radar') {
+      // RadarStage already focused cleanly onto the winner's unpadded viewport center
+      wasRadarSelectionRef.current = true;
+      hasActiveFocusPaddingRef.current = false;
+      appliedBottomInsetRef.current = bottomInsetRef.current;
+      focusFlightUntilRef.current = performance.now() + 450;
+      lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:radar`;
+      return;
+    }
+
     if (selectionOrigin !== 'list' && selectionOrigin !== 'map') {
       lastEasedSelectionKeyRef.current = `${selectedRestaurantId}:${selectionOrigin ?? 'none'}`;
       return;
     }
 
+    wasRadarSelectionRef.current = false;
     const selectionKey = `${selectedRestaurantId}:${selectionOrigin}`;
     if (lastEasedSelectionKeyRef.current === selectionKey) return;
 
@@ -1169,6 +1390,7 @@ export function CampusMap({
   const originMaxMenuHeightPx = showZoomControls
     ? Math.max(240, visibleMapHeightPx - 52)
     : Math.max(180, visibleMapHeightPx - 18);
+  const localizedGpsMessage = localizeGpsStatusMessage(gpsMessage, locale);
 
   return (
     <div
@@ -1192,9 +1414,19 @@ export function CampusMap({
         ref={containerRef}
         className="h-full w-full"
         role="region"
-        aria-label="國立中正大學周邊餐廳地圖"
+        aria-label={msg.map.regionAria}
       />
 
+      {choices.length > 1 && (
+        <PinChooser
+          shops={choices}
+          close={() => setChoices([])}
+          select={(id) => {
+            setChoices([]);
+            onSelectRef.current(id, 'map');
+          }}
+        />
+      )}
       {/* Scheme B Top Row: Top-left Dining Zone Selector + Top-right Compact Travel Mode Dropdown */}
       {!isUnavailable && (
         <>
@@ -1228,11 +1460,7 @@ export function CampusMap({
             <TravelModeSelector
               mode={travelMode}
               scooterParkingId={scooterParkingId}
-              isOriginInCampusZone={isNearCampusBoundary(
-                origin.coordinates,
-                loadCampusRoutingOverlay(),
-                50,
-              )}
+              isOriginInCampusZone={isInsideCampusInterior(origin.coordinates)}
               isOpen={travelMenuOpen}
               maxMenuHeightPx={travelMaxMenuHeightPx}
               onToggleOpen={() => {
@@ -1275,27 +1503,27 @@ export function CampusMap({
           className="glass-popover pointer-events-auto absolute top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-teal-500/40 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-md)]"
         >
           <Crosshair className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
-          <span className="whitespace-nowrap">點選地圖任一處作為出發點</span>
+          <span className="whitespace-nowrap">{msg.map.pickingBanner}</span>
           <button
             type="button"
             onClick={() => onSetMapPickOriginMode(false)}
             data-testid="map-pick-origin-cancel"
             className="ml-1 cursor-pointer rounded-full bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary hover:bg-line"
           >
-            取消
+            {msg.map.cancelPicking}
           </button>
         </div>
       )}
 
       {/* Compact Low-Intrusion GPS Notice Pill */}
-      {!isUnavailable && gpsMessage && !isPickingMapOrigin && (
+      {!isUnavailable && localizedGpsMessage && !isPickingMapOrigin && (
         <div
           role="status"
           data-testid="gps-status-banner"
           className="glass-popover pointer-events-auto absolute top-14 left-3 z-20 flex max-w-[min(340px,calc(100vw-24px))] items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink shadow-[var(--shadow-sm)]"
         >
           <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-          <p className="min-w-0 flex-1 truncate">{gpsMessage}</p>
+          <p className="min-w-0 flex-1 truncate">{localizedGpsMessage}</p>
           {(gpsStatus === 'denied' ||
             gpsStatus === 'timeout' ||
             gpsStatus === 'unavailable' ||
@@ -1311,13 +1539,13 @@ export function CampusMap({
               data-testid="gps-banner-choose-origin-btn"
               className="shrink-0 cursor-pointer rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/15"
             >
-              選地點
+              {msg.map.gpsBannerPickBtn}
             </button>
           )}
           <button
             type="button"
             onClick={onDismissGpsMessage}
-            aria-label="關閉定位訊息"
+            aria-label={msg.map.dismissBannerAria}
             className="shrink-0 cursor-pointer rounded-full p-0.5 text-ink-muted hover:bg-subtle hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
@@ -1329,13 +1557,15 @@ export function CampusMap({
       {!isUnavailable && isOutOfServiceArea && !outOfAreaDismissed && (
         <div
           role="region"
-          aria-label="超出道路計算範圍提醒"
+          aria-label={msg.map.outOfAreaTitle}
           data-testid="out-of-area-banner"
           className="glass-popover pointer-events-auto absolute top-28 left-3 z-20 w-[min(320px,calc(100vw-24px))] rounded-[var(--radius-lg)] border border-amber-500/40 p-3 text-xs text-ink shadow-[var(--shadow-md)]"
         >
-          <p className="font-semibold text-ink">目前位置超出服務範圍</p>
+          <p className="font-semibold text-ink">{msg.map.outOfAreaTitle}</p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-            清單改以直線距離參考。要改以「中正大學校門口」計算嗎？
+            {locale === 'en'
+              ? 'Showing straight-line reference distances. Switch starting point to CCU Main Gate?'
+              : '清單改以直線距離參考。要改以「中正大學校門口」計算嗎？'}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Button
@@ -1344,7 +1574,7 @@ export function CampusMap({
               onClick={onConfirmSwitchToGateOrigin}
               data-testid="out-of-area-switch-gate-btn"
             >
-              改用校門口
+              {msg.map.outOfAreaSwitchGate}
             </Button>
             <Button
               variant="secondary"
@@ -1352,7 +1582,7 @@ export function CampusMap({
               onClick={onDismissOutOfArea}
               data-testid="out-of-area-keep-btn"
             >
-              維持目前位置
+              {msg.map.outOfAreaKeep}
             </Button>
           </div>
         </div>
@@ -1365,7 +1595,11 @@ export function CampusMap({
           data-testid="map-degraded-banner"
           className="glass-surface pointer-events-auto absolute top-14 left-3 z-20 max-w-xs rounded-[var(--radius-md)] border border-line px-3 py-2 text-xs text-ink shadow-[var(--shadow-sm)]"
         >
-          <span className="font-medium text-warning">{health.message}</span>
+          <span className="font-medium text-warning">
+            {locale === 'en'
+              ? 'Some map tiles failed to load — restaurant pins remain available.'
+              : health.message}
+          </span>
         </div>
       )}
 
@@ -1386,15 +1620,17 @@ export function CampusMap({
               )}
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-ink">地圖暫時無法顯示</h2>
+              <h2 className="text-base font-semibold text-ink">{msg.map.fallbackTitle}</h2>
               <p className="text-xs leading-relaxed text-ink-secondary">
-                {health.message ?? FAILURE_MESSAGES.init_failed}
+                {locale === 'en'
+                  ? msg.map.fallbackDesc
+                  : (health.message ?? FAILURE_MESSAGES.init_failed)}
               </p>
             </div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
               <Button variant="primary" size="sm" onClick={handleRetry} data-testid="map-retry-btn">
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>重試載入地圖</span>
+                <span>{msg.map.fallbackRetry}</span>
               </Button>
               <Button
                 variant="secondary"
@@ -1403,7 +1639,7 @@ export function CampusMap({
                 data-testid="map-fallback-list-btn"
               >
                 <List className="h-3.5 w-3.5" />
-                <span>切換全螢幕清單</span>
+                <span>{msg.map.fallbackSwitchList}</span>
               </Button>
             </div>
           </div>

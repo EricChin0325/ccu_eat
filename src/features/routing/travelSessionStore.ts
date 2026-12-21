@@ -1,7 +1,12 @@
+import { DEFAULT_SCOOTER_PARKING } from './types.ts';
 import { useSyncExternalStore } from 'react';
 import { loadCampusLandmarks } from '../restaurants/data/restaurantRepository.ts';
 import type { Coordinates, Landmark, Restaurant } from '../restaurants/data/schema.ts';
-import { isWithinRoutingServiceArea, loadCampusRoutingOverlay } from './campusOverlay.ts';
+import {
+  isInsideCampusInterior,
+  isWithinRoutingServiceArea,
+  loadCampusRoutingOverlay,
+} from './campusOverlay.ts';
 import { computeFallbackTravelEstimates } from './fallbackEstimator.ts';
 import { routingClient, type RoadGraphStatus } from './routingClient.ts';
 import type {
@@ -87,7 +92,7 @@ function getDefaultLandmarkOrigin(): OriginState {
 function createInitialState(): TravelSessionState {
   const defaultOrigin = getDefaultLandmarkOrigin();
   const travelMode: TravelMode = 'walking';
-  const scooterParkingId: ScooterParkingId = 'auto_nearest_reference';
+  const scooterParkingId: ScooterParkingId = DEFAULT_SCOOTER_PARKING;
   return {
     origin: defaultOrigin,
     travelMode,
@@ -123,7 +128,21 @@ function emitChange(): void {
 }
 
 function setState(updater: (prev: TravelSessionState) => TravelSessionState): void {
-  sessionState = updater(sessionState);
+  const next = updater(sessionState);
+  // Direct departure uses the engine's automatic perimeter transfer for campus destinations.
+  // Never carry that choice into campus after a GPS, map or landmark change.
+  if (
+    next.scooterParkingId === 'auto_nearest_reference' &&
+    isInsideCampusInterior(next.origin.coordinates)
+  ) {
+    next.scooterParkingId = DEFAULT_SCOOTER_PARKING;
+    next.conditionKey = buildTravelConditionKey(
+      next.origin,
+      next.travelMode,
+      next.scooterParkingId,
+    );
+  }
+  sessionState = next;
   emitChange();
 }
 
@@ -249,13 +268,16 @@ export function syncRoutingTargets(restaurants: readonly Restaurant[]): void {
   void triggerRecompute();
 }
 
-export function setTravelMode(mode: TravelMode): void {
+export function setTravelMode(mode: TravelMode, preferredParking?: ScooterParkingId | null): void {
   if (sessionState.travelMode === mode) return;
   setState((prev) => {
-    const nextConditionKey = buildTravelConditionKey(prev.origin, mode, prev.scooterParkingId);
+    const scooterParkingId =
+      mode === 'scooter' ? (preferredParking ?? DEFAULT_SCOOTER_PARKING) : prev.scooterParkingId;
+    const nextConditionKey = buildTravelConditionKey(prev.origin, mode, scooterParkingId);
     return {
       ...prev,
       travelMode: mode,
+      scooterParkingId,
       conditionKey: nextConditionKey,
       isCalculating: cachedTargets.length > 0,
       estimatesConditionKey: null,
@@ -552,7 +574,11 @@ export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefault
   hasAppliedInitialPreferenceDefaults = true;
 
   const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
-  const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
+  const nextParking =
+    defaults.preferredScooterParkingId ??
+    (defaults.preferredTravelMode === 'scooter'
+      ? DEFAULT_SCOOTER_PARKING
+      : sessionState.scooterParkingId);
 
   const nextConditionKey = buildTravelConditionKey(sessionState.origin, nextMode, nextParking);
   if (nextConditionKey === sessionState.conditionKey) return;
@@ -579,7 +605,11 @@ export function applyInitialPreferenceDefaults(defaults: TravelPreferenceDefault
 export function applySavedPreferenceDefaults(defaults: TravelPreferenceDefaults): void {
   hasAppliedInitialPreferenceDefaults = true;
   const nextMode = defaults.preferredTravelMode ?? sessionState.travelMode;
-  const nextParking = defaults.preferredScooterParkingId ?? sessionState.scooterParkingId;
+  const nextParking =
+    defaults.preferredScooterParkingId ??
+    (defaults.preferredTravelMode === 'scooter'
+      ? DEFAULT_SCOOTER_PARKING
+      : sessionState.scooterParkingId);
 
   const nextConditionKey = buildTravelConditionKey(sessionState.origin, nextMode, nextParking);
   if (nextConditionKey === sessionState.conditionKey) return;

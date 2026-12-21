@@ -19,6 +19,12 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  getLocalizedCuisineParentLabel,
+  getLocalizedCuisineSubcategoryLabel,
+} from '@/shared/i18n/restaurantLocale';
 import type { HomeViewMode } from '@/features/map/bottomSheet';
 import type {
   CuisineParentId,
@@ -87,6 +93,8 @@ export function SearchControlBar({
   favoriteCount = 0,
   hasSavedPreferences = false,
 }: SearchControlBarProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const quickBarRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -216,36 +224,46 @@ export function SearchControlBar({
   );
 
   const cuisinePillLabel = useMemo(() => {
-    if (selectedCuisineCount === 0) return '食物種類';
+    if (selectedCuisineCount === 0) return msg.search.quickCuisine;
     if (searchState.selectedCuisineSubcategories.length === 1 && selectedCuisineCount === 1) {
       const subId = searchState.selectedCuisineSubcategories[0];
       for (const p of availableCuisines) {
         const sub = p.availableSubcategories.find((s) => s.id === subId);
-        if (sub) return sub.label;
+        if (sub) return getLocalizedCuisineSubcategoryLabel(sub.id, sub.label, locale);
       }
     }
     if (selectedCuisineCount === 1 && searchState.selectedCuisineParents.length === 1) {
       const p = availableCuisines.find((item) => item.id === searchState.selectedCuisineParents[0]);
-      if (p) return p.label;
+      if (p) return getLocalizedCuisineParentLabel(p.id, p.label, locale);
     }
-    return `食物種類 · ${selectedCuisineCount}`;
+    return `${msg.search.quickCuisine} · ${selectedCuisineCount}`;
   }, [
     availableCuisines,
+    locale,
+    msg.search.quickCuisine,
     searchState.selectedCuisineParents,
     searchState.selectedCuisineSubcategories,
     selectedCuisineCount,
   ]);
 
-  const budgetPillLabel = useMemo(
-    () => formatBudgetShortLabel(searchState.maxBudget),
-    [searchState.maxBudget],
-  );
+  const budgetPillLabel = useMemo(() => {
+    if (locale === 'en') {
+      return searchState.maxBudget === null
+        ? msg.search.quickBudget
+        : msg.search.budgetUnder(searchState.maxBudget);
+    }
+    return formatBudgetShortLabel(searchState.maxBudget);
+  }, [locale, msg.search, searchState.maxBudget]);
 
   const freeRefillPillLabel =
-    selectedFreeRefillCount > 0 ? `免費續 · ${selectedFreeRefillCount}` : '免費續';
+    selectedFreeRefillCount > 0
+      ? `${msg.search.quickFreeRefill} · ${selectedFreeRefillCount}`
+      : msg.search.quickFreeRefill;
 
   const otherFeaturesPillLabel =
-    selectedOtherFeaturesCount > 0 ? `其他特色 · ${selectedOtherFeaturesCount}` : '其他特色';
+    selectedOtherFeaturesCount > 0
+      ? `${msg.search.quickOtherFeatures} · ${selectedOtherFeaturesCount}`
+      : msg.search.quickOtherFeatures;
 
   const handleQueryInputChange = useCallback(
     (nextValue: string) => {
@@ -323,8 +341,8 @@ export function SearchControlBar({
           setLocalQuery(committed);
           onSearchStateChange({ ...searchState, query: committed });
         }}
-        placeholder="搜尋店名、料理或特色"
-        aria-label="搜尋中正大學周邊餐廳"
+        placeholder={msg.search.placeholder}
+        aria-label={msg.search.inputAria}
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
@@ -336,7 +354,7 @@ export function SearchControlBar({
         <button
           type="button"
           onClick={handleClearQuery}
-          aria-label="清除搜尋字詞"
+          aria-label={msg.search.clearSearchAria}
           data-testid="search-clear-btn"
           className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
         >
@@ -365,7 +383,7 @@ export function SearchControlBar({
       )}
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
-      <span>篩選</span>
+      <span>{msg.search.filterBtn}</span>
       {activeFilterCount > 0 && (
         <span
           data-testid="active-filter-badge"
@@ -447,7 +465,7 @@ export function SearchControlBar({
         )}
       >
         <Clock className="h-3 w-3" />
-        <span>營業中</span>
+        <span>{msg.search.quickOpenNow}</span>
       </button>
 
       {/* 4. 免費續 (4 refill tags, multi-select AND, instant apply) */}
@@ -477,7 +495,7 @@ export function SearchControlBar({
         />
       </button>
 
-      {/* 5. 其他特色 (6 core feature tags, multi-select AND, instant apply) */}
+      {/* 5. 其他特色 (5 core feature tags, multi-select AND, instant apply) */}
       <button
         ref={(el) => {
           triggerRefs.current.other_features = el;
@@ -516,7 +534,7 @@ export function SearchControlBar({
           className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2 text-xs font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-subtle hover:text-ink lg:h-8"
         >
           <RotateCcw className="h-3 w-3" />
-          <span>重設</span>
+          <span>{locale === 'en' ? 'Reset' : '重設'}</span>
         </button>
       )}
     </div>
@@ -542,7 +560,7 @@ export function SearchControlBar({
         onOpenPreferences();
       }}
       aria-haspopup="dialog"
-      aria-label="個人偏好與收藏"
+      aria-label={msg.search.prefsBtnAria}
       data-testid="open-preferences-btn"
       className={cn(
         'relative inline-flex h-[34px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-colors lg:h-9 lg:px-3',
@@ -552,7 +570,7 @@ export function SearchControlBar({
       )}
     >
       <Heart className={cn('h-3.5 w-3.5', favoriteCount > 0 && 'fill-current')} />
-      {isDesktop && <span>偏好</span>}
+      {isDesktop && <span>{msg.search.prefsBtn}</span>}
       {favoriteCount > 0 && (
         <span
           data-testid="favorites-count-badge"
@@ -568,7 +586,7 @@ export function SearchControlBar({
     <div
       ref={containerRef}
       role="search"
-      aria-label="餐廳搜尋與快速篩選"
+      aria-label={msg.search.regionAria}
       data-testid="search-control-bar"
       className="glass-surface pt-safe relative z-30 shrink-0 border-b border-line-subtle"
     >
@@ -587,7 +605,7 @@ export function SearchControlBar({
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle"
               >
                 <MapIcon className="h-3.5 w-3.5 text-brand" />
-                <span>返回地圖檢視</span>
+                <span>{locale === 'en' ? 'Back to Map' : '返回地圖檢視'}</span>
               </button>
             ) : (
               <button
@@ -597,7 +615,7 @@ export function SearchControlBar({
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-elevated px-3 text-xs font-medium text-ink-secondary shadow-[var(--shadow-xs)] transition-colors hover:bg-subtle hover:text-ink"
               >
                 <List className="h-3.5 w-3.5" />
-                <span>展開全清單</span>
+                <span>{msg.search.viewList}</span>
               </button>
             )}
           </div>
@@ -632,7 +650,7 @@ export function SearchControlBar({
           {openPopover === 'cuisine' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">食物種類</span>
+                <span className="text-xs font-semibold text-ink">{msg.search.quickCuisine}</span>
                 {selectedCuisineCount > 0 && (
                   <button
                     type="button"
@@ -645,7 +663,7 @@ export function SearchControlBar({
                     }
                     className="cursor-pointer text-xs font-medium text-brand hover:underline"
                   >
-                    清除種類
+                    {locale === 'en' ? 'Clear' : '清除種類'}
                   </button>
                 )}
               </div>
@@ -667,7 +685,7 @@ export function SearchControlBar({
                           : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
                       )}
                     >
-                      <span>{parent.label}</span>
+                      <span>{getLocalizedCuisineParentLabel(parent.id, parent.label, locale)}</span>
                       {parent.restaurantCount > 0 && (
                         <span
                           className={cn(
@@ -688,7 +706,9 @@ export function SearchControlBar({
                   {selectedParentsWithSubs.map((parent) => (
                     <div key={parent.id} className="flex flex-col gap-1.5">
                       <span className="text-[11px] font-medium text-ink-muted">
-                        {parent.label}細項
+                        {locale === 'en'
+                          ? `${getLocalizedCuisineParentLabel(parent.id, parent.label, locale)} types`
+                          : `${parent.label}細項`}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {parent.availableSubcategories.map((sub) => {
@@ -709,7 +729,9 @@ export function SearchControlBar({
                                   : 'border-line-subtle bg-canvas text-ink-secondary hover:bg-subtle hover:text-ink',
                               )}
                             >
-                              <span>{sub.label}</span>
+                              <span>
+                                {getLocalizedCuisineSubcategoryLabel(sub.id, sub.label, locale)}
+                              </span>
                               {sub.restaurantCount > 0 && (
                                 <span className="text-[10px] text-ink-muted tabular-nums">
                                   {sub.restaurantCount}
@@ -728,9 +750,10 @@ export function SearchControlBar({
 
           {openPopover === 'budget' && (
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-ink">預算上限</span>
+              <span className="text-xs font-semibold text-ink">{msg.search.budgetLabel}</span>
               <BudgetSliderControl
                 value={searchState.maxBudget}
+                strict={searchState.strictBudget}
                 onChange={handleBudgetChange}
                 testIdPrefix="quick-budget"
                 compact
@@ -741,7 +764,7 @@ export function SearchControlBar({
           {openPopover === 'free_refill' && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">免費續</span>
+                <span className="text-xs font-semibold text-ink">{msg.search.quickFreeRefill}</span>
                 {selectedFreeRefillCount > 0 && (
                   <button
                     type="button"
@@ -756,7 +779,7 @@ export function SearchControlBar({
                     }
                     className="cursor-pointer text-xs font-medium text-brand hover:underline"
                   >
-                    清除
+                    {locale === 'en' ? 'Clear' : '清除'}
                   </button>
                 )}
               </div>
@@ -778,7 +801,7 @@ export function SearchControlBar({
                           : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
                       )}
                     >
-                      {getCoreTagDisplayLabel(tag)}
+                      {getCoreTagDisplayLabel(tag, locale)}
                     </button>
                   );
                 })}
@@ -789,7 +812,9 @@ export function SearchControlBar({
           {openPopover === 'other_features' && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">其他特色</span>
+                <span className="text-xs font-semibold text-ink">
+                  {msg.search.quickOtherFeatures}
+                </span>
                 {selectedOtherFeaturesCount > 0 && (
                   <button
                     type="button"
@@ -804,7 +829,7 @@ export function SearchControlBar({
                     }
                     className="cursor-pointer text-xs font-medium text-brand hover:underline"
                   >
-                    清除
+                    {locale === 'en' ? 'Clear' : '清除'}
                   </button>
                 )}
               </div>
@@ -826,7 +851,7 @@ export function SearchControlBar({
                           : 'border-line-subtle bg-subtle/70 text-ink hover:bg-subtle',
                       )}
                     >
-                      {getCoreTagDisplayLabel(tag)}
+                      {getCoreTagDisplayLabel(tag, locale)}
                     </button>
                   );
                 })}
@@ -843,14 +868,14 @@ export function SearchControlBar({
               }}
               className="cursor-pointer text-xs font-medium text-brand hover:underline"
             >
-              全部篩選與排序
+              {locale === 'en' ? 'All Filters & Sort' : '全部篩選與排序'}
             </button>
             <button
               type="button"
               onClick={() => setOpenPopover(null)}
               className="cursor-pointer rounded-full bg-subtle px-3 py-1 text-xs font-medium text-ink hover:bg-line"
             >
-              完成
+              {msg.search.popoverClose}
             </button>
           </div>
         </div>

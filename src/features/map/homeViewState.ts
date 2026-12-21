@@ -1,4 +1,5 @@
 import type { CampusZone } from '@/features/restaurants/data/schema';
+import type { Round } from '@/features/radar/draw';
 import {
   cloneSearchState,
   createDefaultSearchState,
@@ -13,6 +14,13 @@ export interface HomeViewport {
   zoom: number;
 }
 
+export interface ActiveRadarSession {
+  winnerId: string;
+  filters: RestaurantSearchState;
+  round: Round;
+  total: number;
+}
+
 export interface HomeViewSnapshot {
   viewport: HomeViewport;
   selectedRestaurantId: string | null;
@@ -20,6 +28,7 @@ export interface HomeViewSnapshot {
   activeZoneId: CampusZone | null;
   listScrollTop: number;
   searchState: RestaurantSearchState;
+  radarSession: ActiveRadarSession | null;
 }
 
 function createDefaultSnapshot(): HomeViewSnapshot {
@@ -33,15 +42,26 @@ function createDefaultSnapshot(): HomeViewSnapshot {
     activeZoneId: null,
     listScrollTop: 0,
     searchState: createDefaultSearchState(),
+    radarSession: null,
   };
 }
 
 let currentSnapshot: HomeViewSnapshot = createDefaultSnapshot();
 
+function cloneRadarSession(session: ActiveRadarSession | null): ActiveRadarSession | null {
+  if (!session) return null;
+  return {
+    winnerId: session.winnerId,
+    filters: cloneSearchState(session.filters),
+    round: { key: session.round.key, drawn: [...session.round.drawn] },
+    total: session.total,
+  };
+}
+
 /**
  * In-memory state store preserving HomePage camera viewport, selected restaurant,
- * mobile bottom sheet mode, active dining zone, list scroll position, and applied
- * search/filter/sort state across SPA route transitions (`/ <-> /restaurant/:slug`).
+ * mobile bottom sheet mode, active dining zone, list scroll position, applied
+ * search/filter/sort state, and active radar draw session across SPA route transitions.
  */
 export function getHomeViewSnapshot(): HomeViewSnapshot {
   return {
@@ -51,6 +71,7 @@ export function getHomeViewSnapshot(): HomeViewSnapshot {
       zoom: currentSnapshot.viewport.zoom,
     },
     searchState: cloneSearchState(currentSnapshot.searchState),
+    radarSession: cloneRadarSession(currentSnapshot.radarSession),
   };
 }
 
@@ -67,6 +88,10 @@ export function updateHomeViewSnapshot(patch: Partial<HomeViewSnapshot>): void {
     searchState: patch.searchState
       ? cloneSearchState(patch.searchState)
       : currentSnapshot.searchState,
+    radarSession:
+      patch.radarSession !== undefined
+        ? cloneRadarSession(patch.radarSession)
+        : currentSnapshot.radarSession,
   };
 }
 

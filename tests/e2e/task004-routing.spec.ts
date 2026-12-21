@@ -119,7 +119,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     // 4. Switch to E-bike & Scooter (checking gate parking lot switches meaningfully change distance/time!)
     await page.getByTestId('travel-mode-trigger').click();
     await expect(page.getByTestId('travel-mode-menu')).toBeVisible();
-    await expect(page.getByTestId('travel-mode-menu')).toContainText('紅磚道');
+    await expect(page.getByTestId('travel-mode-option-ebike')).toHaveText('電動自行車');
 
     await page.getByTestId('travel-mode-option-ebike').click();
     await expect(mapShell).toHaveAttribute('data-travel-mode', 'ebike');
@@ -130,12 +130,12 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-scooter').click();
     await expect(page.getByTestId('scooter-parking-section')).toBeVisible();
-    await page.getByTestId('parking-option-auto').click();
+    await page.getByTestId('parking-option-moto-lot-undergrad-dorm').click();
     await expect(mapShell).toHaveAttribute('data-travel-mode', 'scooter');
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
       '機車',
     );
-    const gateAutoText = await page
+    const gateDormText = await page
       .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
       .innerText();
 
@@ -158,7 +158,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       .getByTestId('restaurant-card-travel-ccu-dachi-chiviens')
       .innerText();
 
-    expect(gateAutoText).not.toEqual(gateMainLotText);
+    expect(gateDormText).not.toEqual(gateMainLotText);
     expect(gateMainLotText).not.toEqual(gateEastLotText);
     await expect(page.getByTestId('restaurant-card-travel-ccu-campus-louisa')).toContainText(
       '含步行轉乘',
@@ -444,7 +444,11 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-scooter').click();
-    await expect(page.getByTestId('parking-option-auto')).toContainText('X/Y/Z 通用區參考');
+    await expect(page.getByTestId('parking-option-moto-lot-undergrad-dorm')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.getByTestId('scooter-parking-section')).not.toContainText(/不指定|證/);
     await expect(page.getByTestId('restaurant-card-travel-ccu-campus-louisa')).toContainText(
       '粗略估算（校內改計步行）',
     );
@@ -730,12 +734,12 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       '含步行轉乘',
     );
 
-    // Reopen and switch back to auto_nearest_reference
+    // Reopen and switch back to the default dorm lot
     await page.getByTestId('travel-mode-trigger').click();
-    await page.getByTestId('parking-option-auto').click();
+    await page.getByTestId('parking-option-moto-lot-undergrad-dorm').click();
     await expect(page.getByTestId('travel-mode-menu')).toHaveCount(0);
 
-    // UX-01: Light mode search -> single clear button, no-result empty state, clear restores all 15
+    // UX-01: Light mode search -> single clear button, no-result empty state, clear restores all 35
     const searchInput = page.getByTestId('search-input');
     await searchInput.fill('食凡');
     await expect(page.getByTestId('search-clear-btn')).toHaveCount(1);
@@ -748,7 +752,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await searchInput.fill('不存在的測試餐廳XYZ');
     await expect(page.getByTestId('restaurant-list-empty')).toBeVisible();
     await page.getByTestId('search-clear-btn').click();
-    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '15');
+    await expect(page.getByTestId('home-page')).toHaveAttribute('data-filtered-count', '58');
 
     // VIS-01: Light & Dark 「其他特色」 quick filter popover uses opaque .glass-popover
     await page.getByTestId('quick-filter-other-features').click();
@@ -801,7 +805,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     await page.getByTestId('travel-mode-trigger').click();
     await page.getByTestId('travel-mode-option-scooter').click();
-    await page.getByTestId('parking-option-auto').click();
+    await page.getByTestId('parking-option-moto-lot-undergrad-dorm').click();
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toContainText(
       '機車',
     );
@@ -816,7 +820,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
       'data-sheet-mode',
       'list',
     );
-    await expect(page.getByTestId('list-pane-header')).toContainText('15');
+    await expect(page.getByTestId('list-pane-header')).toContainText('58');
 
     await page.getByTestId('restaurant-card-detail-ccu-dachi-chiviens').click();
     await expect(page.getByTestId('detail-travel-estimate')).toContainText('機車');
@@ -827,6 +831,7 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
     await page.getByTestId('detail-back-link').click();
     await expect(page.getByTestId('restaurant-card-travel-ccu-dachi-chiviens')).toHaveText(
       listEstimateText,
+      { useInnerText: true },
     );
 
     await page.getByTestId('sheet-drag-handle').focus();
@@ -955,4 +960,26 @@ test.describe('CCU Eats Task 004 — Origin Selection, Road Graph Routing & Mult
 
     expect(pageErrors).toEqual([]);
   });
+});
+
+test('校外可選目前位置，改選校內起點時回到學士班宿舍', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 23.556, longitude: 120.473, accuracy: 10 });
+  await page.goto('/');
+  await expect(page.getByTestId('campus-map-shell')).toHaveAttribute('data-origin-kind', 'gps');
+  const toggle = page.getByTestId('travel-mode-trigger');
+  const current = page.getByTestId('parking-option-current');
+  const dorm = page.getByTestId('parking-option-moto-lot-undergrad-dorm');
+  await toggle.click();
+  await page.getByTestId('travel-mode-option-scooter').click();
+  await expect(dorm).toHaveAttribute('aria-checked', 'true');
+  await current.click();
+  await toggle.click();
+  await expect(current).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await page.getByTestId('origin-locate-trigger').click();
+  await page.getByTestId('origin-landmark-landmark-ccu-grad-dorm').click();
+  await toggle.click();
+  await expect(current).toBeDisabled();
+  await expect(dorm).toHaveAttribute('aria-checked', 'true');
 });

@@ -102,3 +102,21 @@ describe('googleMapsLinks (official Google Maps business search & directions URL
     }
   });
 });
+
+it('商家與導航使用同一個已核對的 Place ID，即使舊連結尚未同步', () => {
+  const shops = loadProductionRestaurants().restaurants;
+  for (const r of shops) {
+    const contact = {
+      ...r.contact,
+      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=old',
+    };
+    const shop = { ...r, contact };
+    expect(contact.googlePlaceId).toBeTruthy();
+    expect(new URL(buildGoogleMapsPlaceUrl(shop).url).searchParams.get('query_place_id')).toBe(
+      contact.googlePlaceId,
+    );
+    expect(
+      new URL(buildGoogleMapsDirectionsUrl(shop).url).searchParams.get('destination_place_id'),
+    ).toBe(contact.googlePlaceId);
+  }
+});

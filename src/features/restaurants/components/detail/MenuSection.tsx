@@ -1,184 +1,222 @@
+import { menuPhotoDate } from './menuPhotoDate';
+import { normalizeSearchText } from '../../domain/searchEngine';
 import { BookOpen, Sparkles, ZoomIn } from 'lucide-react';
-import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
+import { useLocale } from '@/shared/i18n/language';
+import { translateMenuItemName } from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import type { MenuItem, RestaurantMenu, RestaurantPhoto } from '../../data/schema';
 import { isPublicMenuItemPrice } from '../../domain/pricePolicy';
 import { SafeRestaurantImage } from './SafeRestaurantImage';
 
 interface MenuSectionProps {
   menu: RestaurantMenu | null | undefined;
-  signatureDishes: readonly string[];
+  query: string;
+  link?: string | null;
   onOpenPhoto: (photo: RestaurantPhoto) => void;
 }
 
-function formatMenuItemOption(opt: MenuItem['options'][number]): string {
+function formatMenuItemOption(opt: MenuItem['options'][number], locale: ResolvedLocale): string {
+  const optLabel = locale === 'en' ? translateMenuItemName(opt.name, locale).primary : opt.name;
   if (opt.optionType === 'spec' && typeof opt.absolutePrice === 'number') {
-    return `${opt.name} $${opt.absolutePrice}`;
+    return `${optLabel} $${opt.absolutePrice}`;
   }
   if (typeof opt.priceDelta === 'number' && opt.priceDelta !== 0) {
-    return `${opt.name} ${opt.priceDelta > 0 ? '+' : '-'}$${Math.abs(opt.priceDelta)}`;
+    return `${optLabel} ${opt.priceDelta > 0 ? '+' : '-'}$${Math.abs(opt.priceDelta)}`;
   }
-  return opt.name;
+  return optLabel;
 }
 
-export function MenuSection({ menu, signatureDishes, onOpenPhoto }: MenuSectionProps) {
+// Editorial selections reference stable item IDs. They are not popularity
+// claims and never change the field-verified signature flags in Excel.
+const highlights = new Set([
+  'chiviens-bowl',
+  'chiviens-burrito',
+  'caige-chicken',
+  'caige-squid',
+  'lamorning-porkburger',
+  'lamorning-chickenplatter',
+  'lamorning-potnoodle',
+  'a-steak-ccu-dish1',
+  'a-steak-ccu-dish2',
+  'a-steak-ccu-dish4',
+  'luchu-brunch-m1',
+  'luchu-brunch-m2',
+  'luchu-brunch-m4',
+  'luchu-brunch-m6',
+  'honest-pot-ccu-m27',
+  'honest-pot-ccu-m28',
+  'honest-pot-ccu-m31',
+  'honest-pot-ccu-m35',
+  'banyan-ccu-m1',
+  'banyan-ccu-m2',
+  'banyan-ccu-m5',
+  'banyan-ccu-m10',
+  'louisa-coffee-ccu-m2',
+  'louisa-coffee-ccu-m35',
+]);
+
+function Dish({ item, locale }: { item: MenuItem; locale: ResolvedLocale }) {
+  const priced = isPublicMenuItemPrice(item);
+  const { primary, subtitleZh } = translateMenuItemName(item.name, locale);
+  return (
+    <li className="flex items-start justify-between gap-3 py-3 text-sm">
+      <div className="min-w-0">
+        <span className="font-medium text-ink">{primary}</span>
+        {subtitleZh && (
+          <span className="mt-0.5 block text-[11px] text-ink-muted">{subtitleZh}</span>
+        )}
+        {priced && item.options.length > 0 && (
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+            {item.options
+              .map((opt) => formatMenuItemOption(opt, locale))
+              .join(locale === 'en' ? ', ' : '、')}
+          </p>
+        )}
+      </div>
+      {!priced && item.description && (
+        <span className="text-xs text-ink-secondary">{item.description}</span>
+      )}
+      {priced && <strong className="shrink-0 tabular-nums text-ink">${item.price}</strong>}
+    </li>
+  );
+}
+
+export function MenuSection({ menu, query, link, onOpenPhoto }: MenuSectionProps) {
+  const locale = useLocale();
+  const photos = menu?.menuPhotos.filter((p) => p.licenseStatus !== 'pending_review') ?? [];
   const items = menu?.items ?? [];
-  const menuPhotos = menu?.menuPhotos ?? [];
+  const picks = items.filter(
+    (i) =>
+      i.isRecommended || i.isSignature || i.priceSource === 'team_reviewed' || highlights.has(i.id),
+  );
+  const editorial = menu?.editorialItemIds?.flatMap((id) =>
+    items.filter(
+      (item) =>
+        item.id === id &&
+        (item.verificationStatus === 'web_verified' ||
+          item.verificationStatus === 'field_verified'),
+    ),
+  );
+  const recommended = editorial?.length
+    ? editorial
+    : (picks.length
+        ? picks
+        : items.filter(
+            (i) =>
+              isPublicMenuItemPrice(i) ||
+              i.verificationStatus === 'web_verified' ||
+              i.verificationStatus === 'field_verified',
+          )
+      ).slice(0, 5);
+  const terms = normalizeSearchText(query).split(' ').filter(Boolean);
+  const hits = items.filter((i) => {
+    if (
+      recommended.includes(i) ||
+      !isPublicMenuItemPrice(i) ||
+      (i.verificationStatus !== 'web_verified' && i.verificationStatus !== 'field_verified')
+    ) {
+      return false;
+    }
+    const zhHay = normalizeSearchText(i.name).replace(/\s/g, '');
+    const enHay = normalizeSearchText(translateMenuItemName(i.name, 'en').primary);
+    return terms.some((t) => zhHay.includes(t) || enHay.includes(t));
+  });
 
-  const highlightedItems = items.filter((item) => item.isSignature || item.isRecommended);
-  const hasSignatureBlock = highlightedItems.length > 0 || signatureDishes.length > 0;
-  const hasAnyPublicItemPrice = items.some((item) => isPublicMenuItemPrice(item));
-
-  // Group structured items by category while preserving insertion order
-  const categorized = new Map<string, MenuItem[]>();
-  for (const item of items) {
-    const group = categorized.get(item.category) ?? [];
-    group.push(item);
-    categorized.set(item.category, group);
-  }
+  const isTranscript = photos.some((p) => p.id.endsWith('-transcript'));
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Section D: Signature / Recommended Dishes (strictly shown only if sourced) */}
-      {hasSignatureBlock && (
-        <Card className="p-5" data-testid="detail-signature-dishes">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-brand" />
-            <h2 className="text-[15px] font-semibold text-ink">招牌與推薦品項</h2>
-          </div>
-
-          {highlightedItems.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {highlightedItems.map((item) => {
-                const showPrice = isPublicMenuItemPrice(item);
-                return (
-                  <li
-                    key={item.id}
-                    className="flex flex-col justify-between rounded-[var(--radius-md)] border border-line-subtle bg-canvas/60 p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink">{item.name}</span>
-                      {showPrice && (
-                        <span className="shrink-0 text-xs font-semibold text-ink tabular-nums">
-                          ${item.price}
-                        </span>
-                      )}
-                    </div>
-                    {item.recommendationReason && (
-                      <p className="mt-1 text-xs text-ink-secondary">{item.recommendationReason}</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {signatureDishes.map((dish) => (
-                <Badge key={dish} variant="brand">
-                  {dish}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {/* Section E: Structured Menu & Zoomable Menu Photos */}
+    <>
       <Card className="p-5" data-testid="detail-menu-section">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <BookOpen className="h-4 w-4 text-ink-muted" />
-            <h2 className="text-[15px] font-semibold text-ink">菜單</h2>
-            {items.length > 0 && !hasAnyPublicItemPrice && (
-              <Badge variant="neutral" data-testid="menu-price-pending-badge">
-                店內售價待實地更新
-              </Badge>
+        <h2 className="flex items-center gap-2 font-semibold text-ink">
+          <Sparkles size={17} />
+          {locale === 'en' ? 'Popular & Featured Dishes' : '推薦餐點'}
+        </h2>
+        {recommended.length ? (
+          <>
+            <ul className="divide-y divide-line-subtle">
+              {recommended.map((item) => (
+                <Dish key={item.id} item={item} locale={locale} />
+              ))}
+            </ul>
+            {menu?.sourceNote && locale !== 'en' && (
+              <p className="text-xs leading-relaxed text-ink-secondary">{menu.sourceNote}</p>
             )}
-          </div>
-          {menu?.lastVerifiedAt && (
-            <span className="text-[11px] text-ink-muted tabular-nums">
-              更新 {menu.lastVerifiedAt}
-            </span>
-          )}
-        </div>
-
-        {menuPhotos.length > 0 && (
-          <div className="mt-3.5">
-            <h3 className="text-xs font-medium text-ink-muted">菜單照片</h3>
-            <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {menuPhotos.map((photo) => (
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-ink-secondary" data-testid="detail-menu-empty">
+            {locale === 'en' ? 'Menu highlights coming soon' : '推薦餐點待補'}
+          </p>
+        )}
+        {hits.length > 0 && (
+          <details open={hits.length <= 5} className="mt-3 border-t border-line-subtle pt-3">
+            <summary className="cursor-pointer text-sm font-medium text-ink">
+              {locale === 'en'
+                ? `Other Matching Dishes (${hits.length})`
+                : `其他搜尋命中（${hits.length}）`}
+            </summary>
+            <ul>
+              {hits.map((item) => (
+                <Dish key={item.id} item={item} locale={locale} />
+              ))}
+            </ul>
+          </details>
+        )}
+      </Card>
+      {(photos.length > 0 || link) && (
+        <Card className="p-5" data-testid="full-menu">
+          <h2 className="flex items-center gap-2 font-semibold text-ink">
+            <BookOpen size={17} />
+            {locale === 'en'
+              ? isTranscript
+                ? 'Menu Reference'
+                : 'Full Menu Photos'
+              : isTranscript
+                ? '菜單整理版'
+                : '完整菜單'}
+          </h2>
+          <p className="my-2 text-xs text-ink-secondary">
+            {locale === 'en'
+              ? 'Items and prices are subject to the in-store menu. Tap a photo to zoom.'
+              : '品項及價格以門市現場為準'}
+          </p>
+          {photos.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((p) => (
                 <button
-                  key={photo.id}
-                  type="button"
-                  onClick={() => onOpenPhoto(photo)}
-                  data-testid={`menu-photo-btn-${photo.id}`}
-                  className="group relative cursor-pointer overflow-hidden rounded-[var(--radius-md)] border border-line-subtle text-left focus:outline-none focus:ring-2 focus:ring-brand"
+                  key={p.id}
+                  className="relative text-left text-xs text-ink-secondary"
+                  data-testid={'menu-photo-btn-' + p.id}
+                  onClick={() => onOpenPhoto(p)}
                 >
                   <SafeRestaurantImage
-                    src={photo.url}
-                    alt={photo.alt}
+                    src={
+                      p.url.startsWith('/menus/') ? p.url.replace(/\.webp$/, '-thumb.webp') : p.url
+                    }
+                    alt={p.alt}
                     aspectClassName="aspect-[4/3]"
                   />
-                  <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white">
-                    <ZoomIn className="h-3 w-3" />
-                    放大
-                  </span>
+                  <ZoomIn
+                    className="absolute top-2 right-2 rounded-full bg-black/70 p-1 text-white"
+                    size={25}
+                  />
+                  <span className="mt-1 block">{menuPhotoDate(p, locale)}</span>
                 </button>
               ))}
             </div>
-          </div>
-        )}
-
-        {items.length > 0 ? (
-          <div className="mt-4 flex flex-col gap-4">
-            {Array.from(categorized.entries()).map(([category, categoryItems]) => (
-              <div key={category}>
-                <h3 className="text-xs font-semibold tracking-wide text-ink-muted">{category}</h3>
-                <ul className="mt-2 divide-y divide-line-subtle rounded-[var(--radius-md)] border border-line-subtle bg-canvas/50">
-                  {categoryItems.map((item) => {
-                    const showPrice = isPublicMenuItemPrice(item);
-                    return (
-                      <li
-                        key={item.id}
-                        className="flex items-start justify-between gap-3 px-3.5 py-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-medium text-ink">{item.name}</span>
-                            {item.isSignature && <Badge variant="brand">招牌</Badge>}
-                          </div>
-                          {item.description && (
-                            <p className="mt-0.5 text-xs text-ink-secondary">{item.description}</p>
-                          )}
-                          {item.options.length > 0 && showPrice && (
-                            <p className="mt-1 text-[11px] text-ink-muted">
-                              規格／加選：{item.options.map(formatMenuItemOption).join('、')}
-                            </p>
-                          )}
-                          {item.comboNote && (
-                            <p className="mt-0.5 text-[11px] text-ink-muted">
-                              套餐：{item.comboNote}
-                            </p>
-                          )}
-                        </div>
-                        {showPrice && (
-                          <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
-                            ${item.price}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ) : menuPhotos.length === 0 ? (
-          <p className="mt-2.5 text-xs text-ink-muted" data-testid="detail-menu-empty">
-            尚未收錄菜單品項或照片。
-          </p>
-        ) : null}
-      </Card>
-    </div>
+          )}
+          {link && (
+            <a
+              className="mt-2 inline-block py-2 text-sm font-medium text-ink underline underline-offset-4"
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {locale === 'en' ? 'View store menu or order online ↗' : '查看門市菜單或點餐頁 ↗'}
+            </a>
+          )}
+        </Card>
+      )}
+    </>
   );
 }

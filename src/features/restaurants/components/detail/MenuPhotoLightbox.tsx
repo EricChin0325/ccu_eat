@@ -1,96 +1,75 @@
-import { useEffect, useState } from 'react';
-import { X, ZoomIn, ZoomOut } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { menuPhotoDate } from './menuPhotoDate';
+import { useState } from 'react';
+import Lightbox from 'yet-another-react-lightbox';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import 'yet-another-react-lightbox/styles.css';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
 import type { RestaurantPhoto } from '../../data/schema';
 
-interface MenuPhotoLightboxProps {
+interface Props {
   photo: RestaurantPhoto | null;
+  gallery: readonly RestaurantPhoto[];
   onClose: () => void;
 }
-
-/**
- * Accessible zoomable modal for inspecting menu photos and restaurant photos clearly on mobile & desktop.
- */
-export function MenuPhotoLightbox({ photo, onClose }: MenuPhotoLightboxProps) {
-  const [zoomed, setZoomed] = useState(false);
-
-  useEffect(() => {
-    setZoomed(false);
-  }, [photo?.id]);
-
-  useEffect(() => {
-    if (!photo) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [photo, onClose]);
-
-  if (!photo) return null;
-
+export function MenuPhotoLightbox({ photo, gallery, onClose }: Props) {
+  if (!photo || photo.licenseStatus === 'pending_review') return null;
+  const slides = gallery.some((p) => p.id === photo.id)
+    ? gallery.filter((p) => p.licenseStatus !== 'pending_review')
+    : [photo];
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={photo.alt}
-      data-testid="photo-lightbox"
-      className="fixed inset-0 z-50 flex flex-col bg-black/85 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="pt-safe flex shrink-0 items-center justify-between gap-2 px-4 py-3 text-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{photo.alt}</p>
-          <p className="truncate text-[11px] text-white/70">
-            來源：{photo.source}
-            {photo.capturedAt ? `・拍攝於 ${photo.capturedAt}` : ''}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={() => setZoomed((prev) => !prev)}
-            aria-label={zoomed ? '恢復原比例' : '放大檢視圖片'}
-            data-testid="lightbox-zoom-toggle"
-            className="h-9 w-9 rounded-full border-white/20 bg-white/15 text-white hover:bg-white/25"
+    <Viewer
+      key={photo.id}
+      photos={slides}
+      initial={slides.findIndex((p) => p.id === photo.id)}
+      close={onClose}
+    />
+  );
+}
+function Viewer({
+  photos,
+  initial,
+  close,
+}: {
+  photos: readonly RestaurantPhoto[];
+  initial: number;
+  close: () => void;
+}) {
+  const locale = useLocale();
+  const msg = useMessages();
+  const [index, setIndex] = useState(initial);
+  const current = photos[index]!;
+  return (
+    <Lightbox
+      open
+      close={close}
+      index={index}
+      plugins={[Zoom]}
+      zoom={{ scrollToZoom: true, maxZoomPixelRatio: 4 }}
+      on={{ view: ({ index }) => setIndex(index) }}
+      controller={{ aria: true, closeOnBackdropClick: true }}
+      carousel={{ finite: true, preload: 1, imageFit: 'contain', padding: '5%' }}
+      slides={photos.map((p) => ({ src: p.url, alt: p.alt }))}
+      labels={{
+        Close: msg.detail.menuPhotoCloseAria,
+        Next: locale === 'en' ? 'Next' : '下一張',
+        Previous: locale === 'en' ? 'Previous' : '上一張',
+        'Zoom in': msg.detail.menuPhotoZoomIn,
+        'Zoom out': msg.detail.menuPhotoZoomOut,
+        Lightbox: locale === 'en' ? 'Photo viewer' : '圖片檢視',
+      }}
+      render={{
+        controls: () => (
+          <div
+            data-testid="photo-lightbox"
+            aria-live="polite"
+            className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[95%] rounded-xl bg-black/75 px-3 py-2 text-center text-xs text-white"
           >
-            {zoomed ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={onClose}
-            aria-label="關閉圖片檢視"
-            data-testid="lightbox-close"
-            className="h-9 w-9 rounded-full border-white/20 bg-white/15 text-white hover:bg-white/25"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      <div
-        className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <img
-          src={photo.url}
-          alt={photo.alt}
-          data-zoomed={zoomed ? 'true' : 'false'}
-          onClick={() => setZoomed((prev) => !prev)}
-          className={
-            zoomed
-              ? 'max-h-none w-[165%] max-w-[1400px] cursor-zoom-out rounded-lg transition-all'
-              : 'max-h-[82vh] max-w-full cursor-zoom-in rounded-lg object-contain transition-all'
-          }
-        />
-      </div>
-    </div>
+            {index + 1} / {photos.length} · {menuPhotoDate(current, locale)}
+          </div>
+        ),
+        ...(photos.length === 1 ? { buttonNext: () => null, buttonPrev: () => null } : {}),
+      }}
+    />
   );
 }

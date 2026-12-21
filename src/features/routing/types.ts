@@ -2,6 +2,8 @@ import type { Coordinates } from '../restaurants/data/schema.ts';
 
 export type TravelMode = 'walking' | 'ebike' | 'scooter';
 
+export const DEFAULT_SCOOTER_PARKING = 'moto-lot-undergrad-dorm';
+
 export type ScooterParkingId =
   | 'auto_nearest_reference'
   | 'moto-lot-main-gate'

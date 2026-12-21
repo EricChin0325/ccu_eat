@@ -11,7 +11,19 @@ import {
   type RestaurantDatasetResult,
 } from './schema';
 import { formatMapRestaurantName } from '@/features/map/markerRules';
-import { getPublicMealRange, type EffectivePublicMealRange } from '../domain/pricePolicy';
+import { formatMapPriceLabel, getMapRestaurantNames } from '@/features/map/mapLabels';
+import {
+  isPublicMenuItemPrice,
+  getPublicMealRange,
+  type EffectivePublicMealRange,
+} from '../domain/pricePolicy';
+import {
+  getLocalizedCuisineTagLabel,
+  getLocalizedLandmarkName,
+  getLocalizedRestaurantName,
+  getLocalizedZoneShortLabel,
+} from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 import { getCuisineLabel } from './tagDictionary';
 
 export interface RestaurantGeoJsonFeature {
@@ -26,12 +38,15 @@ export interface RestaurantGeoJsonFeature {
     name: string;
     shortName: string;
     displayName: string;
+    mapName: string;
+    mapShortName: string;
     zone: string;
     isMockData: boolean;
     hasPrice: boolean;
     priceMin: number | null;
     priceMax: number | null;
     priceLabel: string;
+    mapPriceLabel: string;
     isSelected: boolean;
     isFavorite: boolean;
   };
@@ -193,27 +208,61 @@ export function formatPriceRange(
 }
 
 export function formatRestaurantPrice(
-  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & { isMockData?: boolean },
+  restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'> & {
+    isMockData?: boolean;
+    menu?: Restaurant['menu'];
+    cuisineTypes?: Restaurant['cuisineTypes'];
+  },
   fallback = '店內價格待更新',
+  locale: ResolvedLocale = 'zh-TW',
 ): string {
+  const effectiveFallback =
+    locale === 'en' && (fallback === '店內價格待更新' || fallback === '價格待更新')
+      ? 'Price TBD'
+      : fallback;
+  const drinkPrefix = locale === 'en' ? 'Drink ' : '單杯 ';
+  const dessertPrefix = locale === 'en' ? 'Dessert ' : '甜點 ';
+
   const range = getEffectiveMealRange(restaurant);
-  if (!range) return fallback;
-  return formatPriceRange(range, fallback);
+  if (
+    !range &&
+    restaurant.cuisineTypes?.length === 1 &&
+    restaurant.cuisineTypes[0] === 'beverages'
+  ) {
+    const cups =
+      restaurant.menu?.items.filter((i) => isPublicMenuItemPrice(i)).map((i) => i.price!) ?? [];
+    if (cups.length)
+      return drinkPrefix + formatPriceRange({ min: Math.min(...cups), max: Math.max(...cups) });
+  }
+  if (!range) return effectiveFallback;
+  const type = restaurant.pricing?.consumptionType;
+  return (
+    (type === 'drink' ? drinkPrefix : type === 'dessert' ? dessertPrefix : '') +
+    formatPriceRange(range, effectiveFallback)
+  );
 }
 
 export function getRestaurantCuisineLabels(
   restaurant: Pick<Restaurant, 'tags' | 'cuisineTypes'>,
+  locale: ResolvedLocale = 'zh-TW',
 ): string[] {
   const ids =
     restaurant.tags && restaurant.tags.cuisines.length > 0
       ? restaurant.tags.cuisines
       : restaurant.cuisineTypes;
-  return ids.map(getCuisineLabel);
+  return ids.map((id) => getLocalizedCuisineTagLabel(id, getCuisineLabel(id), locale));
 }
 
 export function getRestaurantDisplayName(
-  restaurant: Pick<Restaurant, 'name' | 'displayName'>,
+  restaurant: Pick<Restaurant, 'name' | 'displayName'> & { id?: string },
+  locale: ResolvedLocale = 'zh-TW',
 ): string {
+  if (locale === 'en' && restaurant.id) {
+    return getLocalizedRestaurantName(
+      { id: restaurant.id, name: restaurant.name, displayName: restaurant.displayName },
+      'en',
+    );
+  }
   const concise = restaurant.displayName?.trim();
   return concise && concise.length > 0 ? concise : restaurant.name.trim();
 }
@@ -243,6 +292,7 @@ export function toRestaurantsGeoJson(
   restaurants: readonly Restaurant[],
   selectedRestaurantId: string | null = null,
   favoriteIds?: ReadonlySet<string> | readonly string[],
+  locale: ResolvedLocale = 'zh-TW',
 ): RestaurantFeatureCollection {
   const favSet = favoriteIds
     ? favoriteIds instanceof Set
@@ -254,7 +304,8 @@ export function toRestaurantsGeoJson(
     features: restaurants.map((restaurant) => {
       const range = getEffectiveMealRange(restaurant);
       const hasPrice = Boolean(range);
-      const conciseName = getRestaurantDisplayName(restaurant);
+      const conciseName = getRestaurantDisplayName(restaurant, locale);
+      const mapNames = getMapRestaurantNames(restaurant, locale);
       return {
         type: 'Feature',
         geometry: {
@@ -267,13 +318,16 @@ export function toRestaurantsGeoJson(
           name: restaurant.name,
           shortName: formatMapRestaurantName(conciseName, 10),
           displayName: formatMapRestaurantName(conciseName, 14),
+          mapName: mapNames.primary,
+          mapShortName: mapNames.compact,
           zone: restaurant.zone,
           isMockData: restaurant.isMockData,
           hasPrice,
           priceMin: range?.min ?? null,
           priceMax: range?.max ?? null,
           // Strictly omit second line when verified in-store price is unavailable (never show delivery or AI prices)
-          priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '') : '',
+          priceLabel: hasPrice ? formatRestaurantPrice(restaurant, '', locale) : '',
+          mapPriceLabel: hasPrice ? formatMapPriceLabel(restaurant) : '',
           isSelected: restaurant.id === selectedRestaurantId,
           isFavorite: favSet ? favSet.has(restaurant.id) : false,
         },
@@ -282,7 +336,10 @@ export function toRestaurantsGeoJson(
   };
 }
 
-export function toLandmarksGeoJson(landmarks: readonly Landmark[]): LandmarkFeatureCollection {
+export function toLandmarksGeoJson(
+  landmarks: readonly Landmark[],
+  locale: ResolvedLocale = 'zh-TW',
+): LandmarkFeatureCollection {
   return {
     type: 'FeatureCollection',
     features: landmarks.map((landmark) => ({
@@ -293,14 +350,17 @@ export function toLandmarksGeoJson(landmarks: readonly Landmark[]): LandmarkFeat
       },
       properties: {
         id: landmark.id,
-        name: landmark.name,
+        name: getLocalizedLandmarkName(landmark.id, landmark.name, locale),
         category: landmark.category,
       },
     })),
   };
 }
 
-export function toDiningZonesGeoJson(zones: readonly DiningZone[]): DiningZoneFeatureCollection {
+export function toDiningZonesGeoJson(
+  zones: readonly DiningZone[],
+  locale: ResolvedLocale = 'zh-TW',
+): DiningZoneFeatureCollection {
   return {
     type: 'FeatureCollection',
     features: zones.map((zone) => ({
@@ -311,7 +371,7 @@ export function toDiningZonesGeoJson(zones: readonly DiningZone[]): DiningZoneFe
       },
       properties: {
         zoneId: zone.zoneId,
-        name: zone.name,
+        name: getLocalizedZoneShortLabel(zone.zoneId, locale),
       },
     })),
   };

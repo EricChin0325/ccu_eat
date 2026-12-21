@@ -23,7 +23,7 @@ describe('restaurantRepository', () => {
     expect(first.isUsingMockDataset).toBe(false);
     expect(first.invalidCount).toBe(0);
     expect(first.warnings).toHaveLength(0);
-    expect(first.restaurants.length).toBe(15);
+    expect(first.restaurants.length).toBe(58);
     expect(first.restaurants.every((r) => !r.isMockData)).toBe(true);
   });
 
@@ -40,9 +40,14 @@ describe('restaurantRepository', () => {
     const result = loadProductionRestaurants();
     const partial = getRestaurantBySlug(result.restaurants, 'maixiangbao-ccu');
     expect(partial).toBeDefined();
-    expect(partial?.pricing).toBeNull();
-    expect(partial?.hoursSummary).toBeNull();
-    expect(partial?.contact.phone).toBeNull();
+    expect(
+      getRestaurantBySlug(result.restaurants, 'pinwei-ccu')?.pricing?.typicalMealRange,
+    ).toMatchObject({ min: 70, max: 90 });
+    expect(getRestaurantBySlug(result.restaurants, 'yang-ccu')?.hoursSummary).toContain(
+      '17:00–02:00',
+    );
+    expect(partial?.contact.phone).toBe('05-272-3486');
+    expect(getRestaurantBySlug(result.restaurants, 'nanfang-ccu')?.contact.phone).toBeNull();
     expect(formatPriceRange(partial?.typicalMealPrice)).toBe('店內價格待更新');
   });
 
@@ -102,7 +107,11 @@ describe('restaurantRepository', () => {
   it('converts production restaurants to standard RFC 7946 GeoJSON with [lng, lat], right-side labels, and displays only verified in-store prices', () => {
     const { restaurants } = loadProductionRestaurants();
     const abao = getRestaurantBySlug(restaurants, 'abao-ccu')!;
-    const maixiangbao = getRestaurantBySlug(restaurants, 'maixiangbao-ccu')!;
+    const unknown = {
+      ...getRestaurantBySlug(restaurants, 'pinwei-ccu')!,
+      pricing: null,
+      typicalMealPrice: null,
+    };
     const geojson = toRestaurantsGeoJson(restaurants, abao.id);
     expect(geojson.type).toBe('FeatureCollection');
     expect(geojson.features).toHaveLength(restaurants.length);
@@ -111,8 +120,8 @@ describe('restaurantRepository', () => {
     expect(abaoFeature?.geometry.coordinates[0]).toBeGreaterThan(120);
     expect(abaoFeature?.geometry.coordinates[1]).toBeLessThan(24);
     // Delivery reference prices are strictly excluded from public map labels
-    expect(abaoFeature?.properties.hasPrice).toBe(false);
-    expect(abaoFeature?.properties.priceLabel).toBe('');
+    expect(abaoFeature?.properties.hasPrice).toBe(true);
+    expect(abaoFeature?.properties.priceLabel).toBe('$75–$120');
     expect(abaoFeature?.properties.isSelected).toBe(true);
     expect(abaoFeature?.properties.shortName.length).toBeLessThanOrEqual(10);
     expect(abaoFeature?.properties.displayName.length).toBeLessThanOrEqual(14);
@@ -131,7 +140,7 @@ describe('restaurantRepository', () => {
         updatedAt: '2026-12-02',
       },
     };
-    const verifiedGeo = toRestaurantsGeoJson([verifiedClone, maixiangbao], verifiedClone.id);
+    const verifiedGeo = toRestaurantsGeoJson([verifiedClone, unknown], verifiedClone.id);
     expect(verifiedGeo.features[0]?.properties.hasPrice).toBe(true);
     expect(verifiedGeo.features[0]?.properties.priceLabel).toBe('$60–$95');
     expect(verifiedGeo.features[1]?.properties.hasPrice).toBe(false);

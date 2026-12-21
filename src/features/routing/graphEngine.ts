@@ -1234,7 +1234,24 @@ export function computeTravelEstimatesWithGraph(
         continue;
       }
 
-      const res = queryDestinationFromTree(graph, tree, target.coordinates, mode);
+      let res = queryDestinationFromTree(graph, tree, target.coordinates, mode);
+      // 裕農一街旁的步道端點與車道距店面分別約 9 m、8 m。
+      // 僅比較可合法到達的路徑，最後一段步行至真實店面，地標移動後不沿用遠端接點。
+      if (res && target.id === 'ccu-dachi-simple-fit') {
+        const pathEnd = { lng: 120.4710634, lat: 23.5573093 };
+        const lastMeters = haversineDistanceMeters(pathEnd, target.coordinates);
+        if (lastMeters <= 12) {
+          const viaPath = queryDestinationFromTree(graph, tree, pathEnd, mode);
+          const lastSeconds = lastMeters / (params.walkingKmh / 3.6);
+          if (viaPath && viaPath.durationSeconds + lastSeconds < res.durationSeconds) {
+            res = {
+              ...viaPath,
+              distanceMeters: viaPath.distanceMeters + lastMeters,
+              durationSeconds: viaPath.durationSeconds + lastSeconds,
+            };
+          }
+        }
+      }
       if (!res) {
         results[target.id] = {
           restaurantId: target.id,
@@ -1529,7 +1546,7 @@ export function computeTravelEstimatesWithGraph(
           detailNote: `${
             isAssumedLot
               ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
-              : `經您指定的「${lot.shortName}」（${lot.permitTiers.join('/')}證）取車`
+              : `經您指定的「${lot.shortName}」取車`
           }：步行 ${walkM}m＋取車 ${pickupSec} 秒＋騎乘 ${rideM}m。`,
           parkingLotId: lot.id,
           parkingLotName: lot.name,
@@ -1620,7 +1637,7 @@ export function computeTravelEstimatesWithGraph(
         detailNote: `店家位於校內，${
           isAssumedLot
             ? `暫以通用區「${lot.shortName}」估算（車證資格未確認）`
-            : `停放「${lot.shortName}」（${lot.permitTiers.join('/')}證）`
+            : `停放「${lot.shortName}」`
         }：騎乘 ${rideM}m＋停車 ${dropSec} 秒＋步行 ${walkM}m。`,
         parkingLotId: lot.id,
         parkingLotName: lot.name,

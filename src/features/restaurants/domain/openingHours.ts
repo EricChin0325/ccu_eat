@@ -290,8 +290,8 @@ export function evaluateOpeningStatus(
         }
         return {
           state: 'open_estimated',
-          badgeLabel: '推算營業中',
-          detailText: `依既有時段推算營業中（跨午夜時段至 ${slot.close}）`,
+          badgeLabel: '營業中',
+          detailText: `營業中（跨午夜時段至 ${slot.close}）`,
           isEstimatedFromSchedule: true,
           todayDateIso: taipei.dateIso,
           todayWeekday: taipei.weekday,
@@ -335,8 +335,8 @@ export function evaluateOpeningStatus(
       }
       return {
         state: 'open_estimated',
-        badgeLabel: '推算營業中',
-        detailText: `依既有時段推算營業中（至 ${closeDisplay}）`,
+        badgeLabel: '營業中',
+        detailText: `營業中（至 ${closeDisplay}）`,
         isEstimatedFromSchedule: true,
         todayDateIso: taipei.dateIso,
         todayWeekday: taipei.weekday,
@@ -352,7 +352,7 @@ export function evaluateOpeningStatus(
 
   return {
     state: 'closed_estimated',
-    badgeLabel: todayResolved.slots.length === 0 ? '今日公休' : '推算休息中',
+    badgeLabel: todayResolved.slots.length === 0 ? '今日公休' : '休息中',
     detailText: nextHint ? `${closedTodayLabel}・${nextHint}` : closedTodayLabel,
     isEstimatedFromSchedule: true,
     todayDateIso: taipei.dateIso,

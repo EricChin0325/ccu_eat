@@ -333,7 +333,7 @@ const EDITABLE_S1_FIELDS = [
  * 2. Performs deterministic 3-way multi-workbook merge against baseline (detects same-field conflicts).
  * 3. Applies strict In-Store Price Policy, natural-language hours parsing (with manual review fallback),
  *    official hierarchical cuisine parents + 15 PO-approved subcategories (blocking deferred `便當`!),
- *    10 core feature tags (preserving legacy tags!), same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`),
+ *    9 core feature tags (preserving legacy tags!), same-workbook new-store cross-sheet linking (`01 -> 02 -> 04`),
  *    tag proposal/PO decision workflow, duplicate detection, and photo/menu intake.
  * 4. Runs the resulting data through the existing Engineering Excel importer (v2.4.0) Dry-run & Data Validator!
  */
@@ -727,6 +727,16 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             target: `${targetName}.Google Maps 連結`,
             message: `Google Maps 連結必須以 https:// 開頭（收到：${nextUrl}）`,
           });
+        } else if (prod.coordinateSource === 'verified_place') {
+          warnings.push({
+            severity: 'warning',
+            code: 'PROTECTED_FIELD_SKIP',
+            workbookLabel: gmapEdit.workbookLabel,
+            sheet: FIELDWORK_SHEET_NAMES.RESTAURANTS,
+            row: gmapEdit.rowNumber,
+            target: targetName + '.Google Maps 連結',
+            message: '已確認商家地標，略過連結變更。',
+          });
         } else {
           diffs.push({
             category: 'restaurant_update',
@@ -792,14 +802,31 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
         modifiedRestaurantIds.add(targetId);
       }
 
-      // Source & Survey Date -> append field_visit source record!
+      // A workbook can also record a web menu. Preserve the evidence channel.
+      const basisEdit = resolvedEdits.get('價格評估依據');
+      const priceBasis =
+        basisEdit?.kind === 'value' ? basisEdit.value : (baseline['價格評估依據'] ?? '');
+      const channel = zhPriceSourceToEnum(priceBasis).source;
+      const editingPrice =
+        basisEdit || resolvedEdits.has('一般一餐消費下限') || resolvedEdits.has('一般一餐消費上限');
+      const webMenu =
+        editingPrice &&
+        (channel === 'team_reviewed' ||
+          channel === 'recent_public_in_store_ref' ||
+          channel === 'official_store_menu' ||
+          channel === 'official_pickup_verified');
       const srcEdit = resolvedEdits.get('資料來源或照片檔名');
       if (srcEdit?.kind === 'value' || surveyDateEdit?.kind === 'value') {
-        const label = srcEdit?.kind === 'value' ? srcEdit.value : '人工實地調查更新';
+        const label =
+          srcEdit?.kind === 'value' ? srcEdit.value : webMenu ? priceBasis : '人工實地調查更新';
         prod.provenance.sources.push({
           label,
           url: null,
-          type: 'field_visit',
+          type: webMenu
+            ? channel === 'team_reviewed' || channel === 'recent_public_in_store_ref'
+              ? 'public_directory'
+              : 'official'
+            : 'field_visit',
           targetField: 'fieldwork_update',
           checkedAt: effectiveDate,
           usageNote: `由人工資料蒐集版（${(srcEdit ?? surveyDateEdit)!.workbookLabel}）匯入`,
@@ -820,7 +847,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       // STRICT IN-STORE PRICE POLICY on priceMin / priceMax / priceBasisSource
       const minEdit = resolvedEdits.get('一般一餐消費下限');
       const maxEdit = resolvedEdits.get('一般一餐消費上限');
-      const basisEdit = resolvedEdits.get('價格評估依據');
       if (minEdit || maxEdit || basisEdit) {
         const wbLabel = (minEdit ?? maxEdit ?? basisEdit)!.workbookLabel;
         const rowNum = (minEdit ?? maxEdit ?? basisEdit)!.rowNumber;
@@ -894,10 +920,9 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
               max: maxNum,
               isEstimated: false,
               priceSource: sourceCheck.source,
-              basis:
-                resolvedEdits.get('資料來源或照片檔名')?.value ?? `${basisStr}（人工實地補充）`,
+              basis: resolvedEdits.get('資料來源或照片檔名')?.value ?? basisStr,
               updatedAt: effectiveDate,
-              verificationStatus: 'field_verified' as const,
+              verificationStatus: webMenu ? ('web_verified' as const) : ('field_verified' as const),
             };
             diffs.push({
               category: 'price_change',
@@ -1259,12 +1284,11 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
     if (c.candidateId) registerFeatureLookupName(c.name, c.candidateId);
   }
 
-  // 5. Process Sheet 2 (02_餐廳特色 — supports v1.2.0 official 11 parents + 15 approved subcategories + 10 core features AND legacy v1.1.0/v1.0.0!)
+  // 5. Process Sheet 2 (02_餐廳特色 — supports v1.2.0 official 11 parents + 15 approved subcategories + 9 core features AND legacy v1.1.0/v1.0.0!)
   const tagEditsByTarget = new Map<string, Map<string, FieldEdit[]>>();
   const cuisineEditsByTarget = new Map<string, FieldEdit[]>();
   const cuisineSubcatEditsByTarget = new Map<string, FieldEdit[]>();
   const cuisineConfirmStatusEditsByTarget = new Map<string, FieldEdit[]>();
-  const vacationBasisByTarget = new Map<string, { workbookLabel: string; value: string }>();
   const tagNoteByTarget = new Map<string, { workbookLabel: string; value: string }>();
 
   // Pre-build accepted header lookup for every official tag (v1.2.0/v1.1.0 core header + legacy v1.0.0 header)
@@ -1322,11 +1346,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const cand = candById.get(resolvedId);
       if (!prod && !cand) continue;
 
-      // Capture optional vacation basis note & general tag note
-      const vacBasis = extractExcelCellText(row.cells['寒暑假營業查證期別與依據']);
-      if (vacBasis) {
-        vacationBasisByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: vacBasis });
-      }
       const tagNote = extractExcelCellText(row.cells['標籤備註']);
       if (tagNote) {
         tagNoteByTarget.set(resolvedId, { workbookLabel: wbItem.label, value: tagNote });
@@ -1475,17 +1494,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           }
           if (rawText === '有') {
             draftFeatures.push(key);
-            if (key === 'feature:open_during_vacations' && !vacBasis && !tagNote) {
-              warnings.push({
-                severity: 'warning',
-                code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
-                workbookLabel: wbItem.label,
-                sheet: FIELDWORK_SHEET_NAMES.FEATURES,
-                row: row.rowNumber,
-                target: `${cand.name}.寒暑假營業`,
-                message: `「${cand.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填年度與寒／暑假期間依據`,
-              });
-            }
           }
         }
 
@@ -1493,7 +1501,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           draftCuisines.length > 0 ||
           draftSubcats.length > 0 ||
           draftFeatures.length > 0 ||
-          Boolean(vacBasis) ||
           Boolean(tagNote);
 
         if (hasAnyDraft) {
@@ -1502,7 +1509,6 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
             cuisines: draftCuisines.length > 0 ? draftCuisines : (prevDraft.cuisines ?? []),
             subcategories: draftSubcats.length > 0 ? draftSubcats : (prevDraft.subcategories ?? []),
             features: Array.from(new Set([...(prevDraft.features ?? []), ...draftFeatures])),
-            vacationNote: vacBasis || prevDraft.vacationNote || null,
             note: tagNote || prevDraft.note || null,
           };
           if (JSON.stringify(prevDraft) !== JSON.stringify(nextDraft)) {
@@ -1886,29 +1892,13 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
           prod.tags.features.push(tagId as FeatureTagId);
         }
 
-        const vacNote =
-          tagKey === 'feature:open_during_vacations'
-            ? (vacationBasisByTarget.get(stableId)?.value ?? null)
-            : null;
         const generalNote = tagNoteByTarget.get(stableId)?.value ?? null;
-
-        if (tagKey === 'feature:open_during_vacations' && !vacNote && !generalNote) {
-          warnings.push({
-            severity: 'warning',
-            code: 'VACATION_PERIOD_NOTE_RECOMMENDED',
-            workbookLabel: edit.workbookLabel,
-            sheet: FIELDWORK_SHEET_NAMES.FEATURES,
-            row: edit.rowNumber,
-            target: `${prod.name}.寒暑假營業`,
-            message: `「${prod.name}」標註寒暑假營業，請於「寒暑假營業查證期別與依據」補填對應年度與寒／暑假期間來源（不可永久假設照常營業）`,
-          });
-        }
 
         prod.tags.tagMeta[tagKey] = {
           source: `人工特色確認（${edit.workbookLabel}）`,
           verificationStatus: 'field_verified',
           lastVerifiedAt: prod.provenance.lastVerifiedAt ?? null,
-          note: vacNote ?? generalNote ?? null,
+          note: generalNote ?? null,
         };
         diffs.push({
           category: 'tag_add',
@@ -2210,6 +2200,27 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const needsAiOcr = extractExcelCellText(row.cells['是否需要AI辨識菜單']) === '是';
       const ocrReviewStatus = extractExcelCellText(row.cells['辨識及人工審核狀態']) || '待辨識';
 
+      // Existing photo rows are an inventory, not new upload requests.
+      const owner = input.existingRestaurants.find((r) => r.id === explicitId);
+      const existing =
+        owner &&
+        [...owner.photos, ...(owner.menu?.menuPhotos ?? [])].find((p) => p.url === fileName);
+      if (
+        existing &&
+        owner?.name === rName &&
+        !dishName &&
+        !extractExcelCellText(row.cells['店內單品價格（選填）']) &&
+        !extractExcelCellText(row.cells['規格或加購備註（選填）']) &&
+        existing.type === zhPhotoTypeToEnum(photoTypeZh) &&
+        existing.licenseStatus === licenseEnum &&
+        (existing.capturedAt ?? null) === capturedAt &&
+        existing.source === photoSource &&
+        existing.alt === extractExcelCellText(row.cells['人工備註']) &&
+        !needsAiOcr &&
+        ocrReviewStatus === '不需辨識'
+      )
+        continue;
+
       if (fileName) {
         if (seenPhotoFilenames.has(fileName)) {
           warnings.push({
@@ -2294,6 +2305,29 @@ export function convertFieldworkWorkbooks(input: ConvertFieldworkInput): Fieldwo
       const dishPriceRaw = extractExcelCellText(row.cells['店內單品價格（選填）']);
       if (dishName && resolvedId && mergedById.has(resolvedId)) {
         const prod = mergedById.get(resolvedId)!;
+        // Web records need an explicit price source in the engineering workbook.
+        if (
+          licenseEnum !== 'self_captured' ||
+          !capturedAt ||
+          /轉載|網路|外送|平台/.test(photoSource)
+        ) {
+          warnings.push({
+            severity: 'warning',
+            code: 'DISH_SOURCE_REVIEW',
+            workbookLabel: wbItem.label,
+            sheet: FIELDWORK_SHEET_NAMES.MENU_PHOTOS,
+            row: row.rowNumber,
+            target: rName,
+            message: '未能確認具日期的團隊實拍。請將已核對的網路品項連同價格來源填入工程版。',
+          });
+          manualReviewItems.push({
+            kind: 'photo_review',
+            target: rName,
+            workbookLabel: wbItem.label,
+            summary: dishName + ' 待核對品項與價格來源',
+          });
+          continue;
+        }
         let dishPrice: number | null = null;
         if (dishPriceRaw) {
           const n = Number(dishPriceRaw);

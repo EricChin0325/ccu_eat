@@ -2,6 +2,12 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Heart, RefreshCw, RotateCcw, Route, SearchX } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import {
+  getLocalizedZoneShortLabel,
+  localizeOpeningEvaluation,
+} from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import { formatCompactTravelSummary } from '@/features/routing/formatters';
 import type { RoadGraphStatus } from '@/features/routing/routingClient';
@@ -12,7 +18,7 @@ import {
   getRestaurantCuisineLabels,
   getRestaurantDisplayName,
 } from '../data/restaurantRepository';
-import { CAMPUS_ZONE_LABELS, type Restaurant } from '../data/schema';
+import type { Restaurant } from '../data/schema';
 import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../domain/openingHours';
 import type { EmptySearchDiagnostic, RestaurantSearchState } from '../domain/searchEngine';
 
@@ -63,6 +69,8 @@ export function RestaurantList({
   onToggleFavorite,
   topSlot,
 }: RestaurantListProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
   const favoriteSet = favoriteIds.length > 0 ? new Set(favoriteIds) : null;
 
@@ -101,9 +109,65 @@ export function RestaurantList({
     }
   }, [selectedRestaurantId, isVisible]);
 
+  if (restaurants.length === 0 && topSlot) return <>{topSlot}</>;
   if (restaurants.length === 0) {
-    const title = emptyDiagnostic?.title ?? '目前沒有可顯示的餐廳資料';
-    const description = emptyDiagnostic?.description ?? '請確認資料來源或稍後再試。';
+    const getLocalizedEmptyCopy = () => {
+      if (locale !== 'en') {
+        return {
+          title: emptyDiagnostic?.title ?? '目前沒有可顯示的餐廳資料',
+          description: emptyDiagnostic?.description ?? '請確認資料來源或稍後再試。',
+          relaxActionLabel: emptyDiagnostic?.relaxActionLabel,
+        };
+      }
+      switch (emptyDiagnostic?.kind) {
+        case 'no_text_match':
+          return {
+            title: msg.list.emptyTitle,
+            description:
+              'No places matched your search keyword. Try a dish name or zone like Dachi or beef noodle.',
+            relaxActionLabel: msg.list.emptyRelaxQuery,
+          };
+        case 'opening_hours_unverified':
+          return {
+            title: 'No places currently confirmed open',
+            description: 'Turn off Open Now to see all matching spots and their opening hours.',
+            relaxActionLabel: msg.list.emptyRelaxOpenNow,
+          };
+        case 'price_data_insufficient':
+          return {
+            title: 'No places confirmed within this budget',
+            description: 'Try raising your budget limit or including stores with TBD prices.',
+            relaxActionLabel: msg.list.emptyRelaxBudget,
+          };
+        case 'feature_data_pending':
+          return {
+            title: 'No places confirmed with this trait yet',
+            description: 'Try clearing feature filters to view all spots.',
+            relaxActionLabel: msg.list.emptyRelaxFilters,
+          };
+        case 'favorites_empty':
+          return {
+            title: 'No matching saved places',
+            description:
+              'Save places with the heart icon or turn off Saved Only to view all spots.',
+            relaxActionLabel: msg.list.emptyRelaxFavorites,
+          };
+        case 'combined_filters_empty':
+          return {
+            title: msg.list.emptyTitle,
+            description: 'Try clearing some filters or resetting all conditions.',
+            relaxActionLabel: msg.list.emptyRelaxFilters,
+          };
+        default:
+          return {
+            title: 'No restaurant data available',
+            description: 'Please check back later.',
+            relaxActionLabel: undefined,
+          };
+      }
+    };
+
+    const { title, description, relaxActionLabel } = getLocalizedEmptyCopy();
     const showFilterActions =
       Boolean(emptyDiagnostic && emptyDiagnostic.kind !== 'dataset_empty') &&
       Boolean(onClearAllFilters || (emptyDiagnostic?.relaxPatch && onApplyRelaxPatch));
@@ -125,18 +189,16 @@ export function RestaurantList({
           </p>
           {showFilterActions && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {emptyDiagnostic?.relaxActionLabel &&
-                emptyDiagnostic.relaxPatch &&
-                onApplyRelaxPatch && (
-                  <button
-                    type="button"
-                    onClick={() => onApplyRelaxPatch(emptyDiagnostic.relaxPatch!)}
-                    data-testid="empty-relax-action-btn"
-                    className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-4 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95"
-                  >
-                    {emptyDiagnostic.relaxActionLabel}
-                  </button>
-                )}
+              {relaxActionLabel && emptyDiagnostic?.relaxPatch && onApplyRelaxPatch && (
+                <button
+                  type="button"
+                  onClick={() => onApplyRelaxPatch(emptyDiagnostic.relaxPatch!)}
+                  data-testid="empty-relax-action-btn"
+                  className="inline-flex h-9 cursor-pointer items-center rounded-full bg-brand px-4 text-xs font-semibold text-brand-fg shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95"
+                >
+                  {relaxActionLabel}
+                </button>
+              )}
               {onClearAllFilters && (
                 <button
                   type="button"
@@ -145,7 +207,7 @@ export function RestaurantList({
                   className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-subtle bg-canvas px-4 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>重設全部條件</span>
+                  <span>{msg.list.emptyClearAll}</span>
                 </button>
               )}
             </div>
@@ -163,7 +225,9 @@ export function RestaurantList({
           data-testid="data-warning-banner"
           className="rounded-[var(--radius-md)] border border-line bg-warning-bg px-3 py-2 text-xs text-warning"
         >
-          已略過 {warnings.length} 筆格式異常資料，其餘餐廳正常顯示。
+          {locale === 'en'
+            ? `Skipped ${warnings.length} malformed record(s); remaining places shown normally.`
+            : `已略過 ${warnings.length} 筆格式異常資料，其餘餐廳正常顯示。`}
         </div>
       )}
 
@@ -173,23 +237,23 @@ export function RestaurantList({
           data-calculating={isCalculating ? 'true' : 'false'}
           data-fallback={usedFallback ? 'true' : 'false'}
           data-graph-status={graphStatus ?? 'idle'}
-          className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[11px] text-ink-secondary"
+          className="contents"
         >
-          <span className="truncate">
-            出發：<strong className="font-semibold text-ink">{originLabel}</strong>
-          </span>
+          <span className="sr-only">{msg.list.originPrefix(originLabel)}</span>
           {(isCalculating || graphStatus === 'failed' || usedFallback) && (
             <span
               aria-live="polite"
-              className="inline-flex shrink-0 items-center gap-1.5 text-[10px]"
+              className="flex items-center gap-1.5 rounded-[var(--radius-md)] border border-line-subtle bg-subtle/60 px-2.5 py-1.5 text-[10px]"
             >
               {isCalculating ? (
                 <span className="font-medium text-brand">
-                  {graphStatus === 'loading' ? '路線載入中…' : '更新中…'}
+                  {graphStatus === 'loading'
+                    ? msg.list.updatingRoute
+                    : msg.quickPreview.updating + '…'}
                 </span>
               ) : (
                 <>
-                  <span className="font-medium text-warning">粗略估算</span>
+                  <span className="font-medium text-warning">{msg.routing.roughBadge}</span>
                   {graphStatus === 'failed' && onRetryRoadGraph && (
                     <button
                       type="button"
@@ -198,7 +262,7 @@ export function RestaurantList({
                       className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-line bg-elevated px-2 py-0.5 text-[10px] font-medium text-ink transition-colors hover:bg-subtle"
                     >
                       <RefreshCw className="h-2.5 w-2.5" />
-                      <span>重試</span>
+                      <span>{msg.list.retryRouteBtn}</span>
                     </button>
                   )}
                 </>
@@ -220,21 +284,24 @@ export function RestaurantList({
         {restaurants.map((restaurant) => {
           const isSelected = restaurant.id === selectedRestaurantId;
           const isFavorite = favoriteSet?.has(restaurant.id) ?? false;
-          const displayName = getRestaurantDisplayName(restaurant);
-          const zoneLabel = CAMPUS_ZONE_LABELS[restaurant.zone];
+          const displayName = getRestaurantDisplayName(restaurant, locale);
+          const zoneLabel = getLocalizedZoneShortLabel(restaurant.zone, locale);
           const mealRange = getEffectiveMealRange(restaurant);
-          const priceLabel = formatRestaurantPrice(restaurant);
-          const cuisineLabels = getRestaurantCuisineLabels(restaurant);
-          const openingEval = evaluateOpeningStatus(
-            {
-              operatingStatus: restaurant.operatingStatus,
-              openingHours: restaurant.openingHours,
-            },
-            now,
+          const priceLabel = formatRestaurantPrice(restaurant, undefined, locale);
+          const cuisineLabels = getRestaurantCuisineLabels(restaurant, locale);
+          const openingEval = localizeOpeningEvaluation(
+            evaluateOpeningStatus(
+              {
+                operatingStatus: restaurant.operatingStatus,
+                openingHours: restaurant.openingHours,
+              },
+              now,
+            ),
+            locale,
           );
           const showTravelRow = Boolean(estimatesById && originLabel);
           const estimate = isCalculating ? undefined : estimatesById?.[restaurant.id];
-          const travelSummary = showTravelRow ? formatCompactTravelSummary(estimate) : null;
+          const travelSummary = showTravelRow ? formatCompactTravelSummary(estimate, locale) : null;
 
           return (
             <article
@@ -283,7 +350,7 @@ export function RestaurantList({
                 <div className="flex min-w-0 items-center gap-1.5 text-[11.5px] leading-tight text-ink-secondary">
                   {restaurant.isMockData && (
                     <Badge variant="warning" className="shrink-0 px-1.5 py-0 text-[10px]">
-                      測試資料
+                      {msg.app.mockBadge}
                     </Badge>
                   )}
                   <Badge
@@ -294,7 +361,7 @@ export function RestaurantList({
                   </Badge>
                   {restaurant.servesLateNight && (
                     <Badge variant="brand" className="shrink-0 px-1.5 py-0 text-[10.5px]">
-                      宵夜
+                      {msg.list.lateNightBadge}
                     </Badge>
                   )}
                   <span className="shrink-0 font-medium text-ink-muted">{zoneLabel}</span>
@@ -304,7 +371,7 @@ export function RestaurantList({
                         ·
                       </span>
                       <span className="min-w-0 truncate text-ink-secondary">
-                        {cuisineLabels.slice(0, 2).join('、')}
+                        {cuisineLabels.slice(0, 2).join(locale === 'en' ? ', ' : '、')}
                       </span>
                     </>
                   )}
@@ -342,7 +409,11 @@ export function RestaurantList({
                   <button
                     type="button"
                     onClick={() => onToggleFavorite(restaurant.id)}
-                    aria-label={isFavorite ? `取消收藏 ${displayName}` : `收藏 ${displayName}`}
+                    aria-label={
+                      isFavorite
+                        ? msg.list.favoriteRemoveAria(displayName)
+                        : msg.list.favoriteAddAria(displayName)
+                    }
                     aria-pressed={isFavorite}
                     data-testid={`favorite-toggle-${restaurant.id}`}
                     className={cn(
@@ -363,7 +434,7 @@ export function RestaurantList({
                   data-testid={`restaurant-card-detail-${restaurant.id}`}
                   className="-mr-1 -mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium text-brand transition-colors hover:bg-brand-soft"
                 >
-                  <span>詳情</span>
+                  <span>{msg.list.detailShort}</span>
                   <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>

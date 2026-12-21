@@ -17,7 +17,15 @@ import {
 } from '../data/tagDictionary';
 import { evaluateOpeningStatus } from './openingHours';
 import {
+  CAMPUS_ZONE_EN_LABELS,
+  CUISINE_PARENT_EN_LABELS,
+  CUISINE_SUBCATEGORY_EN_LABELS,
+  getLocalizedCoreTagLabel,
+  getLocalizedRestaurantEnSearchTokens,
+} from '@/shared/i18n/restaurantLocale';
+import {
   compareRestaurantsByPublicPrice,
+  isPublicMenuItemPrice,
   getPublicMealRange,
   matchesPublicBudgetFilter,
 } from './pricePolicy';
@@ -73,6 +81,7 @@ export interface RestaurantSearchState {
   openNowOnly: boolean;
   favoritesOnly: boolean;
   maxBudget: BudgetLimitOption;
+  strictBudget?: boolean;
   /** Canonical `"category:tagId"` keys from the 10 `CORE_NON_CUISINE_TAGS`. */
   selectedCoreTags: string[];
   sortBy: RestaurantSortOption;
@@ -86,6 +95,7 @@ export function createDefaultSearchState(): RestaurantSearchState {
     openNowOnly: false,
     favoritesOnly: false,
     maxBudget: null,
+    strictBudget: false,
     selectedCoreTags: [],
     sortBy: 'default',
   };
@@ -99,7 +109,10 @@ export function cloneSearchState(state: RestaurantSearchState): RestaurantSearch
     openNowOnly: state.openNowOnly,
     favoritesOnly: Boolean(state.favoritesOnly),
     maxBudget: normalizeBudgetLimit(state.maxBudget),
-    selectedCoreTags: [...state.selectedCoreTags],
+    strictBudget: Boolean(state.strictBudget),
+    selectedCoreTags: state.selectedCoreTags.filter((key) =>
+      CORE_NON_CUISINE_TAGS.some((t) => t.category + ':' + t.tagId === key),
+    ),
     sortBy: state.sortBy,
   };
 }
@@ -151,46 +164,13 @@ function normalizeCompactSearchText(raw: string): string {
   return normalizeSearchText(raw).replace(/\s+/g, '');
 }
 
-const VACATION_FRESHNESS_MAX_DAYS = 180;
-
-function isDateWithinDays(isoDate: string | null | undefined, now: Date, maxDays: number): boolean {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
-  const parsed = Date.parse(`${isoDate}T00:00:00+08:00`);
-  if (Number.isNaN(parsed)) return false;
-  const diffDays = (now.getTime() - parsed) / (1000 * 60 * 60 * 24);
-  return diffDays >= -7 && diffDays <= maxDays;
-}
-
-/**
- * Evaluates whether a restaurant has credible, confirmed evidence for one of the 10 core non-cuisine tags.
- * - Unknown / unverified / AI suggestions NEVER evaluate to true.
- * - `feature:open_during_vacations` requires non-expired verification metadata when `lastVerifiedAt` is tracked.
- */
 export function hasConfirmedCoreFeature(
   restaurant: Restaurant,
   tagKey: string,
-  now: Date = new Date(),
+  _now: Date = new Date(),
 ): boolean {
   const [cat, tagId] = tagKey.split(':');
   if (!cat || !tagId) return false;
-
-  if (tagKey === 'feature:open_during_vacations') {
-    if (!restaurant.tags?.features?.includes('open_during_vacations')) return false;
-    const meta = restaurant.tags.tagMeta?.['feature:open_during_vacations'];
-    // Require non-expired verification date if present; reject unverified or stale vacation assumptions
-    if (meta) {
-      if (meta.verificationStatus === 'unverified' || meta.verificationStatus === 'conflict') {
-        return false;
-      }
-      if (
-        meta.lastVerifiedAt &&
-        !isDateWithinDays(meta.lastVerifiedAt, now, VACATION_FRESHNESS_MAX_DAYS)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  }
 
   if (tagKey === 'occasion:group_dining') {
     if (restaurant.tags?.occasions.includes('group_dining')) return true;
@@ -235,7 +215,20 @@ export function getRestaurantSearchableTokens(
   restaurant: Restaurant,
   now: Date = new Date(),
 ): string[] {
-  const tokens: string[] = [...getRestaurantSearchableNames(restaurant)];
+  const tokens: string[] = [
+    ...getRestaurantSearchableNames(restaurant),
+    ...getLocalizedRestaurantEnSearchTokens(restaurant.id),
+    CAMPUS_ZONE_EN_LABELS[restaurant.zone],
+  ];
+  if (restaurant.address) tokens.push(restaurant.address);
+  for (const item of restaurant.menu?.items ?? []) {
+    if (
+      (item.verificationStatus === 'web_verified' ||
+        item.verificationStatus === 'field_verified') &&
+      isPublicMenuItemPrice(item)
+    )
+      tokens.push(item.name);
+  }
 
   const restCuisines = new Set<string>(
     restaurant.tags && restaurant.tags.cuisines.length > 0
@@ -244,23 +237,23 @@ export function getRestaurantSearchableTokens(
   );
   const restSubcats = new Set<string>(restaurant.tags?.cuisineSubcategories ?? []);
 
-  // Confirmed cuisine parents & synonyms
+  // Confirmed cuisine parents & synonyms (bilingual)
   for (const parent of OFFICIAL_CUISINE_PARENTS) {
     const hasParent =
       parent.existingOfficialIds.some((id) => restCuisines.has(id)) ||
       parent.childIds.some((childId) => restSubcats.has(childId));
     if (hasParent) {
-      tokens.push(parent.label, ...parent.synonyms);
+      tokens.push(parent.label, CUISINE_PARENT_EN_LABELS[parent.id], ...parent.synonyms);
     }
   }
 
-  // Confirmed PO-approved cuisine subcategories & synonyms
+  // Confirmed PO-approved cuisine subcategories & synonyms (bilingual)
   for (const sub of OFFICIAL_CUISINE_SUBCATEGORIES) {
     const hasSub =
       restSubcats.has(sub.id) ||
       (sub.existingOfficialId !== null && restCuisines.has(sub.existingOfficialId));
     if (hasSub) {
-      tokens.push(sub.label, ...sub.synonyms);
+      tokens.push(sub.label, CUISINE_SUBCATEGORY_EN_LABELS[sub.id], ...sub.synonyms);
     }
   }
 
@@ -268,7 +261,11 @@ export function getRestaurantSearchableTokens(
   for (const tag of CORE_NON_CUISINE_TAGS) {
     const key = `${tag.category}:${tag.tagId}`;
     if (hasConfirmedCoreFeature(restaurant, key, now)) {
-      tokens.push(tag.label, ...tag.synonyms);
+      tokens.push(
+        tag.label,
+        getLocalizedCoreTagLabel(tag.category, tag.tagId, tag.label, 'en'),
+        ...tag.synonyms,
+      );
     }
   }
 
@@ -347,16 +344,17 @@ export function matchesRestaurantCuisineSelection(
 }
 
 /**
- * Evaluates budget limit using PO-confirmed upper-bound rule (`typicalMealRange.max <= maxBudget`).
+ * 預設依區間下限，嚴格模式依上限。
  * `maxBudget === null` ("不限預算") matches ALL restaurants, including unknown-price stores.
  */
 export function matchesRestaurantBudget(
   restaurant: Pick<Restaurant, 'pricing' | 'typicalMealPrice'>,
   maxBudget: BudgetLimitOption,
+  strict = false,
 ): boolean {
   const normalized = normalizeBudgetLimit(maxBudget);
   if (normalized === null) return true;
-  return matchesPublicBudgetFilter(restaurant, { max: normalized });
+  return matchesPublicBudgetFilter(restaurant, { max: normalized, strict });
 }
 
 export function compareRestaurantsByDistance(
@@ -471,7 +469,7 @@ export function filterAndSortRestaurants(
       if (!favoriteSet || !favoriteSet.has(restaurant.id)) return false;
     }
 
-    if (!matchesRestaurantBudget(restaurant, state.maxBudget)) {
+    if (!matchesRestaurantBudget(restaurant, state.maxBudget, state.strictBudget)) {
       return false;
     }
 
@@ -717,6 +715,8 @@ export function classifyEmptySearchReason(
   // 5. Combined conditions yielded 0 matches
   return {
     kind: 'combined_filters_empty',
+    relaxActionLabel: '清除全部篩選',
+    relaxPatch: createDefaultSearchState(),
     title: '目前條件組合下沒有完全符合的餐廳',
     description:
       '您同時套用了多項篩選條件，或部分符合條件的店家尚有待實地確認的資訊，建議放寬部分條件再試試。',

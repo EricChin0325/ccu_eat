@@ -488,7 +488,7 @@ export function buildFieldworkWorkbook(
     ],
     [
       'Level 2：學生實用資訊',
-      '一般一餐店內消費區間、營業及供餐時間、菜單照片、核心學生需求特色（免費加飯續麵續湯免費飲料蔬食）、多人聚餐與寒暑假營業資訊。',
+      '一般單人消費區間、營業及供餐時間、菜單照片、核心學生需求特色（免費加飯續麵續湯免費飲料蔬食）、多人聚餐。',
       '【優先人工實地調查目標】',
     ],
     [
@@ -508,9 +508,9 @@ export function buildFieldworkWorkbook(
       '嚴禁填寫 Uber Eats / Foodpanda 外送價！',
     ],
     [
-      '步驟 3：勾選料理分類與 10 項核心特色',
-      '在「02_餐廳特色」核對料理大類與（選填）15 個已核准細分類，並依實際觀察填寫 10 項核心特色（6 學生需求＋2 用餐時段＋2 特殊需求）。未知留空，切勿預設「無」。',
-      '非正餐／宵夜須確認實際供餐；寒暑假須記年度期別',
+      '步驟 3：勾選料理分類與 9 項核心特色',
+      '在「02_餐廳特色」核對料理大類與（選填）15 個已核准細分類，並依實際觀察填寫 9 項核心特色（6 學生需求＋2 用餐時段＋1 特殊需求）。未知留空，切勿預設「無」。',
+      '非正餐／宵夜須確認實際供餐',
     ],
     [
       '步驟 4：拍照登記菜單（免抄整張）',
@@ -529,8 +529,8 @@ export function buildFieldworkWorkbook(
       '防止誤刪既有人工查證與歷史標籤',
     ],
     [
-      '寒暑假營業與供餐時段原則',
-      '標註「寒暑假營業 = 有」時請於「寒暑假營業查證期別與依據」註明年度與寒／暑假期間（例：2026暑假｜粉專公告）；「非正餐時段／宵夜」須確認確實供餐，不可僅因店門開著就假設供餐。',
+      '供餐時段原則',
+      '「非正餐時段／宵夜」須確認確實供餐，不可僅因店門開著就假設供餐。',
       '避免過期假設誤導學生',
     ],
     [
@@ -811,7 +811,7 @@ export function buildFieldworkWorkbook(
   });
 
   // =========================================================================
-  // Sheet 2: 02_餐廳特色 (Streamlined Cuisine Multi-Value + 10 Core Feature Matrix)
+  // Sheet 2: 02_餐廳特色 (Streamlined Cuisine Multi-Value + 9 Core Feature Matrix)
   // =========================================================================
   const s2Cols: FieldworkColumnDef[] = [
     {
@@ -875,7 +875,7 @@ export function buildFieldworkWorkbook(
       help: '【中文下拉】未確認（僅AI建議） / 公開網路資料查證（待實地確認） / 已人工確認 / 待實地確認 / 有爭議待審',
       headerBg: FILL_HEADER_CUISINE,
     },
-    // --- B / C / D. 10 Core Public Non-Cuisine Feature Tags ---
+    // --- B / C / D. 9 Core Public Non-Cuisine Feature Tags ---
     ...CORE_NON_CUISINE_TAGS.map((tag): FieldworkColumnDef => {
       const headerBg =
         tag.publicFacet === 'student_need'
@@ -891,13 +891,6 @@ export function buildFieldworkWorkbook(
         headerBg,
       };
     }),
-    {
-      header: '寒暑假營業查證期別與依據',
-      key: 'vacationBasis',
-      width: 28,
-      help: '【標註寒暑假營業時必填】註明查證年度、寒／暑假期間與來源（例：2026暑假｜粉專公告）',
-      headerBg: FILL_HEADER_SPECIAL,
-    },
     {
       header: '標籤備註',
       key: 'tagNote',
@@ -940,7 +933,6 @@ export function buildFieldworkWorkbook(
       confirmedCuisineParents: formatOfficialCuisinesZh(officialCuisines),
       confirmedCuisineChildren: formatOfficialSubcategoriesZh(officialSubcategories),
       cuisineConfirmStatus: computeProductionCuisineConfirmStatus(r, suggestion),
-      vacationBasis: r.tags?.tagMeta?.['feature:open_during_vacations']?.note ?? '',
       tagNote: '',
       stableId: r.id,
       recordType: 'production',
@@ -977,7 +969,6 @@ export function buildFieldworkWorkbook(
       confirmedCuisineParents: c.fieldworkDraftTags?.cuisines?.join('、') ?? '',
       confirmedCuisineChildren: c.fieldworkDraftTags?.subcategories?.join('、') ?? '',
       cuisineConfirmStatus: hasAiParents ? '未確認（僅AI建議）' : '待實地確認',
-      vacationBasis: c.fieldworkDraftTags?.vacationNote ?? '',
       tagNote: c.fieldworkDraftTags?.note ?? '',
       stableId: cid,
       recordType: 'candidate',
@@ -1004,7 +995,6 @@ export function buildFieldworkWorkbook(
       'aiCuisineChildren',
       'confirmedCuisineParents',
       'confirmedCuisineChildren',
-      'vacationBasis',
       'tagNote',
     ],
     dropdowns: matrixDropdowns,
@@ -1015,7 +1005,7 @@ export function buildFieldworkWorkbook(
     extraRows: 50,
   });
 
-  // Conditional formatting on the 10 core feature columns (Cols 9..18)
+  // Conditional formatting on the 9 core feature columns (Cols 9..18)
   const firstFeatureCol = 9;
   const lastFeatureCol = firstFeatureCol + CORE_NON_CUISINE_TAGS.length - 1;
   const firstFeatLetter = s2.getColumn(firstFeatureCol).letter;
@@ -1179,7 +1169,8 @@ export function buildFieldworkWorkbook(
     const usageCount = input.restaurants.filter((r) =>
       restaurantHasOfficialTag(r, tag.category, tag.tagId),
     ).length;
-    const isNewlyApproved = tag.lifecycleStatus === 'active_approved_unassigned';
+    const isNewlyApproved =
+      usageCount === 0 && tag.lifecycleStatus === 'active_approved_unassigned';
     s3.addRow({
       label:
         tag.category === 'occasion' && tag.tagId === 'group_dining' ? '適合多人聚餐' : tag.label,
@@ -1510,8 +1501,8 @@ export function buildFieldworkWorkbook(
               : p.licenseStatus === 'cc_licensed'
                 ? '創用CC授權（可用）'
                 : '待確認授權（暫不可公開）',
-        needsAiOcr: p.type === 'menu' ? '是' : '否',
-        ocrReviewStatus: p.type === 'menu' ? '待辨識' : '不需辨識',
+        needsAiOcr: '否',
+        ocrReviewStatus: '不需辨識',
         dishName: '',
         dishPrice: '',
         dishOptions: '',
@@ -1637,7 +1628,7 @@ export function buildFieldworkWorkbook(
       header: '核心特色調查狀態',
       key: 'tagStatus',
       width: 15,
-      help: '【中文下拉】僅針對 02 表之料理分類＋10 項核心特色（不須填滿 Level 3）',
+      help: '【中文下拉】僅針對 02 表之料理分類＋9 項核心特色（不須填滿 Level 3）',
     },
     {
       header: '資料審核狀態',

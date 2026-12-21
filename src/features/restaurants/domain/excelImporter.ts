@@ -354,6 +354,21 @@ export function planExcelWorkbookImport(input: {
         const act = parseExcelCellAction(row.cells[colKey]);
         if (act.kind === 'blank') return; // Blank cell = NO-OP!
         const prev = getCurrent() ?? null;
+        if (
+          existing.coordinateSource === 'verified_place' &&
+          ['googlePlaceId', 'googleMapsUrl', 'googleMapsVerificationStatus'].includes(colKey) &&
+          (act.kind === 'clear' ? null : act.value) !== prev
+        ) {
+          warnings.push({
+            severity: 'warning',
+            code: 'PROTECTED_FIELD_SKIP',
+            sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
+            row: rNum,
+            target: existing.id + '.' + fieldPath,
+            message: '已確認的商家地標須與座標一起校正，略過工作簿變更。',
+          });
+          return;
+        }
         if (act.kind === 'clear') {
           if (prev === null) return;
           if (isProtectedOverwrite(existing, incomingVerStatus, fieldPath)) {
@@ -582,19 +597,29 @@ export function planExcelWorkbookImport(input: {
           Math.abs(nextLng - existing.coordinates.lng) > 1e-7 ||
           Math.abs(nextLat - existing.coordinates.lat) > 1e-7
         ) {
-          const prev = { ...existing.coordinates };
-          existing.coordinates = { lng: nextLng, lat: nextLat };
-          recordDiff(
-            EXCEL_SHEET_NAMES.RESTAURANTS,
-            existing.id,
-            'coordinates',
-            prev,
-            existing.coordinates,
-            'update',
-          );
+          if (existing.coordinateSource === 'verified_place') {
+            warnings.push({
+              severity: 'warning',
+              code: 'PROTECTED_FIELD_SKIP',
+              sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
+              row: rNum,
+              target: existing.id + '.coordinates',
+              message: '已確認的商家座標獨立維護，略過工作簿變更。',
+            });
+          } else {
+            const prev = { ...existing.coordinates };
+            existing.coordinates = { lng: nextLng, lat: nextLat };
+            recordDiff(
+              EXCEL_SHEET_NAMES.RESTAURANTS,
+              existing.id,
+              'coordinates',
+              prev,
+              existing.coordinates,
+              'update',
+            );
+          }
         }
       }
-
       // Contact fields
       const urlValidator = (val: string) =>
         /^https?:\/\/\S+$/i.test(val) ? null : `網址格式無效（必須為 http(s)://）：${val}`;
@@ -704,7 +729,7 @@ export function planExcelWorkbookImport(input: {
             sheet: EXCEL_SHEET_NAMES.RESTAURANTS,
             row: rNum,
             target: `${existing.id}.priceSource`,
-            message: `priceSource「${rawSrc}」不符店內實價政策（僅允許 field_menu_photo / merchant_provided / official_store_menu / official_pickup_verified / recent_public_in_store_ref / in_store_verified，嚴禁外送價或過期估算）`,
+            message: `priceSource「${rawSrc}」不符店內實價政策（僅允許 field_menu_photo / merchant_provided / official_store_menu / official_pickup_verified / recent_public_in_store_ref / team_reviewed / in_store_verified，嚴禁外送價或過期估算）`,
           });
         } else if (
           (pMinAct.kind === 'value' || pMaxAct.kind === 'value') &&
@@ -811,6 +836,7 @@ export function planExcelWorkbookImport(input: {
               });
             } else {
               existing.pricing = {
+                ...existing.pricing,
                 currency: 'TWD',
                 minItemPrice: existing.pricing?.minItemPrice ?? null,
                 priceNote: existing.pricing?.priceNote ?? null,
@@ -2561,8 +2587,9 @@ export function planExcelWorkbookImport(input: {
         : null;
       if (JSON.stringify(existingNorm) !== JSON.stringify(nextFp)) {
         if (
-          existingFp?.verificationStatus === 'field_verified' &&
-          VERIFICATION_RANK[parsedVer.data] < VERIFICATION_RANK.field_verified
+          (target.coordinateSource === 'verified_place' && targetField === 'coordinates') ||
+          (existingFp?.verificationStatus === 'field_verified' &&
+            VERIFICATION_RANK[parsedVer.data] < VERIFICATION_RANK.field_verified)
         ) {
           warnings.push({
             severity: 'warning',
@@ -2570,7 +2597,7 @@ export function planExcelWorkbookImport(input: {
             sheet: EXCEL_SHEET_NAMES.SOURCES,
             row: rNum,
             target: `${rId}.fieldSources.${targetField}`,
-            message: `欄位 ${targetField} 已受 field_verified 保護，略過低可信度覆寫`,
+            message: `欄位 ${targetField} 已受查證保護，略過覆寫`,
           });
         } else {
           if (!target.provenance.fieldSources) target.provenance.fieldSources = {};

@@ -7,6 +7,7 @@ import { CORE_NON_CUISINE_TAGS } from '@/features/restaurants/data/tagDictionary
 import { normalizeBudgetLimit } from '@/features/restaurants/domain/searchEngine';
 import {
   MAX_TRAVEL_MINUTES_OPTIONS,
+  type LanguagePreference,
   type PreferredMaxTravelMinutes,
   type ThemeOverride,
   type UserPreferencesV1,
@@ -41,6 +42,7 @@ const RawPreferencesV1Schema = z.object({
   preferredCuisines: z.array(z.string()).optional(),
   preferredCoreTags: z.array(z.string()).optional(),
   themeOverride: z.enum(['system', 'light', 'dark']).optional(),
+  languageOverride: z.enum(['system', 'zh-TW', 'en']).optional(),
 });
 
 export function createDefaultUserPreferences(): UserPreferencesV1 {
@@ -56,6 +58,7 @@ export function createDefaultUserPreferences(): UserPreferencesV1 {
     preferredCuisines: [],
     preferredCoreTags: [],
     themeOverride: 'system',
+    languageOverride: 'system',
   };
 }
 
@@ -92,13 +95,17 @@ export function sanitizeUserPreferences(input: unknown): UserPreferencesV1 {
       : null;
 
   const themeOverride: ThemeOverride = data.themeOverride ?? 'system';
+  const languageOverride: LanguagePreference = data.languageOverride ?? 'system';
 
   return {
     version: 1,
     updatedAt: data.updatedAt ?? null,
     favorites,
     preferredTravelMode: data.preferredTravelMode ?? null,
-    preferredScooterParkingId: data.preferredScooterParkingId ?? null,
+    preferredScooterParkingId:
+      data.preferredScooterParkingId === 'auto_nearest_reference'
+        ? null
+        : (data.preferredScooterParkingId ?? null),
     // Deprecated in Task 005.2: legacy saved landmark IDs are ignored so fallback without GPS remains CCU Gate
     preferredDefaultLandmarkId: null,
     preferredMaxBudget: normalizeBudgetLimit(data.preferredMaxBudget),
@@ -106,6 +113,7 @@ export function sanitizeUserPreferences(input: unknown): UserPreferencesV1 {
     preferredCuisines,
     preferredCoreTags,
     themeOverride,
+    languageOverride,
   };
 }
 
@@ -119,7 +127,8 @@ export function isDefaultUserPreferences(prefs: UserPreferencesV1): boolean {
     prefs.preferredMaxTravelMinutes === null &&
     prefs.preferredCuisines.length === 0 &&
     prefs.preferredCoreTags.length === 0 &&
-    prefs.themeOverride === 'system'
+    prefs.themeOverride === 'system' &&
+    prefs.languageOverride === 'system'
   );
 }
 
@@ -132,7 +141,8 @@ export function hasAnySavedPreferenceSettings(prefs: UserPreferencesV1): boolean
     prefs.preferredMaxTravelMinutes !== null ||
     prefs.preferredCuisines.length > 0 ||
     prefs.preferredCoreTags.length > 0 ||
-    prefs.themeOverride !== 'system'
+    prefs.themeOverride !== 'system' ||
+    prefs.languageOverride !== 'system'
   );
 }
 

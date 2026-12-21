@@ -205,6 +205,7 @@ export const PUBLIC_PRICE_SOURCE_TYPES = [
   'official_store_menu',
   'official_pickup_verified',
   'recent_public_in_store_ref',
+  'team_reviewed',
   'in_store_verified',
 ] as const;
 
@@ -230,6 +231,7 @@ export const PRICE_SOURCE_LABELS: Record<PriceSourceType, string> = {
   official_store_menu: '官方門市菜單',
   official_pickup_verified: '官方自取同價菜單',
   recent_public_in_store_ref: '近期公開店內參考',
+  team_reviewed: '團隊整理參考價',
   in_store_verified: '已查證店內實價',
   delivery_reference: '外送平台參考（不可公開）',
   online_unverified: '未核對線上點餐（不可公開）',
@@ -257,6 +259,7 @@ export const TypicalMealRangeSchema = z
   });
 
 export const RestaurantPricingSchema = z.object({
+  consumptionType: z.enum(['meal', 'drink', 'dessert']).optional(),
   currency: z.literal('TWD').default('TWD'),
   minItemPrice: z.number().int().positive().nullable().optional(),
   typicalMealRange: TypicalMealRangeSchema.nullable().optional(),
@@ -321,6 +324,8 @@ export const MenuItemSchema = z.object({
 export type MenuItem = z.infer<typeof MenuItemSchema>;
 
 export const RestaurantMenuSchema = z.object({
+  // Ordered display choices, independent of field-verified endorsement flags.
+  editorialItemIds: z.array(z.string().min(1)).min(1).max(5).optional(),
   items: z.array(MenuItemSchema).default([]),
   menuPhotos: z.array(RestaurantPhotoSchema).default([]),
   lastVerifiedAt: IsoDateSchema.nullable().optional(),
@@ -479,6 +484,8 @@ export const RestaurantSchema = z.object({
   zoneAssignment: ZoneAssignmentSchema.nullable().optional(),
   address: z.string().min(1).nullable().optional(),
   coordinates: CoordinatesSchema,
+  // Storefront pins are maintained independently of addresses and bulk workbooks.
+  coordinateSource: z.literal('verified_place').optional(),
   contact: RestaurantContactSchema.optional().default({}),
   cuisineTypes: z.array(z.string().min(1)).default([]),
   featureTags: z.array(z.string().min(1)).default([]),

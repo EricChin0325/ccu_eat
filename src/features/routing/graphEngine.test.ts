@@ -44,7 +44,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
   const dormOrigin = landmarks.find((l) => l.id === 'landmark-ccu-undergrad-dorm')!.coordinates;
   const minxiongOrigin = landmarks.find((l) => l.id === 'landmark-minxiong-station')!.coordinates;
 
-  it('reaches all 15 formal restaurants via walking from gate, library, dorms, and Minxiong Station with roadDistance >= straightLine', () => {
+  it('reaches all 35 formal restaurants via walking from gate, library, dorms, and Minxiong Station with roadDistance >= straightLine', () => {
     for (const [label, origin] of [
       ['gate', gateOrigin],
       ['library', libraryOrigin],
@@ -71,7 +71,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
     }
   });
 
-  it('enforces e-bike dismount speed on campus pedestrian/brick paths and reaches all 15 formal restaurants', () => {
+  it('enforces e-bike dismount speed on campus pedestrian/brick paths and reaches all 35 formal restaurants', () => {
     const libraryWalk = computeTravelEstimatesWithGraph(
       graph,
       libraryOrigin,
@@ -113,7 +113,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
       targets,
     );
     for (const t of targets) {
-      if (t.id === 'ccu-campus-louisa') {
+      if (t.id === 'ccu-campus-louisa' || t.id === 'ccu-on_campus-lake') {
         // 3. Outside -> Inside campus: multimodal_parking (ride to perimeter lot + walk inside)
         expect(gateScooter[t.id]!.status).toBe('multimodal_parking');
         expect(gateScooter[t.id]!.legs?.walkMeters).toBeGreaterThan(50);
@@ -125,7 +125,7 @@ describe('Task 004 — CCU Road Network Engine, Legality & Multi-Modal Estimates
       }
     }
 
-    // 2. Inside -> Outside & 4. Inside -> Inside (Library -> all 15)
+    // 2. Inside -> Outside & 4. Inside -> Inside (Library -> all 35)
     const libScooterAuto = computeTravelEstimatesWithGraph(
       graph,
       libraryOrigin,
@@ -1093,10 +1093,27 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
     expect(summary.isEstimatedOrFallback).toBe(true);
   });
 
-  it('6.2 verifies full 315-combination matrix (7 landmarks × 3 modes × 15 formal restaurants) with zero sub-straight-line anomalies', () => {
+  it('Simple Fit 步行接駁保留實際店面，避免繞至車道', () => {
+    const { graph } = loadRealCompiledGraph();
+    const gate = landmarks.find((l) => l.id === 'landmark-ccu-gate')!;
+    const shop = restaurants.find((r) => r.slug === 'simple-fit-ccu')!;
+    const original = { ...shop.coordinates };
+    const route = computeTravelEstimatesWithGraph(
+      graph,
+      gate.coordinates,
+      'walking',
+      'auto_nearest_reference',
+      [shop],
+    )[shop.id]!;
+    expect(route.distanceMeters).toBeGreaterThanOrEqual(route.straightLineMeters);
+    expect(route.distanceMeters).toBeLessThan(250);
+    expect(shop.coordinates).toEqual(original);
+  });
+
+  it('6.2 verifies full 1218-combination matrix (7 landmarks × 3 modes × 58 formal restaurants) with zero sub-straight-line anomalies', () => {
     const realData = loadRealCompiledGraph();
     expect(landmarks).toHaveLength(7);
-    expect(restaurants).toHaveLength(15);
+    expect(restaurants).toHaveLength(58);
 
     const targetList = restaurants.map((r) => ({ id: r.id, coordinates: r.coordinates }));
     let verifiedPairs = 0;
@@ -1123,7 +1140,7 @@ describe('Task 004 Audit Revision — Turn Restrictions, Legal Snapping, Parking
         }
       }
     }
-    expect(verifiedPairs).toBe(315);
+    expect(verifiedPairs).toBe(1218);
   });
 
   describe('Task 004 Rev 4 — Gate Scooter Parking Semantics & E-bike Walk-to-Vehicle Origin Reliability', () => {

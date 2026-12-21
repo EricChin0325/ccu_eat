@@ -105,13 +105,13 @@ export const DYNAMIC_SYSTEM_ATTRIBUTES: readonly DynamicAttributeEntry[] = [
 ];
 
 /**
- * Complete governance audit log of all 38 Task 002.3 tag proposals after PO review (2026-12-02):
- * - 6 approved -> added to official `FEATURE_TAG_DICTIONARY` (definitions approved; NOT auto-applied to any store)
+ * Remaining 37 Task 002.3 tag proposals after PO review (2026-12-02):
+ * - 5 approved -> added to official `FEATURE_TAG_DICTIONARY` (definitions approved; NOT auto-applied to any store)
  * - 16 rejected -> archived decision record, removed from daily manual survey burden
  * - 11 reused_existing -> reuse existing official tags & IDs without duplication
  * - 2 deferred_coarse_veg -> temporarily keep coarse `flavor:vegetarian_friendly` without splitting vegan/ovo-lacto
  * - 3 structured_field_transport -> reuse existing structured `transport.*` fields without duplicating static tags
- * Total = 6 + 16 + 11 + 2 + 3 = 38.
+ * Total = 5 + 16 + 11 + 2 + 3 = 37. Vacation opening was retired in 006-I.
  */
 export const STUDENT_TAG_PROPOSALS: readonly TagProposalEntry[] = [
   // --- 6 PO-Approved Proposals (now official `feature:*` tags) ---
@@ -185,21 +185,6 @@ export const STUDENT_TAG_PROPOSALS: readonly TagProposalEntry[] = [
     mappedTarget: 'feature:free_drink',
     decisionDate: '2026-12-02',
     decisionNote: 'PO 核准新增為正式標籤（B. 學生需求）；尚未自動套用至任何餐廳。',
-  },
-  {
-    proposalId: 'prop-occ-vacation-open',
-    label: '寒暑假營業',
-    legacyGroup: '用餐情境',
-    definition: '寒假或暑假期間仍維持固定營業（非整段寒暑假店休）',
-    assignmentCriteria: '須記錄查證年度、寒／暑假期間與查證依據，不得永久假設照常營業',
-    synonyms: ['寒暑假有開', '暑期營業', '寒假營業'],
-    applicableScenarios: '暑修、研究生寒暑假留校覓食',
-    isDynamicAttribute: false,
-    reviewStatus: 'approved',
-    mappedTarget: 'feature:open_during_vacations',
-    decisionDate: '2026-12-02',
-    decisionNote:
-      'PO 核准新增為正式標籤（D. 特殊需求）；須保存年度／期間與依據，尚未套用至任何餐廳。',
   },
 
   // --- 16 PO-Rejected Proposals (Archived decision record; excluded from daily survey) ---
@@ -540,7 +525,7 @@ export const STUDENT_TAG_PROPOSALS: readonly TagProposalEntry[] = [
     reviewStatus: 'reused_existing',
     mappedTarget: 'occasion:group_dining',
     decisionDate: '2026-12-02',
-    decisionNote: '沿用既有正式 ID occasion:group_dining，列入新版 10 個核心公開非料理標籤。',
+    decisionNote: '沿用既有正式 ID occasion:group_dining，列入新版 9 個核心公開非料理標籤。',
   },
   {
     proposalId: 'prop-occ-quick-between-classes',

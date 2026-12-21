@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Check, Crosshair, Loader2, MapPin, MousePointerClick, Navigation } from 'lucide-react';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import { getLocalizedLandmarkName, getLocalizedOriginLabel } from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import type { Landmark } from '@/features/restaurants/data/schema';
 import type { GpsLocationStatus, OriginState } from '@/features/routing/types';
@@ -19,14 +22,6 @@ interface OriginControlButtonProps {
   onStartMapPick: () => void;
 }
 
-/**
- * Bottom-right Locate & Origin Switcher Control.
- * - Never auto-requests GPS on page load.
- * - Offers explicit GPS trigger, verified campus landmarks, and manual map-click origin picking.
- * - Positioned dynamically above bottom inset / attribution on mobile, and below zoom +/- controls on desktop.
- * - Popover anchors cleanly beside the trigger with viewport-bounded scrolling so GPS & map-pick remain
- *   immediately visible and all landmarks stay reachable even on 375×667 (iPhone SE) split view.
- */
 const HIDDEN_MANUAL_ORIGIN_LANDMARK_IDS = new Set(['landmark-ccu-campus', 'landmark-ccu-library']);
 
 export function OriginControlButton({
@@ -43,6 +38,8 @@ export function OriginControlButton({
   onSelectLandmark,
   onStartMapPick,
 }: OriginControlButtonProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -74,6 +71,14 @@ export function OriginControlButton({
   );
   const isGpsActive = origin.kind === 'gps';
   const isLocating = gpsStatus === 'locating';
+  const localizedOriginLabel = getLocalizedOriginLabel(
+    {
+      kind: origin.kind,
+      id: origin.kind === 'landmark' ? origin.landmarkId : undefined,
+      label: origin.label,
+    },
+    locale,
+  );
 
   return (
     <div
@@ -100,7 +105,7 @@ export function OriginControlButton({
       {isOpen && (
         <div
           role="dialog"
-          aria-label="設定出發位置"
+          aria-label={msg.map.originMenuTitle}
           data-testid="origin-popover-menu"
           onWheel={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
@@ -112,7 +117,9 @@ export function OriginControlButton({
           className="glass-popover popover-enter absolute w-[276px] max-w-[calc(100vw-68px)] touch-pan-y overflow-y-auto overscroll-contain rounded-[18px] border border-line p-2 shadow-[var(--shadow-lg)]"
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
-            <span className="text-[11px] font-semibold text-ink-muted">出發位置</span>
+            <span className="text-[11px] font-semibold text-ink-muted">
+              {locale === 'en' ? 'Starting Point' : '出發位置'}
+            </span>
             <span
               data-testid="origin-current-badge"
               className={cn(
@@ -124,17 +131,27 @@ export function OriginControlButton({
                     : 'bg-subtle text-ink-secondary',
               )}
             >
-              {isGpsActive ? 'GPS' : origin.kind === 'manual_map' ? '自訂' : '地標'}
+              {isGpsActive
+                ? 'GPS'
+                : origin.kind === 'manual_map'
+                  ? locale === 'en'
+                    ? 'Custom'
+                    : '自訂'
+                  : locale === 'en'
+                    ? 'Landmark'
+                    : '地標'}
             </span>
           </div>
 
           <div className="mb-1.5 rounded-[12px] bg-subtle/85 px-2.5 py-1.5 text-xs">
-            <p className="text-[10px] text-ink-muted">目前出發點</p>
+            <p className="text-[10px] text-ink-muted">
+              {locale === 'en' ? 'Current Origin' : '目前出發點'}
+            </p>
             <p
               className="mt-0.5 truncate font-semibold text-ink"
               data-testid="origin-current-label"
             >
-              {origin.label}
+              {localizedOriginLabel}
             </p>
           </div>
 
@@ -149,7 +166,7 @@ export function OriginControlButton({
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-[12px] bg-brand-soft px-2.5 py-2 text-left text-xs font-semibold text-brand transition-colors hover:bg-brand/15"
           >
             <Crosshair className="h-4 w-4 shrink-0" />
-            <span>使用目前位置</span>
+            <span>{locale === 'en' ? msg.map.useGps : '使用目前位置'}</span>
           </button>
 
           {/* 2. Manual Pick on Map */}
@@ -168,12 +185,14 @@ export function OriginControlButton({
             )}
           >
             <MousePointerClick className="h-4 w-4 shrink-0 text-ink-secondary" />
-            <span>在地圖上點選</span>
+            <span>{locale === 'en' ? msg.map.pickOnMap : '在地圖上點選'}</span>
           </button>
 
           {/* 3. Verified Campus Common Landmarks */}
           <div className="mt-2 border-t border-line-subtle pt-1.5">
-            <div className="px-1.5 pb-1 text-[10.5px] font-semibold text-ink-muted">常用地點</div>
+            <div className="px-1.5 pb-1 text-[10.5px] font-semibold text-ink-muted">
+              {locale === 'en' ? msg.map.campusLandmarksTitle : '常用地點'}
+            </div>
             <div className="space-y-0.5">
               {selectableLandmarks.map((lm) => {
                 const selected = origin.kind === 'landmark' && origin.landmarkId === lm.id;
@@ -195,7 +214,9 @@ export function OriginControlButton({
                   >
                     <span className="inline-flex min-w-0 items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                      <span className="truncate">{lm.name}</span>
+                      <span className="truncate">
+                        {getLocalizedLandmarkName(lm.id, lm.name, locale)}
+                      </span>
                     </span>
                     {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
                   </button>
@@ -205,7 +226,9 @@ export function OriginControlButton({
           </div>
 
           <p className="mt-2 border-t border-line-subtle px-1.5 pt-1.5 text-[10px] text-ink-muted">
-            位置僅供當次計算，不儲存移動軌跡。
+            {locale === 'en'
+              ? 'Used for this session only — never stored.'
+              : '位置僅供當次計算，不儲存移動軌跡。'}
           </p>
         </div>
       )}
@@ -215,7 +238,7 @@ export function OriginControlButton({
         type="button"
         onClick={onToggleOpen}
         aria-expanded={isOpen}
-        aria-label={`定位與出發點設定（目前：${origin.label}）`}
+        aria-label={msg.map.originBtnAria(localizedOriginLabel)}
         data-testid="origin-locate-trigger"
         className={cn(
           'glass-surface flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-[var(--shadow-md)] transition-colors hover:bg-subtle/80 active:scale-95',

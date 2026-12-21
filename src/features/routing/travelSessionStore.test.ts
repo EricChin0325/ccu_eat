@@ -45,6 +45,20 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     vi.restoreAllMocks();
   });
 
+  it('defaults to the dorm and clears direct departure when the origin returns to campus', () => {
+    setTravelMode('scooter');
+    expect(getTravelSessionSnapshot().scooterParkingId).toBe('moto-lot-undergrad-dorm');
+    selectManualMapOrigin({ lng: 120.473, lat: 23.556 });
+    setScooterParkingId('auto_nearest_reference');
+    expect(getTravelSessionSnapshot().scooterParkingId).toBe('auto_nearest_reference');
+    selectLandmarkOrigin(landmarks.find((l) => l.id === 'landmark-ccu-library')!);
+    const snap = getTravelSessionSnapshot();
+    expect(snap.scooterParkingId).toBe('moto-lot-undergrad-dorm');
+    expect(snap.conditionKey).toBe(
+      buildTravelConditionKey(snap.origin, 'scooter', 'moto-lot-undergrad-dorm'),
+    );
+  });
+
   it('defaults to verified CCU main gate without requesting GPS on load and stores nothing in localStorage', () => {
     const snap = getTravelSessionSnapshot();
     expect(snap.origin.kind).toBe('landmark');
@@ -329,7 +343,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     const walkingKey = buildTravelConditionKey(snap.origin, 'walking', 'auto_nearest_reference');
     expect(snap.conditionKey).toBe(walkingKey);
     expect(snap.estimatesConditionKey).toBe(walkingKey);
-    expect(Object.keys(getMatchingTravelEstimates(snap)).length).toBe(15);
+    expect(Object.keys(getMatchingTravelEstimates(snap)).length).toBe(58);
 
     // Resolve warm graph for walking/gate
     const walkingGraphResult = computeFallbackTravelEstimates(
@@ -407,7 +421,7 @@ describe('travelSessionStore & routingClient cancellation / degradation', () => 
     expect(snap.isCalculating).toBe(false);
     expect(snap.estimatesConditionKey).toBe(finalKey);
     const matching = getMatchingTravelEstimates(snap);
-    expect(Object.keys(matching)).toHaveLength(15);
+    expect(Object.keys(matching)).toHaveLength(58);
     expect(matching[dataset.restaurants[0]!.id]?.conditionKey).toBe(finalKey);
   });
 

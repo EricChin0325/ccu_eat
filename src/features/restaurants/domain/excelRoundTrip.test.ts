@@ -438,6 +438,8 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
         row.getCell(findColumnIndex(s03, 'isClosed')).value = 'N';
         row.getCell(findColumnIndex(s03, 'slot1Open')).value = '17:30';
         row.getCell(findColumnIndex(s03, 'slot1Close')).value = '01:00';
+        row.getCell(findColumnIndex(s03, 'slot2Open')).value = null;
+        row.getCell(findColumnIndex(s03, 'slot2Close')).value = null;
       }
     }
 
@@ -967,15 +969,21 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
 
   it('22. updates candidate coords, confirmedZone, verifiedAt, reviewStatus, promoteRequest, and reviewNotes in 10_候選餐廳 without auto-publishing', async () => {
     const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+    candidatesFile.candidates.push({
+      candidateId: 'cand-dachi-test-tea',
+      name: '測試待定位茶坊',
+      candidateZone: 'dachi',
+      status: 'pending_coordinates',
+      coordinates: null,
+      knownInfo: { addressHint: '神農路' },
+    });
     const built = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
     const s10 = built.workbook.getWorksheet(EXCEL_SHEET_NAMES.CANDIDATES)!;
 
     const nameCol = findColumnIndex(s10, 'name');
     let row: ExcelJS.Row | null = null;
     for (let r = 3; r <= s10.rowCount; r += 1) {
-      if (
-        String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '蔬芙 Sufood Salad（中正店）'
-      ) {
+      if (String(s10.getRow(r).getCell(nameCol).value ?? '').trim() === '測試待定位茶坊') {
         row = s10.getRow(r);
         break;
       }
@@ -988,7 +996,7 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     targetRow.getCell(findColumnIndex(s10, 'verifiedAt')).value = '2026-12-02';
     targetRow.getCell(findColumnIndex(s10, 'reviewStatus')).value = 'field_verified';
     targetRow.getCell(findColumnIndex(s10, 'promoteRequest')).value = '申請升格待PO審核';
-    targetRow.getCell(findColumnIndex(s10, 'reviewNotes')).value = '已實地核對神農路83號並拍菜單';
+    targetRow.getCell(findColumnIndex(s10, 'reviewNotes')).value = '測試核對神農路攤位並拍菜單';
 
     const reloaded = await roundTripThroughXlsxBuffer(built.workbook);
     const plan = planExcelWorkbookImport({
@@ -1002,19 +1010,17 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     // Must NEVER auto-publish into production!
     expect(plan.mergedRestaurants).toHaveLength(restaurants.length);
     expect(plan.warnings.some((w) => w.code === 'CANDIDATE_PROMOTION_PENDING_PO')).toBe(true);
-    const cand = plan.mergedCandidatesFile.candidates.find(
-      (c) => c.name === '蔬芙 Sufood Salad（中正店）',
-    )!;
+    const cand = plan.mergedCandidatesFile.candidates.find((c) => c.name === '測試待定位茶坊')!;
     expect(cand.candidateId).toMatch(/^cand-/);
     expect(cand.coordinates).toEqual({ lng: 120.47155, lat: 23.5553 });
     expect(cand.confirmedZone).toBe('dachi');
     expect(cand.verifiedAt).toBe('2026-12-02');
     expect(cand.reviewStatus).toBe('field_verified');
     expect(cand.promoteRequest).toBe('申請升格待PO審核');
-    expect(cand.reviewNotes).toBe('已實地核對神農路83號並拍菜單');
+    expect(cand.reviewNotes).toBe('測試核對神農路攤位並拍菜單');
   });
 
-  it('23. covers ALL 33/33 candidates and ALL 15/15 restaurants lacking in-store price in 12_待實地調查', () => {
+  it('23. covers ALL 32/32 candidates and ALL 13/13 restaurants lacking in-store price in 12_待實地調查', () => {
     const { restaurants, diningZones, candidatesFile, internalPriceResearch } =
       loadLiveFixtureData();
     const built = buildCcuEatsWorkbook({
@@ -1048,13 +1054,15 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
       if (t === '正式餐廳' && c.includes('店內價位')) priceSurveyIds.add(n);
     }
 
-    // ZERO missing candidates (all 33/33 covered!)
+    // ZERO missing candidates (all 32/32 covered!)
     expect(candidateNamesInSurvey.size).toBe(candidatesFile.candidates.length);
     for (const cand of candidatesFile.candidates) {
       expect(candidateNamesInSurvey.has(cand.name)).toBe(true);
     }
-    // ALL 15/15 published restaurants lacking in-store price have a dedicated price survey task!
-    expect(priceSurveyIds.size).toBe(restaurants.length);
+    // ALL 13/13 published restaurants lacking in-store price have a dedicated price survey task!
+    expect(priceSurveyIds).toEqual(
+      new Set(restaurants.filter((r) => !r.pricing?.typicalMealRange).map((r) => r.name)),
+    );
   });
 
   it('24. rejects incompatible legacy v1.0.0 workbooks with SCHEMA_VERSION_MISMATCH', () => {
@@ -1137,4 +1145,34 @@ describe('Excel v2.0.0 bi-directional export & import (24-scenario Round-Trip & 
     expect(updatedHaowei.name).toBe('豪緯麵食館');
     expect(updatedHaowei.displayName).toBeNull();
   });
+});
+
+it('地址可獨立維護，舊表不得覆蓋已校正的地標、座標與來源', () => {
+  const { restaurants, diningZones, candidatesFile } = loadLiveFixtureData();
+  const r = restaurants.find((r) => r.slug === 'chiviens-ccu')!;
+  const { workbook } = buildCcuEatsWorkbook({ restaurants, diningZones, candidatesFile });
+  const sheet = workbook.getWorksheet(EXCEL_SHEET_NAMES.RESTAURANTS)!;
+  const row = findRowByFirstCol(sheet, r.id);
+  for (const [key, value] of Object.entries({
+    address: '嘉義縣民雄鄉神農路58號',
+    lng: 120.47195,
+    lat: 23.55471,
+    googlePlaceId: EXCEL_CLEAR_TOKEN,
+    googleMapsUrl: 'https://maps.google.com/?q=old',
+    googleMapsVerificationStatus: 'query_fallback',
+  })) {
+    row.getCell(findColumnIndex(sheet, key)).value = value;
+  }
+  const plan = planExcelWorkbookImport({
+    workbook,
+    existingRestaurants: restaurants,
+    existingCandidatesFile: candidatesFile,
+    diningZones,
+  });
+  expect(plan.canApply).toBe(true);
+  const updated = plan.mergedRestaurants.find((t) => t.id === r.id)!;
+  expect(updated.address).toBe('嘉義縣民雄鄉神農路58號');
+  expect(updated.coordinates).toEqual(r.coordinates);
+  expect(updated.contact).toEqual(r.contact);
+  expect(plan.warnings.filter((w) => w.code === 'PROTECTED_FIELD_SKIP')).toHaveLength(4);
 });

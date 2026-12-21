@@ -70,7 +70,7 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 | 03 | `03_營業時間` | **雙向回寫** | 支援單日 **3 段以上**（`slot1`–`slot3` + `extraSlots`）、**特殊日期 `specialDates`** 與**臨時休業 `tempClosed`** |
 | 04 | `04_菜單與餐點` | **雙向回寫** | 獨立 `priceSource`（阻擋外送價）、**規格選項 `specOptions`（`大碗:90`）**、**加購選項 `addonOptions`（`加起司:+15`）**、`verificationStatus` 與 `reviewNote` |
 | 05 | `05_餐廳標籤` | **雙向回寫** | 受控標籤關聯（支援 `cuisine` / `cuisine_subcategory` / `flavor` / `occasion` / `feature`）＋`tagSource`、`verificationStatus`、`lastVerifiedAt`、`reviewNote`（同步至 `tags.tagMeta`） |
-| 06 | `06_標籤字典` | 提案審核 | **46 個受控標籤定義**（`12 cuisine + 13 cuisine_subcategory + 6 flavor + 9 occasion + 6 feature`，含 `parentId` 階層與 `existingIdMapping`）；自動阻擋重複／同義／動態詞／暫緩細分類（`便當`） |
+| 06 | `06_標籤字典` | 提案審核 | **45 個受控標籤定義**（`12 cuisine + 13 cuisine_subcategory + 6 flavor + 9 occasion + 5 feature`，含 `parentId` 階層與 `existingIdMapping`）；自動阻擋重複／同義／動態詞／暫緩細分類（`便當`） |
 | 07 | `07_交通與便利性` | **雙向回寫** | 步行／電動腳踏車／機車 3 種交通方式便利性、停車備註與 `travelSummary` |
 | 08 | `08_照片與授權` | **雙向回寫** | 僅接受 `self_captured` / `official_authorized` / `cc_licensed`；`pending_review` 一律阻斷 |
 | 09 | `09_資料來源` | **雙向回寫** | 同時維護 `provenance.sources`（`recordKind=source_url`，含 `targetField`）與 **`provenance.fieldSources` 欄位層級查證紀錄（`recordKind=field_audit`）** |
@@ -142,7 +142,7 @@ CCU Eats 公開價格**僅採用學生實際到店消費之店內實價**，資�
 6. **人工查證保護（`PROTECTED_FIELD_SKIP`）**：既有 `field_verified` 紀錄（含店內價位與欄位查證）不會被 `web_verified` 或 `unverified` 覆蓋。
 7. **`v2.2.0` ~ `v2.4.0` 操作與階層式分類強化**：
    - 全部篩選工作表之 AutoFilter 涵蓋完整資料列（`A1:XX<最後資料列>`），預置可編輯空白緩衝列達 **50 列**，並對系統唯讀欄啟用無密碼軟保護。
-   - `05_餐廳標籤` 與 `06_標籤字典` 升級支援 **46 個受控標籤**（`12 cuisine + 13 cuisine_subcategory + 6 flavor + 9 occasion + 6 feature`），新增 `父分類 (parentId)` 與 `既有ID對照 (existingIdMapping)` 欄位（`cafe` 與 `dessert` 沿用既有穩定 ID 不重複建立）。
+   - `05_餐廳標籤` 與 `06_標籤字典` 升級支援 **45 個受控標籤**（`12 cuisine + 13 cuisine_subcategory + 6 flavor + 9 occasion + 5 feature`），新增 `父分類 (parentId)` 與 `既有ID對照 (existingIdMapping)` 欄位（`cafe` 與 `dessert` 沿用既有穩定 ID 不重複建立）。
    - 嚴格阻斷未核准／暫緩之料理細分類（如 `便當` / `rice.bento`，錯誤碼 `DEFERRED_SUBCATEGORY_PROHIBITED`）直接啟用。
 
 ---

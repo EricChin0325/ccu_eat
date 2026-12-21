@@ -73,7 +73,7 @@ describe('Task 005 — LocalStorage Preferences, Favorites & Privacy Boundaries'
       preferredMaxBudget: 999,
       preferredMaxTravelMinutes: 10,
       preferredCuisines: ['breakfast', 'invalid_cuisine_id'],
-      preferredCoreTags: ['feature:free_rice_refill', 'fake:tag'],
+      preferredCoreTags: ['feature:free_rice_refill', 'fake:tag', 'feature:open_during_vacations'],
       themeOverride: 'dark',
     });
 

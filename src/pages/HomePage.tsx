@@ -1,3 +1,5 @@
+import { streetMatches } from '@/features/restaurants/domain/streetDirectory';
+import { StreetListings } from '@/features/restaurants/components/StreetListings';
 import {
   Suspense,
   lazy,
@@ -14,6 +16,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { ResolvedTheme } from '@/shared/hooks/useSystemTheme';
+import { useLocale } from '@/shared/i18n/language';
+import { useMessages } from '@/shared/i18n/messages';
+import { getLocalizedOriginLabel } from '@/shared/i18n/restaurantLocale';
 import { cn } from '@/shared/lib/cn';
 import {
   computeMobileMapBottomInset,
@@ -21,8 +26,13 @@ import {
   type HomeViewMode,
 } from '@/features/map/bottomSheet';
 import type { MapViewport, SelectionOrigin } from '@/features/map/CampusMap';
-import { getHomeViewSnapshot, updateHomeViewSnapshot } from '@/features/map/homeViewState';
+import {
+  getHomeViewSnapshot,
+  updateHomeViewSnapshot,
+  type ActiveRadarSession,
+} from '@/features/map/homeViewState';
 import { MobileBottomSheet } from '@/features/map/MobileBottomSheet';
+import { candidates, drawOne, poolKey, type Draw } from '@/features/radar/draw';
 import {
   PREVIEW_TRANSITION_FALLBACK_MS,
   createInitialMobilePreviewState,
@@ -81,6 +91,7 @@ import {
 export type { HomeViewMode };
 
 // Lazy-load MapLibre GL JS chunk so direct visits to /restaurant/:slug download ZERO map engine code
+const RadarDialog = lazy(() => import('@/features/radar/RadarDialog'));
 const LazyCampusMap = lazy(() => import('@/features/map/CampusMap'));
 
 interface HomePageProps {
@@ -88,6 +99,8 @@ interface HomePageProps {
 }
 
 export function HomePage({ theme }: HomePageProps) {
+  const locale = useLocale();
+  const msg = useMessages();
   const dataset = useMemo(() => loadProductionRestaurants(), []);
   const landmarks = useMemo(() => loadCampusLandmarks(), []);
   const diningZones = useMemo(() => loadDiningZones(), []);
@@ -95,6 +108,10 @@ export function HomePage({ theme }: HomePageProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const preferences = usePreferences();
   const travelSession = useTravelSession();
+  const localizedOriginLabel = useMemo(
+    () => getLocalizedOriginLabel(travelSession.origin, locale),
+    [locale, travelSession.origin],
+  );
   const validEstimatesById = useMemo(
     () => getMatchingTravelEstimates(travelSession),
     [travelSession],
@@ -131,10 +148,26 @@ export function HomePage({ theme }: HomePageProps) {
   const [preferencesInitialTab, setPreferencesInitialTab] = useState<'settings' | 'favorites'>(
     'settings',
   );
+  const [burst, setBurst] = useState<DOMRect>();
+  const [radarModal, setRadarModal] = useState<
+    | null
+    | { mode: 'choose'; filters: RestaurantSearchState }
+    | { mode: 'scan'; filters: RestaurantSearchState; draw: Draw }
+  >(null);
+  const [activeRadarSession, setActiveRadarSession] = useState<ActiveRadarSession | null>(
+    () => initialSnapshot.radarSession,
+  );
+  const lastRedrawTapRef = useRef(-Infinity);
+  const radarMap = useRef<import('maplibre-gl').Map | null>(null);
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSnapshot.selectedRestaurantId);
-  const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(null);
+  const [selectionOrigin, setSelectionOrigin] = useState<SelectionOrigin | null>(() =>
+    initialSnapshot.radarSession &&
+    initialSnapshot.selectedRestaurantId === initialSnapshot.radarSession.winnerId
+      ? 'radar'
+      : null,
+  );
   const [mobilePreviewState, dispatchPreviewTransition] = useReducer(
     reduceMobilePreviewState,
     initialSnapshot.selectedRestaurantId,
@@ -277,8 +310,9 @@ export function HomePage({ theme }: HomePageProps) {
 
   const handleSearchStateChange = useCallback((next: RestaurantSearchState) => {
     const cloned = cloneSearchState(next);
+    setActiveRadarSession(null);
     setSearchStateInternal(cloned);
-    updateHomeViewSnapshot({ searchState: cloned });
+    updateHomeViewSnapshot({ searchState: cloned, radarSession: null });
   }, []);
 
   const handleResetAllFilters = useCallback(() => {
@@ -286,9 +320,10 @@ export function HomePage({ theme }: HomePageProps) {
   }, [handleSearchStateChange]);
 
   const handleApplyRelaxPatch = useCallback((patch: Partial<RestaurantSearchState>) => {
+    setActiveRadarSession(null);
     setSearchStateInternal((prev) => {
       const next = cloneSearchState({ ...prev, ...patch });
-      updateHomeViewSnapshot({ searchState: next });
+      updateHomeViewSnapshot({ searchState: next, radarSession: null });
       return next;
     });
   }, []);
@@ -333,6 +368,13 @@ export function HomePage({ theme }: HomePageProps) {
     ],
   );
 
+  const streetResults = useMemo(
+    () => streetMatches(deferredSearchState, nowTick),
+    [deferredSearchState, nowTick],
+  );
+  const streetSlot = streetResults.length ? (
+    <StreetListings shops={streetResults} query={deferredSearchState.query} />
+  ) : null;
   const availableCuisines = useMemo(
     () =>
       computeAvailableCuisineTaxonomy(
@@ -386,9 +428,13 @@ export function HomePage({ theme }: HomePageProps) {
     handleApplyRelaxPatch({ favoritesOnly: true });
   }, [handleApplyRelaxPatch]);
 
-  // If currently selected restaurant is filtered out, safely clear selection & close QuickPreview
+  const isShowingRadarWinner = Boolean(
+    activeRadarSession && selectedId && activeRadarSession.winnerId === selectedId,
+  );
+
+  // If currently selected restaurant is filtered out (and NOT an independent radar draw winner), safely clear selection
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId || isShowingRadarWinner) return;
     const stillMatches = filteredRestaurants.some((item) => item.id === selectedId);
     if (!stillMatches) {
       setSelectedId(null);
@@ -399,12 +445,27 @@ export function HomePage({ theme }: HomePageProps) {
         reducedMotion: prefersReducedMotion,
       });
     }
-  }, [filteredRestaurants, prefersReducedMotion, selectedId]);
+  }, [filteredRestaurants, isShowingRadarWinner, prefersReducedMotion, selectedId]);
 
-  const selectedRestaurant = useMemo(
-    () => filteredRestaurants.find((item) => item.id === selectedId) ?? null,
-    [filteredRestaurants, selectedId],
-  );
+  const selectedRestaurant = useMemo(() => {
+    if (!selectedId) return null;
+    if (isShowingRadarWinner) {
+      return dataset.restaurants.find((item) => item.id === selectedId) ?? null;
+    }
+    return filteredRestaurants.find((item) => item.id === selectedId) ?? null;
+  }, [dataset.restaurants, filteredRestaurants, isShowingRadarWinner, selectedId]);
+
+  // Ensure an independently drawn radar winner renders its pin on CampusMap even when HomePage filters differ
+  const mapRestaurants = useMemo(() => {
+    if (
+      isShowingRadarWinner &&
+      selectedRestaurant &&
+      !filteredRestaurants.some((item) => item.id === selectedRestaurant.id)
+    ) {
+      return [...filteredRestaurants, selectedRestaurant];
+    }
+    return filteredRestaurants;
+  }, [filteredRestaurants, isShowingRadarWinner, selectedRestaurant]);
 
   // Kept mounted across `opening`, `open`, and `closing` so exit slide-down animation completes cleanly
   const mobileRenderedRestaurant = useMemo(
@@ -414,10 +475,12 @@ export function HomePage({ theme }: HomePageProps) {
     [dataset.restaurants, mobilePreviewState.renderedRestaurantId],
   );
 
-  const isSheetTemporarilyHidden = shouldTemporarilyHideBottomSheet({
-    isDesktop,
-    hasSelection: Boolean(selectedRestaurant),
-  });
+  const isSheetTemporarilyHidden =
+    shouldTemporarilyHideBottomSheet({
+      isDesktop,
+      hasSelection: Boolean(selectedRestaurant),
+    }) ||
+    (!isDesktop && radarModal?.mode === 'scan');
 
   // Measure live mobile QuickPreviewCard height via offsetHeight (immune to CSS translate3d)
   // so MapLibre attribution & camera padding stay cleanly above the card without jitter.
@@ -442,6 +505,10 @@ export function HomePage({ theme }: HomePageProps) {
 
   const handleSelectRestaurant = useCallback(
     (id: string | null, origin: SelectionOrigin) => {
+      if (origin !== 'radar') {
+        setActiveRadarSession(null);
+        updateHomeViewSnapshot({ radarSession: null });
+      }
       setSelectedId(id);
       setSelectionOrigin(id ? origin : null);
       updateHomeViewSnapshot({ selectedRestaurantId: id });
@@ -483,12 +550,109 @@ export function HomePage({ theme }: HomePageProps) {
   const handleClosePreview = useCallback(() => {
     setSelectedId(null);
     setSelectionOrigin(null);
-    updateHomeViewSnapshot({ selectedRestaurantId: null });
+    setActiveRadarSession(null);
+    updateHomeViewSnapshot({ selectedRestaurantId: null, radarSession: null });
     dispatchPreviewTransition({
       type: 'CLOSE',
       reducedMotion: prefersReducedMotion,
     });
   }, [prefersReducedMotion]);
+
+  const handleOpenRadarChooser = useCallback(() => {
+    setBurst(undefined);
+    setRadarModal({
+      mode: 'choose',
+      filters: cloneSearchState(activeRadarSession ? activeRadarSession.filters : searchState),
+    });
+  }, [activeRadarSession, searchState]);
+
+  const handleRadarComplete = useCallback(
+    ({ draw, filters, burst }: { draw: Draw; filters: RestaurantSearchState; burst?: DOMRect }) => {
+      setBurst(burst);
+      const nextSession: ActiveRadarSession = {
+        winnerId: draw.winner.id,
+        filters: cloneSearchState(filters),
+        round: draw.round,
+        total: draw.total,
+      };
+      setRadarModal(null);
+      setActiveRadarSession(nextSession);
+      setSelectedId(draw.winner.id);
+      setSelectionOrigin('radar');
+      updateHomeViewSnapshot({
+        selectedRestaurantId: draw.winner.id,
+        radarSession: nextSession,
+      });
+      dispatchPreviewTransition({
+        type: 'SELECT',
+        restaurantId: draw.winner.id,
+        reducedMotion: prefersReducedMotion,
+      });
+    },
+    [prefersReducedMotion],
+  );
+
+  const handleRadarRedraw = useCallback(() => {
+    if (!activeRadarSession || radarModal || performance.now() - lastRedrawTapRef.current < 300) {
+      return;
+    }
+    setBurst(undefined);
+    lastRedrawTapRef.current = performance.now();
+    const pool = candidates(
+      dataset.restaurants,
+      activeRadarSession.filters,
+      preferences.favorites,
+      nowTick,
+    );
+    const next = drawOne(pool, activeRadarSession.round);
+    if (!next) {
+      setRadarModal({ mode: 'choose', filters: cloneSearchState(activeRadarSession.filters) });
+      return;
+    }
+    setSelectedId(null);
+    setSelectionOrigin(null);
+    dispatchPreviewTransition({ type: 'CLOSE', reducedMotion: true });
+    setRadarModal({
+      mode: 'scan',
+      filters: cloneSearchState(activeRadarSession.filters),
+      draw: next,
+    });
+  }, [activeRadarSession, dataset.restaurants, nowTick, preferences.favorites, radarModal]);
+
+  const getRedrawProps = useCallback(
+    (restaurantId: string) => {
+      if (!activeRadarSession || activeRadarSession.winnerId !== restaurantId) {
+        return { onRedraw: undefined, redrawLabel: undefined };
+      }
+      const pool = candidates(
+        dataset.restaurants,
+        activeRadarSession.filters,
+        preferences.favorites,
+        nowTick,
+      );
+      if (pool.length <= 1) {
+        return { onEditRadar: handleOpenRadarChooser };
+      }
+      const samePool = poolKey(pool) === activeRadarSession.round.key;
+      const exhausted =
+        samePool && activeRadarSession.round.drawn.length >= activeRadarSession.total;
+      return {
+        onEditRadar: handleOpenRadarChooser,
+        onRedraw: handleRadarRedraw,
+        redrawLabel: exhausted ? msg.radar.restartRoundBtn : msg.radar.redrawBtn,
+      };
+    },
+    [
+      activeRadarSession,
+      dataset.restaurants,
+      handleOpenRadarChooser,
+      handleRadarRedraw,
+      msg.radar.redrawBtn,
+      msg.radar.restartRoundBtn,
+      nowTick,
+      preferences.favorites,
+    ],
+  );
 
   const handleMobilePreviewTransitionEnd = useCallback(
     (event: TransitionEvent<HTMLDivElement>) => {
@@ -554,8 +718,45 @@ export function HomePage({ theme }: HomePageProps) {
       data-sheet-temporarily-hidden={isSheetTemporarilyHidden ? 'true' : 'false'}
       data-filtered-count={String(filteredRestaurants.length)}
     >
+      {burst && isShowingRadarWinner && !radarModal && (
+        <div
+          aria-hidden
+          className="radar-burst"
+          style={{ left: burst.x, top: burst.y }}
+          onAnimationEnd={(event) => {
+            if (event.currentTarget === event.target) setBurst(undefined);
+          }}
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <b key={i} style={{ transform: `rotate(${30 * i}deg)` }} />
+          ))}
+        </div>
+      )}
+      {radarModal && (
+        <Suspense fallback={null}>
+          <RadarDialog
+            key={
+              radarModal.mode === 'scan'
+                ? `${radarModal.draw.winner.id}-${radarModal.draw.round.drawn.length}`
+                : 'choose'
+            }
+            initialFilters={radarModal.filters}
+            initialRound={activeRadarSession?.round}
+            autoDraw={radarModal.mode === 'scan' ? radarModal.draw : undefined}
+            restaurants={dataset.restaurants}
+            favorites={preferences.favorites}
+            now={nowTick}
+            theme={theme}
+            isDesktop={isDesktop}
+            quickPreviewHeight={mobilePreviewHeight}
+            mapRef={radarMap}
+            onComplete={handleRadarComplete}
+            onClose={() => setRadarModal(null)}
+          />
+        </Suspense>
+      )}
       {/* Semantic page title preserved for screen readers without occupying visual banner space */}
-      <h1 className="sr-only">中正吃什麼？｜CCU Eats 中正大學周邊美食探索</h1>
+      <h1 className="sr-only">{msg.app.srTitle}</h1>
 
       {/* Compact Top Search & Single-line Quick Filter Bar (replaces legacy standalone brand banner) */}
       <SearchControlBar
@@ -578,6 +779,7 @@ export function HomePage({ theme }: HomePageProps) {
       {/* Mobile: Slim Default-Collapsed Smart Meal Picker directly beneath Search & Quick Filter Bar */}
       {!isDesktop && (
         <WhatToEatPanel
+          onDraw={handleOpenRadarChooser}
           allRestaurants={dataset.restaurants}
           searchState={deferredSearchState}
           preferences={preferences}
@@ -585,7 +787,7 @@ export function HomePage({ theme }: HomePageProps) {
           travelMode={travelSession.travelMode}
           isCalculating={isTravelUpdating}
           now={nowTick}
-          forceClose={isFilterModalOpen || isPreferencesModalOpen}
+          forceClose={isFilterModalOpen || isPreferencesModalOpen || Boolean(radarModal)}
           onSelectRestaurant={handleListSelect}
           onToggleFavorite={toggleFavoriteRestaurant}
           onOpenPreferences={() => handleOpenPreferences('settings')}
@@ -599,7 +801,8 @@ export function HomePage({ theme }: HomePageProps) {
       >
         {/* Map Pane: lazy-loaded chunk kept continuously mounted once loaded */}
         <section
-          aria-label="校園美食地圖區域"
+          aria-label={msg.app.mapRegionAria}
+          data-campus-pane=""
           data-testid="map-pane"
           aria-hidden={!showDesktopMap}
           className={cn(
@@ -615,12 +818,13 @@ export function HomePage({ theme }: HomePageProps) {
                 data-testid="map-loading-skeleton"
                 className="flex h-full w-full items-center justify-center bg-subtle text-xs text-ink-muted"
               >
-                地圖載入中…
+                {msg.app.mapLoading}
               </div>
             }
           >
             <LazyCampusMap
-              restaurants={filteredRestaurants}
+              radarMap={radarMap}
+              restaurants={mapRestaurants}
               landmarks={landmarks}
               diningZones={diningZones}
               selectedRestaurantId={selectedId}
@@ -644,7 +848,9 @@ export function HomePage({ theme }: HomePageProps) {
               isPickingMapOrigin={travelSession.isPickingMapOrigin}
               isOutOfServiceArea={travelSession.isOutOfServiceArea}
               outOfAreaDismissed={travelSession.outOfAreaDismissed}
-              onSelectTravelMode={setTravelMode}
+              onSelectTravelMode={(mode) =>
+                setTravelMode(mode, preferences.preferredScooterParkingId)
+              }
               onSelectScooterParking={setScooterParkingId}
               onRequestGps={() => requestUserGpsLocation('manual')}
               onSelectLandmarkOrigin={selectLandmarkOrigin}
@@ -662,7 +868,9 @@ export function HomePage({ theme }: HomePageProps) {
             <button
               type="button"
               onClick={() => setViewMode(viewMode === 'map' ? 'split' : 'map')}
-              aria-label={viewMode === 'map' ? '展開左側餐廳清單面板' : '收合左側餐廳清單面板'}
+              aria-label={
+                viewMode === 'map' ? msg.app.expandDrawerAria : msg.app.collapseDrawerAria
+              }
               data-testid="desktop-drawer-toggle"
               className="glass-surface absolute top-1/2 left-0 z-20 flex h-12 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-xl border border-l-0 border-line text-ink-secondary shadow-[var(--shadow-sm)] transition-colors hover:bg-elevated hover:text-ink"
             >
@@ -676,16 +884,17 @@ export function HomePage({ theme }: HomePageProps) {
 
           {/* Desktop Floating Quick Preview on Map */}
           {isDesktop && selectedRestaurant && viewMode !== 'list' && (
-            <div className="pointer-events-none absolute bottom-8 left-6 z-20 w-[380px]">
+            <div className="pointer-events-none absolute bottom-8 left-6 z-40 w-[380px]">
               <div className="pointer-events-auto">
                 <QuickPreviewCard
                   restaurant={selectedRestaurant}
                   estimate={validEstimatesById[selectedRestaurant.id]}
-                  originLabel={travelSession.origin.label}
+                  originLabel={localizedOriginLabel}
                   isCalculating={isTravelUpdating}
                   isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
                   onToggleFavorite={toggleFavoriteRestaurant}
                   onClose={handleClosePreview}
+                  {...getRedrawProps(selectedRestaurant.id)}
                 />
               </div>
             </div>
@@ -699,23 +908,26 @@ export function HomePage({ theme }: HomePageProps) {
             onModeChange={setViewMode}
             containerHeight={mainHeight}
             restaurantCount={filteredRestaurants.length}
+            streetCount={streetResults.length}
             totalCount={dataset.restaurants.length}
             isFiltered={isFiltered}
             hasSelection={Boolean(selectedRestaurant)}
             isTemporarilyHidden={isSheetTemporarilyHidden}
+            skipHideTransition={selectionOrigin === 'radar' || radarModal?.mode === 'scan'}
             previewPhase={mobilePreviewState.phase}
             onRestoreTransitionEnd={handleBottomSheetRestoreTransitionEnd}
             initialScrollTop={initialSnapshot.listScrollTop}
             onScrollTopChange={handleListScrollTopChange}
           >
             <RestaurantList
+              topSlot={streetSlot}
               restaurants={filteredRestaurants}
               selectedRestaurantId={selectedId}
               onSelectRestaurant={handleListSelect}
               layout="column"
               warnings={dataset.warnings}
               estimatesById={validEstimatesById}
-              originLabel={travelSession.origin.label}
+              originLabel={localizedOriginLabel}
               isCalculating={isTravelUpdating}
               usedFallback={travelSession.usedFallback}
               graphStatus={travelSession.graphStatus}
@@ -755,11 +967,12 @@ export function HomePage({ theme }: HomePageProps) {
               <QuickPreviewCard
                 restaurant={mobileRenderedRestaurant}
                 estimate={validEstimatesById[mobileRenderedRestaurant.id]}
-                originLabel={travelSession.origin.label}
+                originLabel={localizedOriginLabel}
                 isCalculating={isTravelUpdating}
                 isFavorite={preferences.favorites.includes(mobileRenderedRestaurant.id)}
                 onToggleFavorite={toggleFavoriteRestaurant}
                 onClose={handleClosePreview}
+                {...getRedrawProps(mobileRenderedRestaurant.id)}
               />
             </div>
           </div>
@@ -768,7 +981,7 @@ export function HomePage({ theme }: HomePageProps) {
         {/* Desktop Restaurant List Pane (`split` sidebar or `list` fullscreen) */}
         {showDesktopList && (
           <section
-            aria-label="餐廳清單區域"
+            aria-label={msg.app.listRegionAria}
             data-testid="list-pane"
             className={cn(
               'relative flex min-h-0 flex-col bg-canvas',
@@ -779,6 +992,7 @@ export function HomePage({ theme }: HomePageProps) {
           >
             {/* Desktop: Slim Smart Meal Picker directly beneath top-left Search & Filter bar */}
             <WhatToEatPanel
+              onDraw={handleOpenRadarChooser}
               allRestaurants={dataset.restaurants}
               searchState={deferredSearchState}
               preferences={preferences}
@@ -786,7 +1000,7 @@ export function HomePage({ theme }: HomePageProps) {
               travelMode={travelSession.travelMode}
               isCalculating={isTravelUpdating}
               now={nowTick}
-              forceClose={isFilterModalOpen || isPreferencesModalOpen}
+              forceClose={isFilterModalOpen || isPreferencesModalOpen || Boolean(radarModal)}
               onSelectRestaurant={handleListSelect}
               onToggleFavorite={toggleFavoriteRestaurant}
               onOpenPreferences={() => handleOpenPreferences('settings')}
@@ -798,12 +1012,20 @@ export function HomePage({ theme }: HomePageProps) {
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  {isFiltered
-                    ? `篩選結果（${filteredRestaurants.length} / ${dataset.restaurants.length}）`
-                    : `中正周邊清單（${filteredRestaurants.length}）`}
+                  {streetResults.length
+                    ? msg.sheet.listHeaderStreetCombined(
+                        filteredRestaurants.length,
+                        streetResults.length,
+                      )
+                    : isFiltered
+                      ? msg.sheet.listHeaderFiltered(
+                          filteredRestaurants.length,
+                          dataset.restaurants.length,
+                        )
+                      : msg.sheet.listHeaderAll(filteredRestaurants.length)}
                 </span>
                 {dataset.isUsingMockDataset && (
-                  <span className="text-[11px] text-warning">皆為模擬測試點位</span>
+                  <span className="text-[11px] text-warning">{msg.app.mockNotice}</span>
                 )}
               </div>
               {selectedRestaurant && (
@@ -812,7 +1034,7 @@ export function HomePage({ theme }: HomePageProps) {
                   onClick={handleClosePreview}
                   className="cursor-pointer text-xs font-medium text-brand hover:underline"
                 >
-                  取消選取
+                  {msg.app.clearSelection}
                 </button>
               )}
             </div>
@@ -828,13 +1050,14 @@ export function HomePage({ theme }: HomePageProps) {
               )}
             >
               <RestaurantList
+                topSlot={streetSlot}
                 restaurants={filteredRestaurants}
                 selectedRestaurantId={selectedId}
                 onSelectRestaurant={handleListSelect}
                 layout={viewMode === 'list' ? 'grid' : 'column'}
                 warnings={dataset.warnings}
                 estimatesById={validEstimatesById}
-                originLabel={travelSession.origin.label}
+                originLabel={localizedOriginLabel}
                 isCalculating={isTravelUpdating}
                 usedFallback={travelSession.usedFallback}
                 graphStatus={travelSession.graphStatus}
@@ -855,11 +1078,12 @@ export function HomePage({ theme }: HomePageProps) {
                   <QuickPreviewCard
                     restaurant={selectedRestaurant}
                     estimate={validEstimatesById[selectedRestaurant.id]}
-                    originLabel={travelSession.origin.label}
+                    originLabel={localizedOriginLabel}
                     isCalculating={isTravelUpdating}
                     isFavorite={preferences.favorites.includes(selectedRestaurant.id)}
                     onToggleFavorite={toggleFavoriteRestaurant}
                     onClose={handleClosePreview}
+                    {...getRedrawProps(selectedRestaurant.id)}
                   />
                 </div>
               </div>
@@ -877,7 +1101,7 @@ export function HomePage({ theme }: HomePageProps) {
         now={nowTick}
         travelEstimatesById={validEstimatesById}
         travelMode={travelSession.travelMode}
-        originLabel={travelSession.origin.label}
+        originLabel={localizedOriginLabel}
         favoriteIds={preferences.favorites}
         preferenceScoreById={preferenceScoreById}
         onApply={handleSearchStateChange}

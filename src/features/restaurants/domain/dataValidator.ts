@@ -303,6 +303,26 @@ export function validateRestaurantDataset(input: {
         }
       }
       if (r.menu) {
+        const picks = r.menu.editorialItemIds ?? [];
+        if (
+          new Set(picks).size !== picks.length ||
+          picks.some(
+            (id) =>
+              !r.menu?.items.some(
+                (item) =>
+                  item.id === id &&
+                  (item.verificationStatus === 'web_verified' ||
+                    item.verificationStatus === 'field_verified'),
+              ),
+          )
+        ) {
+          errors.push({
+            severity: 'error',
+            code: 'INVALID_EDITORIAL_PICKS',
+            target,
+            message: '編輯選餐須指向同店、可查證且不重複的品項',
+          });
+        }
         const menuItemIds = new Set<string>();
         for (const item of r.menu.items) {
           if (menuItemIds.has(item.id)) {

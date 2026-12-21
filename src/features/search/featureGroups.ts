@@ -2,10 +2,12 @@ import {
   CORE_NON_CUISINE_TAGS,
   type TagDictionaryMetadataEntry,
 } from '@/features/restaurants/data/tagDictionary';
+import { getLocalizedCoreTagLabel } from '@/shared/i18n/restaurantLocale';
+import type { ResolvedLocale } from '@/shared/i18n/types';
 
 /**
- * Frontend-only UI grouping for the 10 official core non-cuisine tags (Task 003 Revision).
- * Strictly preserves all 10 existing tag IDs, controlled dictionary definitions, and AND filter semantics
+ * Frontend-only UI grouping for the 9 official core non-cuisine tags (Task 003 Revision).
+ * Strictly preserves all 9 active tag IDs, controlled dictionary definitions, and AND filter semantics
  * without modifying `tagDictionary.ts` or any restaurant data files.
  */
 export const FREE_REFILL_TAG_KEYS = [
@@ -21,7 +23,6 @@ export const OTHER_FEATURE_TAG_KEYS = [
   'occasion:off_peak',
   'occasion:late_night',
   'occasion:group_dining',
-  'feature:open_during_vacations',
 ] as const;
 
 const CORE_TAG_BY_KEY = new Map<string, TagDictionaryMetadataEntry>(
@@ -40,7 +41,13 @@ export const FREE_REFILL_TAGS: readonly TagDictionaryMetadataEntry[] =
 export const OTHER_FEATURE_TAGS: readonly TagDictionaryMetadataEntry[] =
   resolveGroupEntries(OTHER_FEATURE_TAG_KEYS);
 
-export function getCoreTagDisplayLabel(tag: TagDictionaryMetadataEntry): string {
+export function getCoreTagDisplayLabel(
+  tag: TagDictionaryMetadataEntry,
+  locale: ResolvedLocale = 'zh-TW',
+): string {
+  if (locale === 'en') {
+    return getLocalizedCoreTagLabel(tag.category, tag.tagId, tag.label, 'en');
+  }
   if (tag.category === 'occasion' && tag.tagId === 'group_dining') {
     return '適合多人聚餐';
   }

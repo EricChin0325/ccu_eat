@@ -68,7 +68,19 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       preferences: prefs,
       now: lateNightNow,
     });
-    expect(strictOpenOnly.items.length).toBe(1);
+    expect(strictOpenOnly.items.map((i) => i.restaurant.id).sort()).toEqual([
+      'ccu-dachi-qilixiang',
+      'ccu-dachi-yang',
+      'ccu-xiaochi-caige',
+    ]);
+    const withoutTea = computeRecommendations({
+      allRestaurants: restaurants.filter((r) => r.id !== 'ccu-dachi-qilixiang'),
+      searchState: { ...createDefaultSearchState(), openNowOnly: true },
+      preferences: prefs,
+      now: lateNightNow,
+    });
+    expect(withoutTea.items).toHaveLength(2);
+    expect(withoutTea.items[1]!.restaurant.id).toBe('ccu-dachi-yang');
     expect(strictOpenOnly.items[0]!.restaurant.id).toBe('ccu-xiaochi-caige');
     expect(strictOpenOnly.items[0]!.isSecondaryHoursFallback).toBe(false);
   });
@@ -83,7 +95,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
 
     // 1. Hard budget filter on dataset with all-unknown in-store prices -> 0 recommendations (never pads!)
     const hardBudgetResult = computeRecommendations({
-      allRestaurants: restaurants,
+      allRestaurants: restaurants
+        .filter((r) => !r.tags?.features?.includes('free_rice_refill'))
+        .map((r) => ({ ...r, pricing: null, typicalMealPrice: null })),
       searchState: { ...createDefaultSearchState(), maxBudget: 150 },
       preferences: prefs,
       now: lunchNow,
@@ -108,7 +122,9 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     }
 
     const softResult = computeRecommendations({
-      allRestaurants: restaurants,
+      allRestaurants: restaurants
+        .filter((r) => !r.tags?.features?.includes('free_rice_refill'))
+        .map((r) => ({ ...r, pricing: null, typicalMealPrice: null })),
       searchState: createDefaultSearchState(),
       preferences: prefs,
       travelEstimatesById: roughEstimates,
@@ -174,7 +190,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
     expect(rec.items[0]!.restaurant.id).toBe(louisa.id);
     expect(rec.items[0]!.reasons.some((r) => r.kind === 'favorite')).toBe(true);
 
-    // Full-list personal_preference sort still shows ALL 15 stores (including closed ones) with Louisa ranked #1
+    // Full-list personal_preference sort still shows ALL 35 stores (including closed ones) with Louisa ranked #1
     const scoreById: Record<string, number> = {};
     for (const r of restaurants) {
       scoreById[r.id] = scoreRestaurantForPersonalization(
@@ -191,7 +207,7 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       estimates,
       { favoriteIds: prefs.favorites, preferenceScoreById: scoreById },
     );
-    expect(sorted).toHaveLength(15);
+    expect(sorted).toHaveLength(58);
     expect(sorted[0]!.id).toBe(louisa.id);
 
     // Favorites-only filter returns strictly the favorited store, and gives honest empty diagnostic when 0 favorites
@@ -259,4 +275,84 @@ describe('Task 005 — Transparent Recommendation & Personal Preference Engine',
       );
     }
   });
+});
+
+it('Task 006 filters real menus by meal ceiling and respects unknown opening hours', () => {
+  const { restaurants: allRestaurants } = loadProductionRestaurants();
+  const now = new Date('2026-12-21T12:00:00+08:00');
+  const preferences = createDefaultUserPreferences();
+  const searchState = createDefaultSearchState();
+  const sorted = filterAndSortRestaurants(
+    allRestaurants,
+    { ...searchState, sortBy: 'price_asc', maxBudget: 110, strictBudget: true },
+    now,
+  );
+  expect(sorted.map((r) => r.displayName)).toEqual([
+    '果真現打真果汁（中正大學店）',
+    '花圓巧芋',
+    '七里香（中正神農店）',
+    '鮮茶道',
+    '百田中西式早午餐',
+    '榕樹下古早味香菇肉羹麵',
+    '蘭姐手工水餃',
+    '南方快炒',
+    '阿基鍋燒麵（中正大學店）',
+    '123活力早餐屋',
+    '鮮盛食堂',
+    '傻師傅湯包（神農店）',
+    '品味香快炒',
+    '地中海美食',
+    '晨間廚房',
+    '路易莎咖啡',
+    '嘉農小館',
+    '神農美食坊',
+    '麥香堡早午餐',
+    '早安山丘',
+    '楊家豆漿',
+    '六妹的店（炒飯炒麵專賣）',
+    '八方雲集',
+    '早叄早午餐',
+    '鹿初早午餐',
+  ]);
+  const rice = {
+    ...searchState,
+    selectedCoreTags: ['feature:free_rice_refill', 'feature:free_drink'],
+    query: '誠石',
+  };
+  const dinner = new Date('2026-12-21T18:00:00+08:00');
+  const result = computeRecommendations({
+    allRestaurants,
+    now: dinner,
+    preferences,
+    searchState: rice,
+  });
+  expect(result.items.map((x) => x.restaurant.displayName)).toEqual(['誠石火鍋']);
+  expect(result.items[0]?.isSecondaryHoursFallback).toBe(false);
+  for (const strictBudget of [true, false]) {
+    const filters = { ...rice, strictBudget, maxBudget: 200 };
+    const filtered = filterAndSortRestaurants(allRestaurants, filters, dinner);
+    expect(filtered).toHaveLength(strictBudget ? 0 : 1);
+    expect(
+      computeRecommendations({
+        allRestaurants,
+        now: dinner,
+        preferences,
+        searchState: filters,
+      }).items.map((item) => item.restaurant.id),
+    ).toEqual(filtered.map((r) => r.id));
+  }
+  const unknown = allRestaurants.map((r) =>
+    r.slug === 'honest-pot-ccu' ? { ...r, openingHours: null } : r,
+  );
+  expect(
+    computeRecommendations({ allRestaurants: unknown, now, preferences, searchState: rice })
+      .items[0]?.isSecondaryHoursFallback,
+  ).toBe(true);
+  expect(filterAndSortRestaurants(allRestaurants, { ...rice, openNowOnly: true }, now)).toEqual([]);
+  expect(
+    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 260 }, now),
+  ).toEqual([]);
+  expect(
+    filterAndSortRestaurants(allRestaurants, { ...rice, strictBudget: true, maxBudget: 270 }, now),
+  ).toHaveLength(1);
 });
