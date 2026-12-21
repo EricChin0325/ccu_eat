@@ -84,3 +84,40 @@ test('雷達可中斷、重複觸發只抽一次，退出還原地圖', async ({
   before!.split(',').forEach((v, i) => expect(coordinates[i]).toBeCloseTo(Number(v), 5));
   expect(errors).toEqual([]);
 });
+
+test('掃描圓包住全部點位，順時針淘汰後只留下中選店家', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }),
+  );
+  await page.goto('/');
+  const dlg = await enter(page);
+  await dlg.getByText('幫我抽一間').click();
+  const stage = dlg.getByTestId('radar-stage');
+  await expect(stage).toHaveAttribute('data-sweep', 'true');
+  const remaining = stage.locator('.radar-point:not([data-passed])');
+  await expect.poll(() => remaining.count()).toBeLessThan(58);
+  await expect(remaining).not.toHaveCount(1);
+  const outside = await stage.evaluate((el) => {
+    const ring = el.querySelector('.radar-rings')!;
+    const rect = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll('.radar-point')).filter((dot) => {
+      const d = dot.getBoundingClientRect();
+      return (
+        Math.hypot(d.x - rect.x - rect.width / 2, d.y - rect.y - rect.height / 2) + 5 >
+        ring.clientWidth / 2
+      );
+    }).length;
+  });
+  expect(outside).toBe(0);
+  await expect(stage).toHaveAttribute('data-lock', 'true');
+  await expect(remaining).toHaveCount(1);
+  await expect(remaining).toHaveAttribute('data-winner', 'true');
+  await expect(dlg.getByTestId('radar-winner')).toBeVisible();
+  await dlg.getByText('再抽一間').click();
+  await expect(stage).toHaveAttribute('data-done', 'false');
+  await expect(stage.locator('.radar-point')).toHaveCount(57);
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+});

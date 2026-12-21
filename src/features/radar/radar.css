@@ -117,7 +117,6 @@
   overflow: hidden;
   min-width: 0;
   background: var(--surface-canvas);
-  --side: min(76vw, 52dvh);
 }
 .radar-stage[data-live] {
   background: transparent;
@@ -184,7 +183,6 @@
     color-mix(in srgb, var(--brand-primary) 38%, transparent) 359deg,
     var(--brand-primary)
   );
-  animation: radar-spin calc(var(--cycle) * 0.62) linear forwards;
 }
 .radar-sweep::before {
   content: '';
@@ -199,7 +197,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  animation: radar-ping 0.24s ease-out both;
+  transition: opacity 180ms ease-out;
 }
 .radar-point::after,
 .radar-target::after {
@@ -212,11 +210,6 @@
   background: var(--brand-primary);
   box-shadow: 0 1px 4px #3216;
   transform: translate(-50%, -50%);
-}
-.radar-stage[data-lock] .radar-point,
-.radar-stage[data-lock] .radar-sweep,
-.radar-stage[data-done='true'] .radar-animation {
-  display: none;
 }
 .radar-status,
 .radar-target > span {
@@ -278,7 +271,7 @@
   background: var(--brand-primary);
   height: 100%;
   transform-origin: left;
-  animation: radar-fill var(--cycle) ease-out both;
+  animation: radar-fill var(--cycle) linear both;
 }
 @keyframes radar-fill {
   from {
@@ -288,43 +281,8 @@
     transform: scaleX(1);
   }
 }
-.radar-stage[data-lock] .radar-rings {
-  animation: radar-lock calc(var(--cycle) * 0.37) ease-out forwards;
-}
-@keyframes radar-lock {
-  to {
-    transform: scale(0.16);
-    opacity: 0.88;
-    box-shadow: 0 0 0 14px var(--brand-soft);
-  }
-}
-.radar-stage[data-done='true'] .radar-target {
-  animation: radar-arrive 0.18s ease-out both;
-}
-@keyframes radar-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(-7px);
-  }
-}
 .radar-stage:not([data-live]) .radar-grid {
   background-color: var(--brand-soft);
-}
-@keyframes radar-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes radar-ping {
-  0% {
-    opacity: 0.48;
-  }
-  50% {
-    filter: drop-shadow(0 0 7px var(--brand-primary));
-  }
-  100% {
-    opacity: 1;
-  }
 }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
   .food-radar[open]:not([data-phase='choose']) {
@@ -334,9 +292,7 @@
   .radar-card {
     padding: clamp(56px, 25dvh, 300px) 24px 12px;
   }
-  .radar-stage {
-    --side: min(45vw, 72dvh);
-  }
+
   .radar-target > span {
     max-width: 45vw;
   }
@@ -375,5 +331,195 @@
   }
   .radar-options h2 {
     margin-top: 4px;
+  }
+}
+
+.food-radar[data-leaving] {
+  pointer-events: none;
+}
+.food-radar[data-phase='choose'][open],
+.radar-card {
+  animation: radar-enter 340ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.food-radar[data-phase='choose']::backdrop,
+.radar-close,
+.radar-status {
+  animation: radar-fade 260ms ease both;
+}
+.food-radar[data-leaving][data-phase='choose'],
+.food-radar[data-leaving] .radar-card {
+  animation: radar-exit 220ms ease-in both;
+}
+.food-radar[data-leaving]::backdrop,
+.food-radar[data-leaving] .radar-stage,
+.food-radar[data-leaving] .radar-close {
+  animation: radar-fade 220ms ease-in reverse both;
+}
+.radar-card {
+  --lift: 26px;
+}
+.food-radar[data-phase='scan'] .radar-card {
+  background: var(--surface-elevated);
+  animation: radar-fade 250ms ease both;
+}
+.food-radar[data-phase='scan'] .radar-card > * {
+  animation: radar-waiting var(--cycle) linear both;
+}
+.radar-stage {
+  animation: radar-fade 300ms ease both;
+}
+.radar-grid {
+  transition: opacity 500ms ease;
+}
+.radar-stage[data-live][data-lock] .radar-grid {
+  opacity: 0;
+}
+.radar-animation {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.radar-stage[data-sweep][data-done='false'] .radar-animation {
+  opacity: 1;
+}
+.radar-rings {
+  transform: scale(1.04);
+  transition:
+    transform 360ms ease-out,
+    opacity 320ms ease;
+}
+.radar-stage[data-sweep] .radar-rings {
+  transform: scale(1);
+}
+.radar-stage[data-lock] .radar-rings {
+  opacity: 0;
+  transform: scale(1.06);
+}
+.radar-point[data-passed] {
+  opacity: 0;
+}
+.radar-point[data-passed]::after {
+  animation: radar-pop 0.18s ease-out both;
+}
+.radar-stage[data-lock] .radar-point[data-winner='true']::after {
+  animation: radar-pulse 670ms ease-out both;
+}
+.radar-stage[data-lock] .radar-status {
+  animation: radar-fade 200ms ease-in reverse both;
+}
+.radar-target {
+  animation: radar-arrive 400ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+.radar-burst,
+.radar-burst b {
+  position: absolute;
+  inset: 0;
+}
+.radar-burst b::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -20px;
+  width: 4px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+  animation: radar-ribbon 680ms 90ms ease-out both;
+}
+.radar-burst b:nth-child(odd)::before {
+  height: 6px;
+  animation-delay: 165ms;
+}
+@keyframes radar-ribbon {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-68px) rotate(115deg);
+  }
+}
+@keyframes radar-pop {
+  to {
+    scale: 1.55;
+    box-shadow: 0 0 8px var(--brand-primary);
+  }
+}
+@keyframes radar-pulse {
+  40% {
+    box-shadow:
+      0 0 0 14px var(--brand-soft),
+      0 0 10px var(--brand-primary);
+  }
+  to {
+    box-shadow: 0 0 0 6px var(--brand-soft);
+  }
+}
+@keyframes radar-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.8);
+  }
+}
+@keyframes radar-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes radar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lift, 18px)) scale(0.975);
+  }
+}
+@keyframes radar-exit {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+@keyframes radar-waiting {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  10%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-radar,
+  .food-radar::backdrop,
+  .food-radar *::before,
+  .food-radar *::after {
+    animation: none !important;
+  }
+  .radar-burst {
+    display: none;
+  }
+}
+
+/* Keep the underlying home list covered during the card crossfade. */
+.food-radar:not([data-phase='choose'])::before {
+  content: '';
+  grid-area: 2/1;
+  background: var(--surface-elevated);
+}
+.food-radar:not([data-phase='choose']) .radar-card {
+  grid-area: 2/1;
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 580px) {
+  .food-radar:not([data-phase='choose'])::before,
+  .food-radar:not([data-phase='choose']) .radar-card {
+    grid-area: 1/2;
   }
 }

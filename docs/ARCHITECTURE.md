@@ -198,3 +198,4 @@ ccu_eat/
 - src/features/radar/draw.ts 透過 filterAndSortRestaurants 與公開資料建立候選池，drawOne 接受亂數來源以便測試。候選 ID 排序後的集合識別不受排序權重影響。
 - RadarStage 只在掃描與揭曉期間借用 CampusMap 的地圖。用 project 將候選位置轉為畫面座標，依相對方位讓點位亮起，再以短距離鏡頭鎖定已選出的座標。暫時鏡頭不寫入首頁快照。關閉、修改條件及導頁時清理計時器、事件和 ResizeObserver，還原圖層與鏡頭。
 - 結果卡讀取首頁有效交通估算及既有價位、營業時間、特色、Google Maps 連結函式。未增加資料欄位、儲存鍵或外部服務。
+- Task 007.1 由 scan.ts 以 Web Mercator 平面最遠點距離決定圓形取景。RadarStage 於鏡頭就定位後重新投影，使用同一動畫幀的指針角度判定各點退場，鎖定時追蹤中選位置。揭曉由掃描完成事件驅動，離開時取消動畫幀及轉場計時器。

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Map as CampusMap } from 'maplibre-gl';
 import { MapPin, Radar } from 'lucide-react';
 import { getRestaurantDisplayName } from '../restaurants/data/restaurantRepository';
+import { scanTiming, scanFrame, worldPoint, sweepFraction } from './scan';
 import type { Draw } from './draw';
 
 export type RadarMapRef = RefObject<CampusMap | null>;
@@ -18,7 +19,13 @@ function borrowMap(map: CampusMap, stage: HTMLElement) {
   )
     return;
   map.stop();
-  const camera = { center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
+  const camera = {
+    center: map.getCenter(),
+    zoom: map.getZoom(),
+    padding: map.getPadding(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  };
   const layers = map
     .getStyle()
     .layers.filter(
@@ -66,11 +73,13 @@ export function RadarStage({
   mapRef,
   duration,
   done,
+  onReveal,
 }: {
   draw: Draw;
   mapRef: RadarMapRef;
   duration: number;
   done: boolean;
+  onReveal: () => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const session = useRef<ReturnType<typeof borrowMap>>(undefined);
@@ -90,87 +99,108 @@ export function RadarStage({
     const el = stage.current!;
     const lease = session.current;
     const map = lease?.map;
-    const dots = el.querySelectorAll<HTMLElement>('.radar-point');
+    const dots = Array.from(el.querySelectorAll<HTMLElement>('.radar-point'));
+    const sweep = el.querySelector<HTMLElement>('.radar-sweep')!;
     const points = draw.eligible.map(({ coordinates: c }) => [c.lng, c.lat] as [number, number]);
-    const xs = points.map((p) => p[0]),
-      ys = points.map((p) => p[1]);
-    const west = Math.min(...xs),
-      east = Math.max(...xs),
-      south = Math.min(...ys),
-      north = Math.max(...ys);
-    const { lng, lat } = draw.winner.coordinates;
+    const world = points.map(worldPoint);
+    const selected = draw.eligible.findIndex((r) => r.id === draw.winner.id);
+    const target = points[selected]!;
+    const winner = dots[selected]!;
+    const turns: number[] = [];
+    const { intro, settle, travel } = scanTiming;
+    let w = 0,
+      h = 0;
     let locked = !duration;
-    const position = () => {
-      const w = el.clientWidth,
-        h = el.clientHeight;
-      const scale = Math.min(
-        (w * 0.76) / Math.max(0.0001, east - west),
-        (h * 0.66) / Math.max(0.0001, north - south),
-      );
-      points.forEach((p, i) => {
-        const xy = map?.project(p) ?? {
-          x: w / 2 + (p[0] - (east + west) / 2) * scale,
-          y: h / 2 - (p[1] - (north + south) / 2) * scale,
-        };
-        dots[i]!.style.transform = 'translate(' + xy.x + 'px,' + xy.y + 'px)';
-        dots[i]!.style.animationDelay =
-          (((Math.atan2(xy.y - h / 2, xy.x - w / 2) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)) /
-            (2 * Math.PI)) *
-            duration *
-            0.62 +
-          'ms';
-      });
+    let frame = 0;
+    let winnerStart = { x: 0, y: 0 };
+    const move = (dot: HTMLElement, x: number, y: number) => {
+      dot.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     };
     const focus = (ms: number) => {
-      locked = true;
-      map?.stop();
-      map?.easeTo({
-        center: [lng, lat],
-        zoom: 16.8,
-        duration: ms,
-        padding: { top: 0, bottom: 0, left: 0, right: 0 },
-      });
+      map?.easeTo({ center: target, zoom: 16.8, bearing: 0, pitch: 0, duration: ms });
     };
-    const fit = () => {
+    const fit = (ms: number) => {
       lease?.resize();
-      if (map) {
-        map.stop();
-        map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-        if (locked) focus(0);
-        else {
-          const camera = map.cameraForBounds(
-            [
-              [west, south],
-              [east, north],
-            ],
-            { maxZoom: 16.2, padding: Math.min(64, el.clientHeight * 0.19, el.clientWidth * 0.16) },
-          );
-          if (camera) map.jumpTo({ center: camera.center, zoom: camera.zoom });
-        }
+      w = el.clientWidth;
+      h = el.clientHeight;
+      map?.stop();
+      map?.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+      if (locked) {
+        focus(0);
+        move(winner, w / 2, h / 2);
+        return;
       }
-      position();
+      const { x, y, center, zoom, radius } = scanFrame(world, w, h);
+      map?.easeTo({ center, zoom, bearing: 0, pitch: 0, duration: ms });
+      let reach = radius;
+      world.forEach((p, i) => {
+        const dx = (p.x - x) * 2 ** zoom,
+          dy = (p.y - y) * 2 ** zoom;
+        const pos = map && !ms ? map.project(points[i]!) : { x: w / 2 + dx, y: h / 2 + dy };
+        move(dots[i]!, pos.x, pos.y);
+        turns[i] = sweepFraction(pos.x - w / 2, pos.y - h / 2);
+        reach = Math.max(reach, Math.hypot(pos.x - w / 2, pos.y - h / 2) + 8);
+        if (i === selected) winnerStart = pos;
+      });
+      el.style.setProperty('--side', 2 * reach + 'px');
     };
-    fit();
-    const observer = new ResizeObserver(fit);
+    fit(duration ? intro - 60 : 0);
+    const observer = new ResizeObserver(() => {
+      if (w !== el.clientWidth || h !== el.clientHeight) fit(0);
+    });
     observer.observe(el);
     const refresh = () => {
       lease?.hideLayers();
-      fit();
+      fit(0);
     };
     map?.on('style.load', refresh);
-    const timer = duration
-      ? window.setTimeout(() => {
+    const start = performance.now();
+    const lockAt = intro + duration + settle;
+    const tick = (time: number) => {
+      const elapsed = time - start;
+      if (elapsed >= intro && !el.dataset.sweep) {
+        // Reproject once after the camera settles, accounting for map constraints.
+        fit(0);
+        el.dataset.sweep = 'true';
+      }
+      if (elapsed >= intro && !locked) {
+        const turn = Math.min(1, (elapsed - intro) / duration);
+        sweep.style.transform = 'rotate(' + turn + 'turn)';
+        dots.forEach((dot, i) => {
+          if (i !== selected && turns[i]! <= turn && !dot.dataset.passed)
+            dot.dataset.passed = 'true';
+        });
+        if (elapsed >= lockAt) {
+          locked = true;
           el.dataset.lock = 'true';
-          focus(Math.round(duration * 0.34));
-        }, duration * 0.62)
-      : undefined;
+          focus(travel);
+        }
+      }
+      if (locked) {
+        const t = Math.min(1, Math.max(0, (elapsed - lockAt) / travel));
+        const pos = map?.project(target) ?? {
+          x: w / 2 + (winnerStart.x - w / 2) * (1 - t) ** 3,
+          y: h / 2 + (winnerStart.y - h / 2) * (1 - t) ** 3,
+        };
+        move(winner, pos.x, pos.y);
+        if (t === 1) {
+          focus(0);
+          move(winner, w / 2, h / 2);
+          onReveal();
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    if (duration) frame = requestAnimationFrame(tick);
     return () => {
-      clearTimeout(timer);
+      cancelAnimationFrame(frame);
       observer.disconnect();
       map?.off('style.load', refresh);
       delete el.dataset.lock;
+      delete el.dataset.sweep;
     };
-  }, [draw, duration]);
+  }, [draw, duration, onReveal]);
   return (
     <div className="radar-stage" ref={stage} data-testid="radar-stage" data-done={done}>
       <div className="radar-grid" />
@@ -180,12 +210,17 @@ export function RadarStage({
           <div className="radar-sweep" />
         </div>
         {draw.eligible.map((r) => (
-          <span key={r.id} className="radar-point" />
+          <span key={r.id} className="radar-point" data-winner={r.id === draw.winner.id} />
         ))}
       </div>
       {done ? (
         <div className="radar-target" aria-hidden>
           <span>{getRestaurantDisplayName(draw.winner)}</span>
+          <i className="radar-burst">
+            {Array.from({ length: 12 }, (_, i) => (
+              <b key={i} style={{ transform: 'rotate(' + i * 30 + 'deg)' }} />
+            ))}
+          </i>
           <MapPin size={44} fill="var(--brand-primary)" color="white" strokeWidth={1.6} />
         </div>
       ) : (

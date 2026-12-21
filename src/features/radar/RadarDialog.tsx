@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { buildGoogleMapsPlaceUrl } from '../restaurants/domain/googleMapsLinks';
 import { Link } from 'react-router';
 import { ArrowRight, Check, Clock3, Radar, RefreshCw, Route, X } from 'lucide-react';
@@ -28,6 +28,7 @@ import { evaluateOpeningStatus, getOpeningBadgeVariant } from '../restaurants/do
 import { formatCompactTravelSummary } from '../routing/formatters';
 import type { TravelEstimate } from '../routing/types';
 import { candidates, drawOne, poolKey, type Draw, type Round } from './draw';
+import { scanTiming } from './scan';
 import { RadarStage, type RadarMapRef } from './RadarStage';
 import './radar.css';
 
@@ -116,17 +117,34 @@ export default function RadarDialog({
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  const exitTimer = useRef<number | undefined>(undefined);
+  const reveal = useCallback(() => {
+    busy.current = false;
+    setScanning(false);
+  }, []);
+  useLayoutEffect(() => () => clearTimeout(exitTimer.current), []);
   useLayoutEffect(() => {
-    if (!scanning) return;
-    const id = setTimeout(
-      () => {
-        busy.current = false;
-        setScanning(false);
-      },
-      reduced ? 0 : duration,
-    );
-    return () => clearTimeout(id);
-  }, [scanning, duration, reduced]);
+    if (reduced && scanning) {
+      const id = window.setTimeout(reveal, 0);
+      return () => clearTimeout(id);
+    }
+  }, [reduced, scanning, reveal]);
+  function leave(action: () => void) {
+    clearTimeout(exitTimer.current);
+    if (reduced) {
+      action();
+      return;
+    }
+    const el = modal.current!;
+    el.dataset.leaving = 'true';
+    exitTimer.current = window.setTimeout(() => {
+      delete el.dataset.leaving;
+      action();
+    }, 220);
+  }
+  function close() {
+    leave(onClose);
+  }
   useLayoutEffect(() => {
     if (!draw)
       modal.current?.querySelector<HTMLElement>('.radar-close')?.focus({ preventScroll: true });
@@ -139,12 +157,15 @@ export default function RadarDialog({
     if (!next) return;
     lastTap.current = draw ? performance.now() : -Infinity;
     busy.current = true;
-    const ms = reduced || next.eligible.length === 1 ? 0 : draw ? 760 : 1160;
-    round.current = next.round;
-    setDraw(next);
-    setDuration(ms);
-    setScanning(ms > 0);
-    if (!ms) busy.current = false;
+    const ms =
+      reduced || next.eligible.length === 1 ? 0 : draw ? scanTiming.again : scanTiming.first;
+    leave(() => {
+      round.current = next.round;
+      setDraw(next);
+      setDuration(ms);
+      setScanning(ms > 0);
+      if (!ms) busy.current = false;
+    });
   }
   const inherited = [
     ...(filters.query.trim()
@@ -175,15 +196,19 @@ export default function RadarDialog({
       ref={modal}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        close();
       }}
       onKeyDown={(e) => e.stopPropagation()}
       aria-label="餐廳雷達"
       className="food-radar"
       data-phase={!draw ? 'choose' : scanning ? 'scan' : 'result'}
-      style={{ '--cycle': duration + 'ms' } as CSSProperties}
+      style={
+        {
+          '--cycle': duration + scanTiming.intro + scanTiming.settle + scanTiming.travel + 'ms',
+        } as CSSProperties
+      }
     >
-      <button className="radar-close" onClick={onClose} aria-label="關閉抽選">
+      <button className="radar-close" onClick={close} aria-label="關閉抽選">
         <X size={19} />
       </button>
       {!draw ? (
@@ -259,8 +284,14 @@ export default function RadarDialog({
         </section>
       ) : (
         <>
-          <RadarStage draw={draw} duration={duration} done={done} mapRef={mapRef} />
-          <section className="radar-card" key={draw.winner.id}>
+          <RadarStage
+            draw={draw}
+            onReveal={reveal}
+            duration={reduced ? 0 : duration}
+            done={done}
+            mapRef={mapRef}
+          />
+          <section className="radar-card" key={draw.winner.id + String(done)}>
             <div
               role="status"
               tabIndex={-1}
@@ -307,7 +338,7 @@ export default function RadarDialog({
                 </div>
                 <button
                   className="mt-2 w-full rounded-xl py-2 text-sm text-ink-secondary hover:bg-subtle"
-                  onClick={() => setDraw(null)}
+                  onClick={() => leave(() => setDraw(null))}
                 >
                   修改抽選條件
                 </button>
