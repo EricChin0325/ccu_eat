@@ -353,7 +353,7 @@
 .food-radar[data-leaving]::backdrop,
 .food-radar[data-leaving] .radar-stage,
 .food-radar[data-leaving] .radar-close {
-  animation: radar-fade 220ms ease-in reverse both;
+  animation: radar-out 220ms ease-in both;
 }
 .radar-card {
   --lift: 26px;
@@ -404,7 +404,7 @@
   animation: radar-pulse 670ms ease-out both;
 }
 .radar-stage[data-lock] .radar-status {
-  animation: radar-fade 200ms ease-in reverse both;
+  animation: radar-out 200ms ease-in both;
 }
 .radar-target {
   animation: radar-arrive 400ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
@@ -521,5 +521,37 @@
   .food-radar:not([data-phase='choose'])::before,
   .food-radar:not([data-phase='choose']) .radar-card {
     grid-area: 1/2;
+  }
+}
+
+/* Crossfade through the canvas while MapLibre changes from the home pane
+   to the scan viewport. The list should never flash between the two. */
+.food-radar[data-phase='choose'][data-leaving='launch']::backdrop {
+  animation: radar-cover 220ms ease-in both;
+}
+.food-radar:not([data-phase='choose'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface-canvas);
+  pointer-events: none;
+  animation: radar-out 360ms ease-out both;
+}
+@keyframes radar-cover {
+  to {
+    background: var(--surface-canvas);
+  }
+}
+@keyframes radar-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-radar:not([data-phase='choose'])::after {
+    display: none;
   }
 }

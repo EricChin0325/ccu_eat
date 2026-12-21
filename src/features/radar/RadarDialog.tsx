@@ -129,14 +129,14 @@ export default function RadarDialog({
       return () => clearTimeout(id);
     }
   }, [reduced, scanning, reveal]);
-  function leave(action: () => void) {
+  function leave(action: () => void, mode: 'exit' | 'launch' = 'exit') {
     clearTimeout(exitTimer.current);
     if (reduced) {
       action();
       return;
     }
     const el = modal.current!;
-    el.dataset.leaving = 'true';
+    el.dataset.leaving = mode;
     exitTimer.current = window.setTimeout(() => {
       delete el.dataset.leaving;
       action();
@@ -152,7 +152,8 @@ export default function RadarDialog({
   }, [draw, done]);
 
   function start() {
-    if (busy.current || performance.now() - lastTap.current < 300) return;
+    if (modal.current?.dataset.leaving || busy.current || performance.now() - lastTap.current < 300)
+      return;
     const next = drawOne(pool, round.current);
     if (!next) return;
     lastTap.current = draw ? performance.now() : -Infinity;
@@ -165,7 +166,7 @@ export default function RadarDialog({
       setDuration(ms);
       setScanning(ms > 0);
       if (!ms) busy.current = false;
-    });
+    }, 'launch');
   }
   const inherited = [
     ...(filters.query.trim()
